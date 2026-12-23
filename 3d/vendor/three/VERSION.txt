@@ -1,0 +1,6 @@
+three.js 0.187.0 (MIT, see LICENSE), copied unchanged from
+https://registry.npmjs.org/three/-/three-0.187.0.tgz
+Only the files the /3d page needs, at their package paths:
+  build/three.module.js, build/three.core.js
+  examples/jsm/loaders/GLTFLoader.js
+  examples/jsm/utils/BufferGeometryUtils.js, examples/jsm/utils/SkeletonUtils.js

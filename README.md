@@ -1,1 +1,7 @@
-# haider-kozer-preview
+# Haider Kozer — معاينة الموقع (TEST)
+
+نسخة جاهزة للعرض من موقع Haider Kozer، تُنشر بـ GitHub Pages. كل المنتجات والملفات فيها بيانات TEST.
+
+- الكود المصدري في المستودع الخاص `haider-kozer-site`. لا تعدّل الملفات هنا يدويًا: تُولَّد من `dist` بعد البناء، مع تحويل الروابط لتعمل تحت مسار `/haider-kozer-preview/`.
+- كل الصفحات تحمل `noindex` حتى لا تظهر في محركات البحث.
+- لإيقاف الموقع: Settings ← Pages ← Unpublish، أو احذف المستودع.
