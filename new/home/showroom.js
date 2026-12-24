@@ -25,8 +25,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 399fa7b06b: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=399fa7b06b',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // 1106cb00e5: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=1106cb00e5',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{
@@ -64,13 +64,24 @@ export async function loadShowroom(renderer,small){
  const noAmbient=THREE.ShaderChunk.lights_fragment_maps
   .replace('iblIrradiance += getIBLIrradiance( geometryNormal );','')
   .replace('lightMapTexel.rgb * lightMapIntensity','lightMapTexel.rgb*lightMapTexel.rgb*lightMapIntensity')
- function lightMapped(s,floor){
+ // The crest's shadow on the logo wall: entrance.js draws it as the crest turns.
+ const shadow={map:{value:new THREE.DataTexture(new Uint8Array(4),1,1)},box:{value:new THREE.Vector4(0,0,1,1)},depth:{value:0}}
+ shadow.map.value.needsUpdate=true
+ function lightMapped(s,floor,wall){
   const m=new THREE.MeshStandardMaterial({roughness:s.rough,metalness:0,lightMap:light,lightMapIntensity:Math.PI*info.lightPeak,envMapIntensity:floor?0:.55})
   if(s.stone)m.map=stones[s.stone];else m.color.setRGB(...s.color)
   if(s.gain)m.color.multiplyScalar(s.gain)
   if(s.lit){m.emissive.setScalar(1);m.emissiveMap=m.map;m.emissiveIntensity=s.lit}
   m.onBeforeCompile=sh=>{
    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_maps>',noAmbient)
+   if(wall){
+    sh.uniforms.crestShadow=shadow.map;sh.uniforms.crestBox=shadow.box;sh.uniforms.crestDepth=shadow.depth
+    sh.vertexShader='varying vec2 vWall;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvWall=(modelMatrix*vec4(transformed,1.0)).xy;')
+    sh.fragmentShader='uniform sampler2D crestShadow;uniform vec4 crestBox;uniform float crestDepth;varying vec2 vWall;\n'+sh.fragmentShader.replace(noAmbient,noAmbient+`
+	vec2 onCrest=(vWall-crestBox.xy)/crestBox.zw;
+	float dim=crestDepth*texture2D(crestShadow,clamp(onCrest,0.0,1.0)).r;
+	irradiance*=1.0-dim*vec3(0.92,1.0,1.06);`)
+   }
    if(!floor)return
    sh.uniforms.mirrorMap={value:mirror.target.texture};sh.uniforms.mirrorMatrix={value:mirror.matrix}
    sh.vertexShader='uniform mat4 mirrorMatrix;varying vec4 vMirror;varying vec3 vPlace;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvPlace=(modelMatrix*vec4(transformed,1.0)).xyz;vMirror=mirrorMatrix*vec4(vPlace,1.0);')
@@ -94,7 +105,7 @@ export async function loadShowroom(renderer,small){
 	outgoingLight=outgoingLight*(1.0-shine)+seen*shine;
 	#include <opaque_fragment>`)
   }
-  m.customProgramCacheKey=()=>'hc-room'+(floor?'-floor'+s.rough:'')
+  m.customProgramCacheKey=()=>'hc-room'+(floor?'-floor'+s.rough:'')+(wall?'-wall':'')
   return m
  }
  function vertexLit(s,peak){
@@ -166,11 +177,11 @@ export async function loadShowroom(renderer,small){
   if(p.uv1)g.setAttribute('uv1',uv(p.uv1At,p.uv1))
   if(p.colorAt!==undefined)g.setAttribute('color',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint8Array(bin,p.colorAt,n*4),4),3,0,true))
   g.setIndex(new THREE.BufferAttribute(p.wide?new Uint32Array(bin,p.index,p.tris*3):new Uint16Array(bin,p.index,p.tris*3),1))
-  const floor=p.name==='Floor'||p.name==='FloorDisc',key=p.mat+p.light+floor+(p.max||'')
-  const m=used[key]??=p.light==='shade'?goldBar(p.max):p.light==='map'?lightMapped(SURFACES[p.mat],floor):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
+  const floor=p.name==='Floor'||p.name==='FloorDisc',wall=p.name==='LogoWall',key=p.mat+p.light+floor+wall+(p.max||'')
+  const m=used[key]??=p.light==='shade'?goldBar(p.max):p.light==='map'?lightMapped(SURFACES[p.mat],floor,wall):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
   const mesh=new THREE.Mesh(g,m);mesh.name=p.name;mesh.matrixAutoUpdate=false
   if(floor||small&&SURFACES[p.mat]?.leaf&&!SURFACES[p.mat].solid)mirror.hidden.push(mesh)      // phones: no leaves in the mirror
   room.add(mesh)
  }
- return {room,crest:info.crest,gold,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
+ return {room,crest:info.crest,gold,shadow,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
 }

@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=fab50174ae'
+import {loadShowroom} from './showroom.js?v=548e1ea1a5'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -33,7 +33,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=399fa7b06b'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=1106cb00e5'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -65,6 +65,18 @@ export default async function entrance(hero){
  const pos=crestShape.attributes.position,uv=crestShape.attributes.uv
  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+cx-rx)/rw,1-(cy-pos.getY(i)-ry)/rh)
  crestShape.translate(0,0,-depth/2)
+ // The sides follow curves cut into short straight pieces: they shine as one round surface, and only
+ // real edges (more than 37 degrees) stay edges.
+ {
+  const n=crestShape.attributes.normal,sides=crestShape.groups.filter(g=>g.materialIndex===1),near=new Map(),from=n.array.slice()
+  const key=i=>Math.round(pos.getX(i)*20)+','+Math.round(pos.getY(i)*20)+','+Math.round(pos.getZ(i)*20)
+  for(const {start,count} of sides)for(let i=start;i<start+count;i++){const k=key(i),l=near.get(k);if(l)l.push(i);else near.set(k,[i])}
+  for(const l of near.values())for(const i of l){
+   const x=from[i*3],y=from[i*3+1],z=from[i*3+2];let a=0,b=0,c=0
+   for(const j of l){const u=from[j*3],v=from[j*3+1],w=from[j*3+2];if(x*u+y*v+z*w>.8){a+=u;b+=v;c+=w}}
+   const r=Math.hypot(a,b,c)||1;n.setXYZ(i,a/r,b/r,c/r)
+  }
+ }
  const crest=new THREE.Mesh(crestShape,[
   hall.gold({normalMap:relief,envMapIntensity:1.7}),
   hall.gold({roughness:.34})
@@ -82,11 +94,43 @@ export default async function entrance(hero){
   nameRelief.anisotropy=relief.anisotropy=8
   letters.material=hall.gold({normalMap:nameRelief,envMapIntensity:1.7})
  }
- // A lamp that passes over the gold now and then.
- const glint=new THREE.PointLight('#fff1d0',0,6,2)
- scene.add(glint)
+ // Now and then a soft gleam passes over the gold, and only over the gold: it comes from outside the
+ // letters and leaves them, so nothing lights up or goes out on the wall.
+ const gleam={value:-9}
+ for(const m of [...crest.material,hall.room.getObjectByName('Name').material])m.onBeforeCompile=sh=>{
+  sh.uniforms.gleam=gleam
+  sh.vertexShader='varying float vGleam;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvec3 gp=(modelMatrix*vec4(transformed,1.0)).xyz;vGleam=gp.x+0.35*gp.y;')
+  sh.fragmentShader='uniform float gleam;varying float vGleam;\n'+sh.fragmentShader.replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n\tfloat pass=(vGleam-gleam)/0.42;radiance*=1.0+1.1*exp(-pass*pass);')
+ }
+ // The crest's shadow on the marble: its shape thrown on the wall by the lamps above and in front of
+ // it, softer, wider and lighter the further it stands from the wall. Drawn again when it moves.
+ const cast=(()=>{
+  const W=4.4,box=hall.shadow.box.value.set(CREST.x-W/2,CREST.z-W/2-.35,W,W),size=small?256:512
+  const target=(n,mip)=>new THREE.WebGLRenderTarget(n,n,{depthBuffer:false,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter})
+  const shape=target(size*2,true),half=target(size,true),soft=target(size,false),flat=new THREE.Scene(),blur=new THREE.Scene(),eye=new THREE.Camera()
+  const copy=new THREE.Mesh(crestShape,new THREE.ShaderMaterial({uniforms:{box:{value:box},wall:{value:-CREST.y},axis:{value:new THREE.Vector2(CREST.x,CREST.z)}},side:THREE.DoubleSide,depthTest:false,depthWrite:false,
+   vertexShader:'uniform vec4 box;uniform float wall;uniform vec2 axis;void main(){vec3 p=(modelMatrix*vec4(position,1.0)).xyz;float gap=p.z-wall;vec2 q=axis+(p.xy-axis)*(1.0+0.10*gap);q.y-=0.40*gap;gl_Position=vec4((q-box.xy)/box.zw*2.0-1.0,0.0,1.0);}',
+   fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'}))
+  copy.matrixAutoUpdate=false;copy.frustumCulled=false;flat.add(copy)
+  const pass=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{map:{value:null},step:{value:new THREE.Vector2()},level:{value:0}},depthTest:false,depthWrite:false,
+   vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+   fragmentShader:'uniform sampler2D map;uniform vec2 step;uniform float level;varying vec2 at;void main(){float sum=0.0,all=0.0;for(int i=-6;i<=6;i++){float x=float(i)*0.45,w=exp(-0.5*x*x);sum+=w*textureLod(map,at+step*x,level).r;all+=w;}gl_FragColor=vec4(vec3(sum/all),1.0);}'}))
+  pass.frustumCulled=false;blur.add(pass);hall.shadow.map.value=soft.texture
+  let last=''
+  const run=(from,to,x,y,level)=>{const u=pass.material.uniforms;u.map.value=from.texture;u.step.value.set(x,y);u.level.value=level;renderer.setRenderTarget(to);renderer.render(blur,eye)}
+  return force=>{
+   const key=[crest.rotation.x,crest.rotation.y,crest.position.z].map(n=>n.toFixed(4)).join()
+   if(key===last&&!force)return
+   last=key;crest.updateMatrixWorld();copy.matrix.copy(crest.matrixWorld);copy.matrixWorld.copy(crest.matrixWorld)
+   const gap=crest.position.z+CREST.y,wide=(.012+.055*gap)/W
+   hall.shadow.depth.value=.76/(1+.45*gap)
+   renderer.setRenderTarget(shape);renderer.clear();renderer.render(flat,eye)
+   const level=n=>Math.max(0,Math.log2(wide*.45*n))
+   run(shape,half,wide,0,level(size*2));run(half,soft,0,wide,level(size));renderer.setRenderTarget(null)
+  }
+ })()
  crest.visible=false;takeReflections();crest.visible=true
- canvas.addEventListener('webglcontextrestored',()=>{takeReflections();wake()})
+ canvas.addEventListener('webglcontextrestored',()=>{takeReflections();cast(true);wake()})
 
  // ---- Points in the room. The same links are in .chapters for keyboards and screen readers.
  const layer=document.createElement('nav')
@@ -275,6 +319,7 @@ export default async function entrance(hero){
    s.a.classList.toggle('off',!shown)
    if(shown)s.a.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'
   }
+  cast()
   hall.drawMirror(scene,camera)
   renderer.render(scene,camera)
  }
@@ -299,11 +344,9 @@ export default async function entrance(hero){
    busy=true
   }
   if(shine>=0){
-   shine+=dt/(turning>=0?TURN*.9:2.4)
-   const t=Math.min(shine,1)
-   glint.position.set(-2.4+4.8*t,CREST.z+.8-.6*t,-4.3)
-   glint.intensity=9*Math.sin(Math.PI*t)
-   if(shine>=1)shine=-1
+   shine+=dt/3.2
+   gleam.value=-3.4+8.6*Math.min(shine,1)
+   if(shine>=1){shine=-1;gleam.value=-9}
    busy=true
   }
   draw()
@@ -335,7 +378,7 @@ export default async function entrance(hero){
   aim()
  })
  canvas.addEventListener('pointerup',e=>{
-  if(dragging&&moved<6&&!calm&&turning<0&&onCrest(e)){turning=0;shine=0;wake()}
+  if(dragging&&moved<6&&!calm&&turning<0&&onCrest(e)){turning=0;wake()}
  })
  canvas.addEventListener('lostpointercapture',()=>dragging=null)
  canvas.addEventListener('dblclick',e=>{if(!onCrest(e))home()})
@@ -372,7 +415,7 @@ export default async function entrance(hero){
  hero.classList.add('live')
  if(!calm){
   shine=0;wake()
-  setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
+  setInterval(()=>{if(visible&&!document.hidden&&shine<0&&turning<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
  window.__hcEntrance={goIn,goOut,glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
 }
