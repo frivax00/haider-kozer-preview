@@ -18,13 +18,6 @@ function open(v){head.classList.toggle('expanded',v);toggle.setAttribute('aria-e
 toggle.onclick=()=>open(!head.classList.contains('expanded'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&head.classList.contains('expanded')){open(false);toggle.focus()}})
 document.addEventListener('click',e=>{if(!head.contains(e.target))open(false)})
-if(current==='/product'){
- const tabs=document.createElement('nav')
- tabs.id='hcTabs'
- tabs.innerHTML='<a href="#porcelain">بورسلين</a><a href="#ceramic">سيراميك</a>'
- main.prepend(tabs)
- window.dispatchEvent(new Event('scroll'))
-}
 if(current==='/agency'){
  const form=main.querySelector('form')
  const fields=['Full name','Email','Phone number','City','Showroom address','Previous business partners']

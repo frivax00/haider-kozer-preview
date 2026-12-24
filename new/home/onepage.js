@@ -13,7 +13,7 @@ export default function onepage(hero,places){
  const title=document.title
  function mark(){
   // /3d belongs to VR 360° in the menu.
-  const at=clean(open||(stop?places[stop-1][1]:'/')),now=at==='/3d'?'/360-Export':at
+  const at=clean(open||(wanted?'/product/':stop?places[stop-1][1]:'/')),now=at==='/3d'?'/360-Export':at
   document.querySelectorAll('#hcLinks a').forEach(a=>{if(clean(a.getAttribute('href'))===now)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  }
  function show(href){
@@ -53,23 +53,39 @@ export default function onepage(hero,places){
   if(back?.isConnected)back.focus({preventScroll:true})
   mark()
  }
- // "شوف المقاسات": the porcelain and ceramic tiles float over the showroom (tiles.js). If they
- // cannot be shown, the Product page opens in the panel as before.
- let tiles=null,wanted=false,from=null
+ // Product, from the menu, the card or the address #product: the porcelain and ceramic tiles
+ // float over the showroom (tiles.js). From the menu the camera first walks to its place.
+ let tiles=null,wanted=false,from=null,trip=0
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=7de6b675dc').then(m=>m.default({onclose:()=>history.state?.hc==='sizes'?history.back():away()}))}
-  catch(err){console.warn('Tiles unavailable, opening the Product page',err);wanted=false;enter(known['/product']);return}
+  try{tiles??=await import('../home/tiles.js?v=8f0aea68e2').then(m=>m.default({onclose:()=>close()}))}
+  catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
-  history.pushState({hc:'sizes'},'')
+  if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
   root.classList.add('floating');document.querySelector('main').inert=true
-  tiles.show()
+  tiles.show();mark()
+ }
+ // Opened by a click: that step is undone. Opened by a shared address: only the address changes.
+ function close(){if(history.state?.hc==='sizes')history.back();else{clear();away()}}
+ function clear(){history.replaceState(null,'',location.href.split('#')[0])}
+ function product(menu){
+  if(open)leave()
+  if(wanted){tiles?.back();return}
+  const walk=window.__hcEntrance
+  if(!menu||!walk||Math.abs(walk.place-1)<.1){sizes();return}
+  walk.goTo(1)
+  const start=performance.now(),turn=++trip
+  const look=()=>{if(turn!==trip)return;
+   // The camera follows the scroll with a delay: wait until it stands still, then a moment more.
+   const {now,to}=walk,there=Math.abs(walk.place-1)<.03&&Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)<.03
+   if(there||performance.now()-start>8000)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
+  look()
  }
  function away(){
   if(!wanted)return
   wanted=false;root.classList.remove('floating');document.querySelector('main').inert=false
-  tiles?.hide();if(from?.isConnected)from.focus({preventScroll:true})
+  tiles?.hide();mark();if(from?.isConnected)from.focus({preventScroll:true})
  }
  // The browser's Back button closes the panel; the address keeps the section for sharing.
  function enter(href){
@@ -79,24 +95,30 @@ export default function onepage(hero,places){
  }
  function leave(){
   // Pages opened inside the panel may have added steps of their own, so do not count them.
-  history.replaceState(null,'',location.href.split('#')[0]);hide()
+  if(wanted)history.replaceState({hc:'sizes'},'','#product');else clear()
+  hide()
  }
- addEventListener('popstate',()=>{const href=fromHash();if(href)show(href);else{hide();if(history.state?.hc!=='sizes')away()}})
- addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)leave();else if(wanted&&!tiles?.back())history.state?.hc==='sizes'?history.back():away()})
+ addEventListener('popstate',()=>{const href=fromHash();if(href==='/product/'){hide();sizes()}else if(href)show(href);else{hide();away()}})
+ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)leave();else if(wanted&&!tiles?.back())close()})
  addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   const a=e.target.closest?.('a[href]');if(!a)return
   const href=a.getAttribute('href'),menu=a.closest('#hcTop'),walk=window.__hcEntrance
-  if(menu)away()
+  trip++
+  if(menu&&clean(href)!=='/product'&&wanted){if(!open)clear();away()}
   if(href==='/'&&menu){e.preventDefault();if(open)leave();walk?walk.goTo(0):scrollTo({top:0,behavior:'smooth'});shut();return}
   const page=known[clean(href)];if(!page)return
   e.preventDefault();shut()
-  if(page==='/product/'&&walk&&a.closest('.hero')){sizes();return}
+  if(page==='/product/'){product(menu);return}
   const n=places.findIndex(p=>p[1]===page)+1
   if(menu&&!open&&walk&&n)walk.goTo(n);else enter(page)
  },true)
  const shut=()=>{const b=document.querySelector('#hcTop.expanded .hcMenu');if(b)b.click()}
  hero.addEventListener('hc:place',e=>{stop=e.detail;mark()})
  const first=fromHash()
- if(first)show(first)
+ if(first==='/product/'){
+  sizes()
+  const wait=setInterval(()=>{if(window.__hcEntrance){clearInterval(wait);if(wanted)__hcEntrance.goTo(1)}},300)
+  setTimeout(()=>clearInterval(wait),30000)
+ }else if(first)show(first)
 }

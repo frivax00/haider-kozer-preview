@@ -567,6 +567,14 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .tileShow .tileClose{position:absolute;left:20px;bottom:20px;min-height:44px;padding:8px 18px;display:flex;align-items:center;gap:8px;border:1px solid #f3d59a80;border-radius:24px;background:#0c2220c7;font-size:15px}
 .tileClose b{font-size:22px;line-height:1}
 .tileShow .tileClose:hover{background:#173c36}
+/* Without WebGL: flat pictures of the tiles. */
+.tileShow.flat{background:#0c2220f2}
+.flat .tileName{top:50%;left:auto;right:calc(50% + 24px);transform:translateY(-50%)}
+.flat .tileName:nth-of-type(1){right:auto;left:calc(50% + 24px)}
+.flat .tileName i{display:block;width:min(30vw,200px);aspect-ratio:1/2;margin-bottom:10px;background:center/cover;border-radius:2px}
+.flatBig{position:absolute;left:33%;top:50%;height:60%;max-width:36%;transform:translate(-50%,-50%);background:center/cover;border-radius:2px;opacity:0}
+.flat.chosen .flatBig{opacity:1}
+@media(max-aspect-ratio:9/10){.flatBig{left:50%;top:18%;height:30%;max-width:70%}}
 @media(max-width:900px){.tileShow{inset:72px 0 0}}
 @media(max-aspect-ratio:9/10){
  .tileName{min-width:0;padding:7px 18px 9px}

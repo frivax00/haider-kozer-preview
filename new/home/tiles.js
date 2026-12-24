@@ -1,7 +1,7 @@
 // "شوف المقاسات" on Home: a porcelain tile and a ceramic tile float over the showroom, which
 // stays behind them, blurred. Choosing one brings it forward with its sizes, and the tile takes
-// the shape of the size chosen. Loaded by onepage.js on the first click.
-import * as THREE from './../3d/vendor/three/build/three.module.js'
+// the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
+// are flat pictures with the same names and sizes.
 
 const KINDS=[{"id":"porcelain","name":"بورسلين","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
@@ -10,7 +10,7 @@ const LOOK={
 }
 const count=n=>n===1?'مقاس واحد':n===2?'مقاسان':n<11?n+' مقاسات':n+' مقاسًا'
 const surfaces=k=>k.surfaces.includes('floor')?'للجدران والأرضيات':'للجدران فقط'
-const damp=THREE.MathUtils.damp,clamp=THREE.MathUtils.clamp
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),damp=(a,b,s,dt)=>b+(a-b)*Math.exp(-s*dt)
 const text=([l,w])=>'<bdi dir="ltr">'+l+' × '+w+'</bdi>'
 
 export default async function tiles({onclose}){
@@ -24,7 +24,31 @@ export default async function tiles({onclose}){
   +'<hc-sizes class="tileSizes"><hc-kinds role="group" aria-label="الخامة">'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'">'+k.name+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><a href="/360-Export">جرّبه داخل الغرف</a></hc-sizes>'
   +'<button type="button" class="tileClose"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
  const canvas=box.querySelector('canvas'),names=[...box.querySelectorAll('.tileName')],side=box.querySelector('.tileSizes'),list=box.querySelector('menu')
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})
+ // The same dialog with plain pictures: no floating, everything else works.
+ function flat(){
+  let chosen=-1,open=false
+  box.classList.add('flat');canvas.remove()
+  const pics=KINDS.map((k,i)=>{const d=document.createElement('i');d.style.backgroundImage="url('"+new URL('room/'+LOOK[k.id].stone+'-s.webp',import.meta.url)+"')";names[i].prepend(d);return d})
+  const big=document.createElement('i');big.className='flatBig';box.prepend(big)
+  const size=s=>{
+   list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===s.join('x'))))
+   box.querySelector('.tileNow').innerHTML=text(s)+' <small>سم</small>';big.style.aspectRatio=s[1]+'/'+s[0]
+  }
+  const choose=i=>{
+   chosen=i;box.classList.toggle('chosen',i>=0);side.inert=i<0;names.forEach(n=>n.inert=i>=0)
+   if(i<0)return
+   const k=KINDS[i];big.style.backgroundImage=pics[i].style.backgroundImage
+   side.querySelectorAll('hc-kinds button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
+   box.querySelector('.tileOn').textContent=k.name+' '+surfaces(k)
+   list.innerHTML=k.sizes.map(s=>'<button type="button" data-size="'+s.join('x')+'">'+text(s)+'</button>').join('')
+   size(LOOK[k.id].first.split('x').map(Number))
+  }
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='tileClose')onclose();else if(b.dataset.kind)choose(+b.dataset.kind);else if(b.dataset.size)size(b.dataset.size.split('x').map(Number))})
+  return {box,get open(){return open},show(){open=true;choose(-1);document.body.append(box);names[0].focus({preventScroll:true})},back(){if(chosen<0)return false;choose(-1);return true},hide(){open=false;box.remove()}}
+ }
+ let THREE,renderer
+ try{THREE=await import('../3d/vendor/three/build/three.module.js');renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})}
+ catch(err){console.warn('Tiles shown flat',err);return flat()}
  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
  renderer.toneMapping=THREE.ACESFilmicToneMapping
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.1,30)
@@ -41,7 +65,7 @@ export default async function tiles({onclose}){
  const key=new THREE.DirectionalLight('#ffe9c8',1.9);key.position.set(-2,3,4);scene.add(key)
  const loader=new THREE.TextureLoader()
  const items=await Promise.all(KINDS.map(async(k,i)=>{
-  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=3c506c7ec0')
+  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=f1d23947d9')
   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
   map.repeat.setScalar(.42);map.offset.set(.37,.41)
   map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
