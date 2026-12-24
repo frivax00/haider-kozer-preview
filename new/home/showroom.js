@@ -16,7 +16,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.62,.20),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- const tail=small?'-s.webp':'.webp',base='home/room/'
+ // bfc0dfed62: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=bfc0dfed62',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{
@@ -28,7 +29,7 @@ export async function loadShowroom(renderer,small){
  }
  const names=[...new Set(Object.values(SURFACES).map(s=>s.stone).filter(Boolean))]
  const greens=Object.values(SURFACES).map(s=>s.leaf).filter(Boolean)
- const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,await picture(n),await picture(n+'-nor',false)])),Promise.all([get(base+'showroom.json','json'),get(base+'showroom.bin','arrayBuffer'),picture('light',false),...names.map(n=>picture(n))])])
+ const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,await picture(n),await picture(n+'-nor',false)])),Promise.all([get(base+'showroom.json'+stamp,'json'),get(base+'showroom.bin'+stamp,'arrayBuffer'),picture('light',false),...names.map(n=>picture(n))])])
  const leaves=Object.fromEntries(leafs.map(([n,map,relief])=>[n,{map,relief}]))
  const stones=Object.fromEntries(names.map((n,i)=>[n,pictures[i]]))
  light.channel=1

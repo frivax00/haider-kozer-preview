@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js'
+import {loadShowroom} from './showroom.js?v=85dd747ab0'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -33,9 +33,9 @@ export default async function entrance(hero){
  try{
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
-   new THREE.TextureLoader().loadAsync('home/crest-normal.webp'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp'),
-   fetch('home/crest.json').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
+   new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=bfc0dfed62'),
+   fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
 

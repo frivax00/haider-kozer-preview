@@ -340,12 +340,12 @@ if(route==='home'){
   poster.className='poster'
   poster.alt='Haider Kozer showroom entrance'
   poster.fetchPriority='high'
-  poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp':'home/poster.webp'
+  poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp?v=0ddddcb614':'home/poster.webp?v=0362a956d4'
   hero.replaceChildren(poster,chapters)
-  const start=()=>import('./home/entrance.js').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
+  const start=()=>import('./home/entrance.js?v=85dd747ab0').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
   if(document.readyState==='complete')start()
   else addEventListener('load',start,{once:true})
  }
- import('./home/onepage.js').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
+ import('./home/onepage.js?v=85dd747ab0').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
 
 }
