@@ -55,7 +55,13 @@ export default function onepage(hero,places){
    if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
    if(!calm&&inside?.firstFrameMs)inside.arrive()
    window.__hcEntrance?.dive(1)
-   requestAnimationFrame(()=>mine.classList.add('ready'))
+   // The first frames of the room are the heavy ones: fade once two have come quickly (or after 1.5 s).
+   let calmFrames=0,last=performance.now();const first=last
+   const settle=now=>{
+    calmFrames=now-last<60?calmFrames+1:0;last=now
+    if(calmFrames>1||now-first>1500)mine.classList.add('ready');else requestAnimationFrame(settle)
+   }
+   requestAnimationFrame(settle)
   }
   look()
  }
@@ -83,7 +89,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=a293a42e44').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=7abc8facb9').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
