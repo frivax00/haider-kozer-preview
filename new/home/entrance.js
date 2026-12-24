@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=aee01ff512'
+import {loadShowroom} from './showroom.js?v=6d06008ff5'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -33,7 +33,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=1fedbfcdac'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=399fa7b06b'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -184,8 +184,16 @@ export default async function entrance(hero){
  // steps, build_showroom.py: first riser at z 1.5, 17 steps of 31 x 16.7 cm). climb runs 0..1.
  const STEPS=[[4.35,1.62,-.35],[6.0,1.62,.45],[6.75,1.70,1.35],[6.85,2.22,2.25],[6.85,2.96,3.62],[6.85,3.70,5.0]].map(p=>new THREE.Vector3(...p))
  const pose={x:0,y:0,z:0,yaw:0,pitch:0},CLIMB=8.5
- let climb=0,climbing=0,way=null
+ let climb=0,climbing=0,way=null,back=null
+ const round=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
  function follow(){
+  if(back){
+   // One movement from where it stood to its place, which may itself still be moving.
+   const f=back.from,e=THREE.MathUtils.smootherstep(back.t,0,1)
+   for(const k of ['x','y','z','pitch'])pose[k]=f[k]+(now[k]-f[k])*e
+   pose.yaw=f.yaw+round(now.yaw-f.yaw)*e
+   return
+  }
   if(!way){Object.assign(pose,{x:now.x,y:now.y,z:now.z,yaw:now.yaw,pitch:now.pitch});return}
   // Sets off gently, walks evenly, slows down at the end.
   const c=climb,a=.16,k=1-a,u=(c<a?c*c/(2*a):c<k?c-a/2:1-a-(1-c)*(1-c)/(2*a))/(1-a)
@@ -195,18 +203,31 @@ export default async function entrance(hero){
   way.getPointAt(clamp(u+.16,0,1),deep)
   if(u>.84)deep.addScaledVector(way.getTangentAt(1),(u-.84)*way.getLength())
   const w=THREE.MathUtils.smoothstep(c,0,.3),yaw=Math.atan2(v.x-deep.x,v.z-deep.z)
-  const turn=((yaw-now.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
-  pose.yaw=now.yaw+turn*w
-  pose.pitch=now.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.45-.03-now.pitch)*w
+  pose.yaw=way.from.yaw+round(yaw-way.from.yaw)*w
+  pose.pitch=way.from.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.45-.03-way.from.pitch)*w
  }
  // From its own place the camera takes the stairs; from anywhere else it only glides forward.
  function goIn(){
   if(calm)return
-  if(Math.abs(place-SPOTS.length)<.3){way=new THREE.CatmullRomCurve3([new THREE.Vector3(now.x,now.y,now.z),...STEPS],false,'centripetal');climb=0;climbing=1}
+  back=null
+  if(Math.abs(place-SPOTS.length)<.3){way=new THREE.CatmullRomCurve3([new THREE.Vector3(pose.x,pose.y,pose.z),...STEPS],false,'centripetal');way.from={...pose};climb=0;climbing=1}
   else to.dive=.3
   wake()
  }
- function goOut(){to.dive=0;if(way){climb=Math.min(climb,.16);climbing=-1}wake()}
+ // Out of the room again. While the room still covers the picture the camera may start where it
+ // likes: near the foot of the stairs for its own place, turned to the name for the way home.
+ function goOut(home,covered){
+  to.dive=0
+  if(covered){
+   now.dive=0
+   if(home)Object.assign(pose,{x:4.2,y:1.62,z:-.3,yaw:.74,pitch:0})
+   else if(way){climb=.26;follow()}
+  }
+  if(home){jump(0);walk();trip=null;look.yaw=look.pitch=0;to.zoom=1;aim();for(const k of moves)now[k]=to[k];now.zoom=1}
+  if(!calm&&(home||way))back={from:{...pose},t:0,long:home?5:2.6}
+  way=null;climbing=0
+  wake()
+ }
  function draw(){
   camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/(now.zoom*(1+.35*now.dive))))
   follow()
@@ -251,6 +272,7 @@ export default async function entrance(hero){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
   }
+  if(back){back.t+=dt/back.long;if(back.t>=1)back=null;busy=true}
   if(climbing){
    climb=clamp(climb+climbing*dt/CLIMB*(climbing>0&&climb>.84?.35:1),0,1)
    if(climb===1||climb===0){if(!climb)way=null;climbing=0}
@@ -338,5 +360,5 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
- window.__hcEntrance={goIn,goOut,glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip},spots,renderer,draw,home}
+ window.__hcEntrance={goIn,goOut,glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
 }

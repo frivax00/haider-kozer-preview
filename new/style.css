@@ -542,6 +542,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .onePanel.under.ready p{display:flex;animation:none;opacity:0;transition:opacity .4s;pointer-events:none}
 .onePanel.under.leaving{animation:none;pointer-events:none}
 .onePanel.under.leaving :is(iframe,button,p){opacity:0;transition:opacity .7s ease}
+.onePanel.under.leaving.home :is(iframe,button,p){transition:opacity 1.05s ease-in-out}
 .onepage.entering .hero.live :is(.spots,.look,.dragHint,.chapters){opacity:0;transition:opacity .5s ease;pointer-events:none}
 @keyframes hcWait{from{opacity:0;transform:translateY(8px)}}
 @keyframes hcTurn{to{transform:rotate(1turn)}}

@@ -25,8 +25,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 1fedbfcdac: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=1fedbfcdac',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // 399fa7b06b: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=399fa7b06b',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{

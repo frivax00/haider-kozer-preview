@@ -57,7 +57,7 @@ export default function onepage(hero,places){
    }catch{}
   })
   panel.prepend(frame)
-  panel.querySelector('button').onclick=leave
+  panel.querySelector('button').onclick=()=>leave()
   document.body.append(panel)
   return panel
  }
@@ -93,12 +93,14 @@ export default function onepage(hero,places){
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   if(!small)setTimeout(()=>{if(!spare&&!open&&stop&&places[stop-1][1]==='/3d')spare=build('/3d',true);else warm=false},1200)
  }
- function hide(){
+ function hide(home){
   if(!open)return
   const old=panel;panel=null;open=null
   root.classList.remove('covered','entering');old.classList.add('leaving')
-  window.__hcEntrance?.goOut()
-  setTimeout(()=>put(old),calm?0:old.classList.contains('under')?750:260)
+  const room=old.classList.contains('under')
+  if(home)old.classList.add('home')
+  if(room)window.__hcEntrance?.goOut(home,old.classList.contains('ready'))
+  setTimeout(()=>put(old),calm?0:room?home?1100:750:260)
   document.title=title
   if(back?.isConnected)back.focus({preventScroll:true})
   mark()
@@ -109,7 +111,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=aee01ff512').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=6d06008ff5').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
@@ -148,10 +150,10 @@ export default function onepage(hero,places){
   else history.pushState({hc:href},'',location.href.split('#')[0]+hash(href))
   show(href)
  }
- function leave(){
+ function leave(home){
   // Pages opened inside the panel may have added steps of their own, so do not count them.
   if(wanted)history.replaceState({hc:'sizes'},'','#product');else clear()
-  hide()
+  hide(home)
  }
  addEventListener('popstate',()=>{const href=fromHash();if(href==='/product/'){hide();sizes()}else if(href)show(href);else{hide();away()}})
  addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)leave();else if(wanted&&!tiles?.back())close()})
@@ -161,7 +163,7 @@ export default function onepage(hero,places){
   const href=a.getAttribute('href'),menu=a.closest('#hcTop'),walk=window.__hcEntrance
   trip++
   if(menu&&clean(href)!=='/product'&&wanted){if(!open)clear();away()}
-  if(href==='/'&&menu){e.preventDefault();if(open)leave();walk?walk.goTo(0):scrollTo({top:0,behavior:'smooth'});shut();return}
+  if(href==='/'&&menu){e.preventDefault();const inside=open==='/3d';if(open)leave(inside);if(inside&&walk){shut();return}walk?walk.goTo(0):scrollTo({top:0,behavior:'smooth'});shut();return}
   const page=known[clean(href)];if(!page)return
   e.preventDefault();shut()
   if(page==='/product/'){product(menu);return}
