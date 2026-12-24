@@ -513,3 +513,29 @@ body.home main>.headline{font-size:clamp(23px,2vw,34px)!important}
 body footer nav a{font-size:15px!important}
 img.hc-logo{display:block!important;width:52px!important;height:52px!important;object-fit:contain!important;flex:none!important;transform:none!important;position:static!important;margin:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
 body header .bar .top .wrap .identity{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:11px;white-space:nowrap;width:max-content!important;color:#fff8e6;font:24px Georgia,serif!important;text-decoration:none}body footer .credit strong span img.hc-logo{width:100%!important;height:100%!important}@media(max-width:760px){body header .bar .top .wrap .identity{font-size:17px!important;gap:6px}body header img.hc-logo{width:34px!important;height:34px!important}}
+/* Home entrance in 3D (home/entrance.js): a still first, the live scene fades in over it. */
+.hero.entrance{direction:ltr;isolation:isolate}
+.hero.entrance>.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero.entrance>canvas{position:absolute;inset:0;opacity:0;transition:opacity .7s}
+.hero.entrance.live>canvas{opacity:1}
+.hero.entrance>canvas:focus-visible{outline:3px solid #f3d59a;outline-offset:-3px}
+.home main .hero .spots{display:block;position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;background:none;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .7s .3s}
+.home main .hero.live .spots{opacity:1}
+.hero .spots a{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;margin:-22px 0 0 -22px;height:44px;padding:0;color:#fff;text-decoration:none;pointer-events:auto;white-space:nowrap;font:600 15px/1.25 "Segoe UI",Tahoma,sans-serif;transition:opacity .25s}
+.hero .spots a.off{opacity:0;pointer-events:none}
+.hero .spots i{flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#f7d99b 0 6px,#102b29d9 7px 16px,#f3d59a 17px 18px,transparent 19px)}
+.hero .spots span{display:grid;background:#102b29e6;border:1px solid #f3d59a80;border-radius:6px;padding:6px 12px;margin-left:-6px}
+.hero .spots b{font-weight:600;color:#f7d99b}
+.hero .spots small{font-size:12px;font-weight:400;text-align:left}
+.hero .spots a:hover span,.hero .spots a:focus-visible span{background:#173c36;border-color:#f3d59a}
+.hero .spots a:focus-visible{outline:2px solid #f3d59a;outline-offset:4px;border-radius:8px}
+.hero .look{position:absolute!important;left:20px!important;top:auto!important;bottom:20px!important;width:auto!important;height:auto!important;transform:none!important;display:flex;gap:2px;padding:4px!important;border:0!important;border-radius:7px!important;background:#102b29e6!important;box-shadow:none!important;opacity:0;transition:opacity .7s .3s}
+.hero.live .look{opacity:1}
+.hero .look button{width:40px;height:40px;border:0;border-radius:5px;padding:0;background:none;color:#f3d59a;font:24px/1 Arial;cursor:pointer}
+.hero .look button:hover{background:#ffffff29}
+.hero .look button:focus-visible{outline:2px solid #f3d59a}
+.hero .dragHint{position:absolute;right:20px;bottom:24px;margin:0;padding:9px 14px;border-radius:7px;background:#102b29e6;color:#fff;font:14px "Segoe UI",Tahoma,sans-serif;pointer-events:none;opacity:0;transition:opacity .5s}
+.hero.live .dragHint{opacity:1}
+.hero.live .dragHint.done{opacity:0}
+@media(max-width:560px){.hero .look{left:10px!important;bottom:10px!important}.hero .dragHint{right:10px;bottom:14px;font-size:13px}.hero .spots a{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.hero.entrance *{transition:none!important}}
