@@ -1,0 +1,124 @@
+// Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
+// showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
+import * as THREE from './../3d/vendor/three/build/three.module.js'
+
+const WARM=new THREE.Color(1,.64,.33)
+// Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
+// already in the UVs. lit: glows from behind. gain: brightens dark surfaces a little.
+const SURFACES={
+ cream:{stone:'cream',rough:.12},noir:{stone:'noir',rough:.07},creamwall:{stone:'cream',rough:.2},emerald:{stone:'emerald',rough:.12,gain:2},
+ white:{stone:'white',rough:.15},onyx:{stone:'onyx',rough:.15},amber:{stone:'amber',rough:.12},
+ whitelit:{stone:'white',rough:.15,lit:.3},onyxlit:{stone:'onyx',rough:.15,lit:.55},creamlit:{stone:'cream',rough:.15,lit:.32},
+ wood:{stone:'wood',rough:.45,gain:1.9},dark:{color:[.040,.027,.019],rough:.6},plaster:{color:[.70,.58,.42],rough:.8},vase:{color:[.80,.72,.60],rough:.5},
+ leaf:{color:[.055,.19,.035],rough:.45,gain:1.35}
+}
+const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.62,.20),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
+
+export async function loadShowroom(renderer,small){
+ const tail=small?'-s.webp':'.webp',base='home/room/'
+ const images=new THREE.TextureLoader()
+ const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
+ const picture=async(name,srgb=true)=>{
+  const t=await images.loadAsync(base+name+tail)
+  if(srgb)t.colorSpace=THREE.SRGBColorSpace
+  t.wrapS=t.wrapT=srgb?THREE.MirroredRepeatWrapping:THREE.ClampToEdgeWrapping
+  t.anisotropy=Math.min(small?4:8,renderer.capabilities.getMaxAnisotropy())
+  return t
+ }
+ const names=[...new Set(Object.values(SURFACES).map(s=>s.stone).filter(Boolean))]
+ const [info,bin,light,...pictures]=await Promise.all([get(base+'showroom.json','json'),get(base+'showroom.bin','arrayBuffer'),picture('light',false),...names.map(n=>picture(n))])
+ const stones=Object.fromEntries(names.map((n,i)=>[n,pictures[i]]))
+ light.channel=1
+
+ // ---- Mirror for the floor: the room seen from below, drawn first and used by the floor.
+ const mirror={target:new THREE.WebGLRenderTarget(16,16,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),matrix:new THREE.Matrix4(),camera:new THREE.PerspectiveCamera(),hidden:[],size:small?.4:.6}
+ const eye=new THREE.Vector3(),at=new THREE.Vector3(),turn=new THREE.Matrix4()
+ function drawMirror(scene,camera){
+  const m=mirror.camera
+  camera.getWorldPosition(eye);turn.extractRotation(camera.matrixWorld)
+  at.set(0,0,-1).applyMatrix4(turn).add(eye)
+  m.up.set(0,1,0).applyMatrix4(turn);m.up.y*=-1;m.up.negate()
+  m.position.set(eye.x,-eye.y,eye.z);m.lookAt(at.x,-at.y,at.z)
+  m.updateMatrixWorld();m.projectionMatrix.copy(camera.projectionMatrix);m.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
+  mirror.matrix.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse)
+  for(const o of mirror.hidden)o.visible=false
+  renderer.setRenderTarget(mirror.target);renderer.clear();renderer.render(scene,m);renderer.setRenderTarget(null)
+  for(const o of mirror.hidden)o.visible=true
+ }
+
+ // ---- Materials
+ // Baked light is diffuse light; the environment map only adds reflections.
+ const noAmbient=THREE.ShaderChunk.lights_fragment_maps
+  .replace('iblIrradiance += getIBLIrradiance( geometryNormal );','')
+  .replace('lightMapTexel.rgb * lightMapIntensity','lightMapTexel.rgb*lightMapTexel.rgb*lightMapIntensity')
+ function lightMapped(s,floor){
+  const m=new THREE.MeshStandardMaterial({roughness:s.rough,metalness:0,lightMap:light,lightMapIntensity:Math.PI*info.lightPeak,envMapIntensity:floor?0:.55})
+  if(s.stone)m.map=stones[s.stone];else m.color.setRGB(...s.color)
+  if(s.gain)m.color.multiplyScalar(s.gain)
+  if(s.lit){m.emissive.setScalar(1);m.emissiveMap=m.map;m.emissiveIntensity=s.lit}
+  m.onBeforeCompile=sh=>{
+   sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_maps>',noAmbient)
+   if(!floor)return
+   sh.uniforms.mirrorMap={value:mirror.target.texture};sh.uniforms.mirrorMatrix={value:mirror.matrix}
+   sh.vertexShader='uniform mat4 mirrorMatrix;varying vec4 vMirror;varying vec3 vPlace;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvPlace=(modelMatrix*vec4(transformed,1.0)).xyz;vMirror=mirrorMatrix*vec4(vPlace,1.0);')
+   sh.fragmentShader='uniform sampler2D mirrorMap;varying vec4 vMirror;varying vec3 vPlace;\n'+sh.fragmentShader
+    // 120 x 120 cm tiles: each shows its own part of the stone, with a hairline joint.
+    .replace('#include <map_fragment>',`
+	vec2 m2=vPlace.xz/1.2;vec2 cell=floor(m2);vec2 local=(m2-cell)*1.2;
+	vec2 hop=fract(sin(vec2(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3))))*43758.5453);
+	vec2 spot=(local+hop*2.8)/4.0;
+	vec4 stone=textureGrad(map,spot,dFdx(vPlace.xz/4.0),dFdy(vPlace.xz/4.0));
+	float edge=min(min(local.x,1.2-local.x),min(local.y,1.2-local.y));
+	float aa=max(fwidth(vPlace.x),fwidth(vPlace.z))*0.75;
+	float halfW=max(0.0012,aa);
+	float joint=(1.0-smoothstep(halfW-aa,halfW+aa,edge))*min(1.0,0.0012/halfW);
+	diffuseColor.rgb*=stone.rgb*(1.0-0.55*joint);`)
+    .replace('#include <opaque_fragment>',`
+	float facing=clamp(dot(normalize(cameraPosition-vPlace),vec3(0.0,1.0,0.0)),0.0,1.0);
+	float shine=(0.045+0.955*pow(1.0-facing,5.0))*(1.0-0.8*joint);
+	vec2 mv=vMirror.xy/vMirror.w;vec3 seen=vec3(0.0);
+	for(int i=0;i<4;i++)seen+=textureLod(mirrorMap,mv+(vec2(float(i&1),float(i>>1))-0.5)*${(s.rough*.06).toFixed(4)},${(s.rough*12).toFixed(2)}).rgb*0.25;
+	outgoingLight=outgoingLight*(1.0-shine)+seen*shine;
+	#include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey=()=>'hc-room'+(floor?'-floor'+s.rough:'')
+  return m
+ }
+ function vertexLit(s,peak){
+  const m=new THREE.MeshBasicMaterial({vertexColors:true,side:s.stone?THREE.FrontSide:THREE.DoubleSide})
+  if(s.stone)m.map=stones[s.stone];else m.color.setRGB(...s.color)
+  if(s.gain)m.color.multiplyScalar(s.gain)
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vColor.rgb*vColor.rgb*'+peak.toFixed(4)+';')}
+  m.customProgramCacheKey=()=>'hc-vertex'+peak.toFixed(4)
+  return m
+ }
+ const plain={
+  led:()=>new THREE.MeshBasicMaterial({color:WARM.clone().multiplyScalar(9)}),
+  glow:()=>new THREE.MeshBasicMaterial({color:WARM.clone().multiplyScalar(.9),side:THREE.DoubleSide}),
+  gold:()=>gold({side:THREE.DoubleSide}),
+  glass:()=>new THREE.MeshStandardMaterial({color:0xdfeee6,roughness:.03,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}),
+  crystal:()=>new THREE.MeshStandardMaterial({color:0xfff0d8,roughness:.06,metalness:.25,emissive:WARM,emissiveIntensity:1.5,envMapIntensity:1.6}),
+  soil:()=>new THREE.MeshBasicMaterial({color:0x050302})
+ }
+
+ // ---- Geometry
+ const room=new THREE.Group(),used={}
+ for(const p of info.parts){
+  const g=new THREE.BufferGeometry(),n=p.verts
+  const q=new Uint16Array(bin,p.position,n*4),pos=new Float32Array(n*3)
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)pos[i*3+k]=p.lo[k]+q[i*4+k]/65535*p.span[k]
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3))
+  g.setAttribute('normal',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(bin,p.normal,n*4),4),3,0,true))
+  const uv=(at,[a,b,w,h])=>{const s=new Uint16Array(bin,at,n*2),d=new Float32Array(n*2);for(let i=0;i<n;i++){d[i*2]=a+s[i*2]/65535*w;d[i*2+1]=b+s[i*2+1]/65535*h}return new THREE.BufferAttribute(d,2)}
+  if(p.uv)g.setAttribute('uv',uv(p.uvAt,p.uv))
+  if(p.uv1)g.setAttribute('uv1',uv(p.uv1At,p.uv1))
+  if(p.colorAt!==undefined)g.setAttribute('color',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint8Array(bin,p.colorAt,n*4),4),3,0,true))
+  g.setIndex(new THREE.BufferAttribute(p.wide?new Uint32Array(bin,p.index,p.tris*3):new Uint16Array(bin,p.index,p.tris*3),1))
+  const floor=p.name==='Floor'||p.name==='FloorDisc',key=p.mat+p.light+floor+(p.max||'')
+  const m=used[key]??=p.light==='map'?lightMapped(SURFACES[p.mat],floor):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
+  const mesh=new THREE.Mesh(g,m);mesh.name=p.name;mesh.matrixAutoUpdate=false
+  if(floor)mirror.hidden.push(mesh)
+  room.add(mesh)
+ }
+ return {room,crest:info.crest,gold,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
+}

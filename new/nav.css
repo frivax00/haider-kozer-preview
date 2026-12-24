@@ -1,0 +1,93 @@
+#hcTop,#hcFoot{display:block;direction:ltr;background:#102b29;color:#fff9eb;font:500 16px/1.4 "Segoe UI",sans-serif;height:auto;padding:0;margin:0;position:relative;border:0;width:100%;box-sizing:border-box}
+#hcTop{position:sticky;top:0;z-index:99;border-bottom:1px solid #c5a26480;box-shadow:0 2px 15px #10272117}
+.hcInner,.hcContact{width:min(91%,1440px);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
+#hcTop .hcInner{height:86px}
+.hcBrand{display:inline-flex;align-items:center;gap:13px;font:29px Georgia,serif;color:#fff6dc;white-space:nowrap}
+.hcBrand img{width:56px;height:56px;object-fit:contain}
+#hcLinks,#hcFoot nav{display:flex;flex-direction:row;position:static;align-items:center;justify-content:center;gap:clamp(24px,3.2vw,60px);height:100%;width:auto;margin:0;background:none;padding:0;border:none;direction:ltr}
+#hcLinks a,#hcFoot nav a{position:relative;display:flex;align-items:center;height:100%;font:500 16px "Segoe UI",sans-serif;letter-spacing:.02em;border:none;padding:0;color:#f8f4e9;white-space:nowrap}
+#hcLinks a[aria-current],#hcLinks a:hover,#hcFoot nav a:hover{color:#f1cd87}
+#hcLinks a:after{content:"";position:absolute;bottom:17px;left:0;width:100%;height:2px;background:#e2bc73;transform:scaleX(0);transition:transform .2s}
+#hcLinks a[aria-current]:after,#hcLinks a:hover:after{transform:scaleX(1)}
+.hcDownload{display:flex;align-items:center;gap:9px;border:1px solid #c9a565;border-radius:5px;padding:11px 19px;color:#f2cf88;font-size:15px}
+.hcDownload:hover{background:#e3bf7b;color:#132925}
+#hcTop .hcMenu{display:none}
+#hcFoot .hcInner{padding:32px 0;flex-wrap:wrap}
+#hcFoot .hcBrand{font-size:22px}#hcFoot .hcBrand img{height:43px;width:43px}
+#hcFoot nav a{font-size:14px}
+.hcContact{border-bottom:1px solid #ffffff30;padding:30px 0;flex-wrap:wrap}
+.hcContact input,.hcContact button{padding:11px 14px;font:15px "Segoe UI";margin-top:10px}
+.hcContact button{background:#e4c18a;color:#162e2c}
+#hcFoot .social{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#hcFoot .social a{display:grid;place-items:center;width:32px;height:32px}
+#hcFoot .social img{width:25px;height:25px}
+#hcTabs{position:sticky;top:86px;display:flex;justify-content:center;height:54px;background:#f8f6f0;z-index:3;border-bottom:1px solid #ccc5b6}
+#hcTabs a[aria-current=location]{color:#865526;border-color:#aa7744}
+#porcelain,#ceramic{scroll-margin-top:62px}
+body.agency{background:#f6f3ea;color:#14332e}
+#hcAgency{display:grid;grid-template-columns:42% 1fr;gap:6%;width:min(90%,1280px);max-width:none;height:auto;margin:clamp(32px,5vw,76px) auto;padding:0;font:16px/1.45 "Segoe UI",sans-serif}
+#hcAgency aside{display:flex;position:static;width:auto;height:auto;padding:clamp(24px,3vw,52px);align-items:flex-end;background:linear-gradient(0deg,#061c1af7,transparent 80%),url(oliveR4.jpg) center/cover;color:#fff}
+#hcAgency aside small{letter-spacing:.2em;color:#f7dca7}
+#hcAgency h1,#hcAgency h2{margin:14px 0 20px;font:400 clamp(35px,3vw,56px)/1.06 Georgia,serif}
+#hcAgency p{max-width:340px;margin:0;line-height:1.6}
+#hcAgency section{padding:20px 0;height:auto}
+#hcAgency h2{font-size:clamp(32px,2.5vw,44px);margin:0 0 30px}
+#hcAgency form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px}
+#hcAgency label{display:grid;gap:7px;font-weight:600;font-size:15px}
+#hcAgency label:nth-child(n+5),#hcAgency small{grid-column:1/-1}
+#hcAgency input,#hcAgency textarea{width:100%;background:#fffefa;border:1px solid #c3c9bf;border-radius:4px;font:16px "Segoe UI";padding:11px;color:#132925;resize:vertical}
+#hcAgency textarea{min-height:80px}
+#hcAgency button{background:#173c36;color:#fff;padding:14px;border-radius:4px;font-weight:600}
+#hcAgency button:hover{background:#28564e}
+#hcAgency form small{color:#506560}
+body.home main .hero{height:clamp(500px,calc(100svh - 86px),910px)}
+body.home main>.headline{padding:30px 0}
+body.home main .feature{background-size:cover!important}
+@media(max-width:900px){
+#hcTop .hcInner{height:72px;gap:15px}
+.hcBrand{font-size:23px;gap:8px}.hcBrand img{width:44px;height:44px}
+.hcDownload{margin-left:auto;padding:9px}
+#hcTop .hcMenu{display:block;background:none;color:#f3d59a;border:none;font:26px Arial;padding:0;width:36px;height:44px;min-height:0}
+#hcLinks{display:none;position:absolute;top:100%;left:0;width:100%;background:#102b29;height:auto;flex-direction:column;align-items:stretch;gap:0;padding:0 5% 16px}
+#hcTop.expanded #hcLinks{display:flex}
+#hcLinks a{height:49px;border-top:1px solid #ffffff23}
+#hcLinks a:after{display:none}
+#hcTabs{top:72px}
+#hcFoot nav{flex-wrap:wrap;gap:16px}
+#hcAgency{grid-template-columns:1fr;gap:20px;margin:24px auto}
+#hcAgency aside{min-height:270px}
+body.home main .hero{height:74svh}
+}
+@media(max-width:560px){
+.hcDownload span{display:none}
+#hcTop .hcInner{gap:8px;width:94%}
+.hcBrand{font-size:20px}
+#hcAgency form{grid-template-columns:1fr}
+#hcFoot nav{justify-content:flex-start}
+#hcFoot .hcContact form{width:100%}
+.hcContact input{max-width:68%}
+}
+@media(max-width:360px){.hcBrand img{width:35px;height:35px}.hcBrand{font-size:18px}}
+/* Downloads page (rebuilt in site.js; old .catalog rules in style.css no longer apply) */
+body.download{background:#f6f3ea;color:#14332e}
+body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
+#hcDownloads{width:min(90%,1180px);margin:clamp(28px,5vw,64px) auto clamp(40px,6vw,88px);font:16px/1.45 "Segoe UI",sans-serif;color:#14332e}
+#hcDownloads .hcDlIntro small{display:block;letter-spacing:.2em;font-size:13px;color:#9a7a3f}
+#hcDownloads .hcDlIntro h1{font:400 clamp(32px,4vw,46px)/1.15 Georgia,serif;margin:6px 0 10px;color:#102b29}
+#hcDownloads .hcDlIntro p{margin:0 0 26px;max-width:640px;color:#4c5f5a}
+#hcDownloads .hcDlTabs{display:flex;gap:8px;border-bottom:1px solid #d9cfba;margin-bottom:8px}
+#hcDownloads .hcDlTabs button{font:600 16px "Segoe UI",sans-serif;background:none;color:#4c5f5a;border:0;border-bottom:2px solid transparent;padding:12px 18px;margin-bottom:-1px;cursor:pointer;min-height:0;height:auto;width:auto;line-height:1.2}
+#hcDownloads .hcDlTabs button[aria-selected=true]{color:#102b29;border-bottom-color:#c9a565}
+#hcDownloads .hcDlTabs button:hover{color:#865526}
+#hcDownloads .hcDlTabs button:focus-visible,#hcDownloads .hcDlCard:focus-visible{outline:2px solid #c9a565;outline-offset:2px}
+#hcDownloads h2{font:400 22px/1.3 Georgia,serif;color:#102b29;margin:30px 0 14px;padding:0;height:auto}
+#hcDownloads .hcDlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+#hcDownloads .hcDlCard{display:flex;flex-direction:column;gap:4px;background:#fffdf8;border:1px solid #e2d9c6;border-radius:6px;padding:12px 12px 14px;color:#14332e;text-decoration:none;height:auto;min-height:0;font-weight:400;transition:border-color .2s,box-shadow .2s}
+#hcDownloads .hcDlCard:hover{border-color:#c9a565;box-shadow:0 4px 16px #10272114}
+#hcDownloads .hcDlSwatch{display:block;aspect-ratio:16/10;border-radius:4px;background:#eee center/cover;margin-bottom:8px;box-shadow:inset 0 0 0 1px #0000000f}
+#hcDownloads .hcDlCard strong{font:600 16px "Segoe UI",sans-serif;color:#102b29}
+#hcDownloads .hcDlCard span:not(.hcDlSwatch){font-size:14px;color:#5b6b66}
+#hcDownloads .hcDlCard bdi[dir=ltr]{white-space:nowrap}
+#hcDownloads .hcDlCard .hcDlSizes{text-align:left}
+#hcDownloads .hcDlCard em{font-style:normal;font-size:14px;font-weight:600;color:#865526;margin-top:4px}
+@media(max-width:560px){#hcDownloads .hcDlGrid{grid-template-columns:1fr 1fr;gap:12px}#hcDownloads .hcDlTabs button{padding:10px 12px;font-size:15px}#hcDownloads .hcDlCard{padding:8px 8px 10px}}
