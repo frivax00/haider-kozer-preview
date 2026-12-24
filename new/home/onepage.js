@@ -18,17 +18,37 @@ export default function onepage(hero,places){
  function show(href){
   if(open===href)return
   if(!open)back=document.activeElement
-  panel?.remove();open=href
-  const mine=panel=document.createElement('section'),room=href==='/3d'
+  if(panel)put(panel)
+  open=href
+  const room=href==='/3d',mine=panel=room&&spare||build(href)
+  if(mine===spare){spare=null;mine.inert=false;mine.className='onePanel under'}
+  root.classList.add('covered')
+  if(room){window.__hcEntrance?.goIn();root.classList.add('entering');arrive(mine)}else root.classList.remove('entering')
+  document.title='Haider Kozer | '+titles[href]
+  mine.querySelector('button').focus({preventScroll:true})
+  mark()
+ }
+ // One section in its panel. The 3D room can be built ahead of time, unseen (spare), and is kept
+ // for the next visit on computers: moving a frame in the page would load it again.
+ let spare=null
+ const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
+ function put(old){
+  if(old.dataset.room!==undefined&&!small&&!spare&&old.querySelector('iframe').contentWindow?.__hc3d?.firstFrameMs){old.className='spareRoom';old.inert=true;spare=old}
+  else old.remove()
+ }
+ function build(href,hidden){
+  const room=href==='/3d',panel=document.createElement('section')
+  if(room)panel.dataset.room=''
   // The 3D room runs under the glass menu, like the showroom.
-  panel.className='onePanel'+(room?' under':'')
+  panel.className=hidden?'spareRoom':'onePanel'+(room?' under':'')
+  if(hidden)panel.inert=true
   panel.setAttribute('role','dialog');panel.setAttribute('aria-label',titles[href])
   panel.innerHTML='<p role="status" lang="ar" dir="rtl">'+(room?'جارٍ فتح الصالة…':'جارٍ الفتح…')+'</p><button type="button" lang="ar" dir="rtl"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
   const frame=document.createElement('iframe')
   frame.title=titles[href];frame.allow='fullscreen'
   frame.src=new URL(HC_PAGES[href]||HC_PAGES[href+'/'],document.baseURI).href
   frame.addEventListener('load',()=>{
-   if(room)arrive(mine,frame);else mine.classList.add('ready')
+   panel.classList.add(room?'loaded':'ready')
    try{
     const inside=frame.contentWindow
     inside.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!inside.document.fullscreenElement)leave()})
@@ -39,22 +59,21 @@ export default function onepage(hero,places){
   panel.prepend(frame)
   panel.querySelector('button').onclick=leave
   document.body.append(panel)
-  root.classList.add('covered')
-  if(room){window.__hcEntrance?.dive(.3);root.classList.add('entering')}else root.classList.remove('entering')
-  document.title='Haider Kozer | '+titles[href]
-  panel.querySelector('button').focus({preventScroll:true})
-  mark()
+  return panel
  }
  // The 3D room: the showroom stays in view until the room is drawn, then one fades into the other
  // while both cameras keep moving forward.
- function arrive(mine,frame){
-  const start=performance.now()
+ function arrive(mine){
+  const start=performance.now(),frame=mine.querySelector('iframe'),walk=window.__hcEntrance
   const look=()=>{
    if(panel!==mine)return
-   const inside=frame.contentWindow.__hc3d
+   const inside=frame.contentWindow?.__hc3d
+   // Even when the room is ready at once, the camera first walks to the stairs; it never stops, and the room
+   // fades in on the way.
+   if(!calm&&walk&&walk.climb<.5){setTimeout(look,40);return}
    if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
    if(!calm&&inside?.firstFrameMs)inside.arrive()
-   window.__hcEntrance?.dive(1)
+   walk?.glide()
    // The first frames of the room are the heavy ones: fade once two have come quickly (or after 1.5 s).
    let calmFrames=0,last=performance.now();const first=last
    const settle=now=>{
@@ -70,15 +89,16 @@ export default function onepage(hero,places){
  function fetchRoom(){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
   for(const f of ['room1.glb','room1-lightmap.webp','room1-curtain.webp',small?'room1-bake-2k.webp':'room1-bake.webp'])fetch('3d/'+f).then(r=>r.blob()).catch(()=>{})
+  // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
+  if(!small)setTimeout(()=>{if(!spare&&!open&&stop&&places[stop-1][1]==='/3d')spare=build('/3d',true);else warm=false},1200)
  }
  function hide(){
   if(!open)return
   const old=panel;panel=null;open=null
   root.classList.remove('covered','entering');old.classList.add('leaving')
-  window.__hcEntrance?.dive(0)
-  setTimeout(()=>old.remove(),calm?0:old.classList.contains('under')?750:260)
+  window.__hcEntrance?.goOut()
+  setTimeout(()=>put(old),calm?0:old.classList.contains('under')?750:260)
   document.title=title
   if(back?.isConnected)back.focus({preventScroll:true})
   mark()
@@ -89,7 +109,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=7abc8facb9').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=d951569a2e').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')

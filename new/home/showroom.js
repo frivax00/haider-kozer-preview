@@ -16,6 +16,8 @@ const SURFACES={
  step:{leaf:true,stone:'white',rough:.13,gain:1,solid:true},
  // Cloth: one neutral picture of wool boucle, tinted.
  boucle:{leaf:'boucle',tint:[1.12,.98,.78],rough:.95,gain:1.15,solid:true},velvet:{leaf:'boucle',tint:[.035,.20,.12],rough:.85,gain:1.6,solid:true},
+ // Potting soil in the planter.
+ earth:{leaf:'earth',rough:1,gain:1.5,solid:true},
  // Vases, in the same way: glazed ceramic and brass.
  ceramic_vase_01:{leaf:'ceramic_vase_01',rough:.07,gain:1.1,solid:true},ceramic_vase_02:{leaf:'ceramic_vase_02',rough:.16,gain:1.1,solid:true},
  brass_vase_01:{leaf:'brass_vase_01',rough:.22,gain:1.6,metal:1,solid:true}
@@ -23,8 +25,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 11403d00d9: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=11403d00d9',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // cc54c661df: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=cc54c661df',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{

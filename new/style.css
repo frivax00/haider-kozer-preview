@@ -532,6 +532,8 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .onePanel button:hover{background:#173c36}
 .onePanel button:focus-visible{outline:2px solid #f3d59a;outline-offset:3px}
 .onePanel.under{inset:0;background:none;animation:none}
+.spareRoom{position:fixed;inset:0;z-index:-1;opacity:0;pointer-events:none}
+.spareRoom iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}
 .onePanel.under iframe{transition:opacity 1.1s cubic-bezier(.4,0,.3,1)}
 .onePanel.under>button{opacity:0;transition:opacity .5s .7s}
 .onePanel.under.ready>button{opacity:1}
