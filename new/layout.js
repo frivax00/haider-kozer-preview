@@ -346,5 +346,6 @@ if(route==='home'){
   if(document.readyState==='complete')start()
   else addEventListener('load',start,{once:true})
  }
+ import('./home/onepage.js').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
 
 }

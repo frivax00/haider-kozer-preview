@@ -5,6 +5,9 @@ const brand='<a class="hcBrand" href="/" dir="ltr"><img src="'+image+'" alt="">H
 const current=HC_PATH.replace(/\/$/,'')||'/'
 const items=[['/','Home'],['/product/','Product'],['/360-Export','VR 360°'],['/agency/','Agency']]
 // /3d is reached from VR 360°, so that section stays highlighted there.
+// Opened inside the home page (home/onepage.js): that page's own menu stays on top.
+const framed=(()=>{try{return parent!==window&&parent.document.documentElement.classList.contains('onepage')}catch{return false}})()
+if(framed)document.documentElement.classList.add('framed')
 const section=current==='/3d'?'/360-Export':current
 const links=items.map(([path,name])=>'<a href="'+path+'" '+((path.replace(/\/$/,'')||'/')===section?'aria-current="page"':'')+'>'+name+'</a>').join('')
 head.id='hcTop'
@@ -42,14 +45,6 @@ if(current==='/agency'){
  main.innerHTML='<aside><div><small>HAIDER KOZER</small><h1>Become a partner</h1><p>Tell us about your showroom and the brands you work with.</p></div></aside><section><h2>Agency application</h2></section>'
  main.querySelector('section').append(form)
 }
-foot.id='hcFoot'
-const social=foot.querySelector('.social'),consult=foot.querySelector('.consult form')
-foot.innerHTML='<div class="hcInner">'+brand+'<nav aria-label="Footer">'+links+'<a href="/download">Downloads</a></nav></div>'
-if(consult&&current!=='/agency'){
- const contact=document.createElement('div')
- contact.className='hcContact'
- contact.append(consult)
- if(social)contact.append(social)
- foot.prepend(contact)
-}
+// No footer (the owner's request); the earlier one is in _archive/footer.
+foot.remove()
 })()

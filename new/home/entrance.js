@@ -14,7 +14,7 @@ const SPOTS=[
  {href:'/product/',name:'Product',note:'المقاسات والخامات',point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
  {href:'/agency/',name:'Agency',note:'طلب الوكالة',point:[-.4,1.0,5.9],from:[.2,1.65,.6],to:[-.35,1.5,9],turn:0},
  {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.3,1.05,2.0],from:[2.4,1.65,-2.2],to:[6.5,1.62,3.6],turn:1},
- {href:'/360-Export',name:'VR 360°',note:'جرّب البلاط داخل الغرف',point:[.3,.62,-5.3],from:[.3,1.65,.4],to:[.9,1.95,-5.5],turn:1}
+ {href:'/360-Export',name:'VR 360°',note:'جرّب البلاط داخل الغرف',point:[.3,.62,-5.3],from:[1,1.65,.4],to:[1,1.95,-5.5],turn:1}
 ]
 const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
 
@@ -29,11 +29,12 @@ export default async function entrance(hero){
  renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2))
  renderer.toneMapping=THREE.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.15
- let hall,relief,outline
+ let hall,relief,nameRelief,outline
  try{
-  [hall,relief,outline]=await Promise.all([
+  [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp'),
    fetch('home/crest.json').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -68,6 +69,16 @@ export default async function entrance(hero){
  crest.scale.setScalar(unit)
  crest.position.set(CREST.x,CREST.z,-CREST.y+.06+CREST.depth/2)
  scene.add(crest)
+ // The name in the same gold with the same rounded relief (make_name.py; 2 cm margin).
+ {
+  const letters=hall.room.getObjectByName('Name'),g=letters.geometry,p=g.attributes.position,m=.02
+  g.computeBoundingBox()
+  const {min,max}=g.boundingBox,uv=new Float32Array(p.count*2)
+  for(let i=0;i<p.count;i++){uv[i*2]=(p.getX(i)-min.x+m)/(max.x-min.x+2*m);uv[i*2+1]=(p.getY(i)-min.y+m)/(max.y-min.y+2*m)}
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2))
+  nameRelief.anisotropy=relief.anisotropy=8
+  letters.material=hall.gold({normalMap:nameRelief,envMapIntensity:1.7})
+ }
  // A lamp that passes over the gold now and then.
  const glint=new THREE.PointLight('#fff1d0',0,6,2)
  scene.add(glint)
@@ -105,7 +116,7 @@ export default async function entrance(hero){
  }
  const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
  const now={...stops[0],zoom:1,px:0,py:0},to={...now},look={yaw:0,pitch:0},limit=.75
- let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,dragging=null,moved=0,place=0
+ let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,dragging=null,moved=0,place=0,told=-1
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
  function aim(){
   // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
@@ -115,6 +126,7 @@ export default async function entrance(hero){
   to.yaw+=look.yaw
   to.pitch=clamp(to.pitch+look.pitch,-limit,limit)
   const at=Math.round(place),there=Math.abs(place-at)<.3
+  if(at!==told){told=at;hero.dispatchEvent(new CustomEvent('hc:place',{detail:at}))}
   chapters.forEach((c,n)=>c.classList.toggle('on',there&&n===at-1))
   spots.forEach((s,n)=>s.a.classList.toggle('here',n===at-1))
   wake()
@@ -141,8 +153,9 @@ export default async function entrance(hero){
   baseFov=w<h?78:62
   const back=clamp(2.75/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h),6.6,9.5)
   stops[0].z=back-5.5;stops[end].z=back-6.1
-  if(w<h){stops[end].x=0;stops[end].yaw=2*Math.PI}
-  else Object.assign(stops[end],stand(SPOTS[end-1]),{z:back-6.1})
+  // Both look straight at the wall, so its base runs level; on wide screens the last one stands
+  // to the right, which leaves room for the card.
+  stops[end].x=w<h?0:SPOTS[end-1].from[0]
   aim();for(const k of moves)now[k]=to[k]
   draw();wake()
  }
@@ -249,7 +262,7 @@ export default async function entrance(hero){
  hero.classList.add('live')
  if(!calm){
   shine=0;wake()
-  setInterval(()=>{if(visible&&!document.hidden&&shine<0){shine=0;wake()}},9000)
+  setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!document.documentElement.classList.contains('covered')){shine=0;wake()}},9000)
  }
  window.__hcEntrance={now,to,look,goTo,stops,scene,camera,get place(){return place},spots,renderer,draw,home}
 }

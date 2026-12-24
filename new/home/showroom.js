@@ -10,7 +10,8 @@ const SURFACES={
  white:{stone:'white',rough:.15},onyx:{stone:'onyx',rough:.15},amber:{stone:'amber',rough:.12},
  whitelit:{stone:'white',rough:.15,lit:.3},onyxlit:{stone:'onyx',rough:.15,lit:.55},creamlit:{stone:'cream',rough:.15,lit:.32},
  wood:{stone:'wood',rough:.45,gain:1.9},dark:{color:[.040,.027,.019],rough:.6},plaster:{color:[.70,.58,.42],rough:.8},vase:{color:[.80,.72,.60],rough:.5},
- leaf:{color:[.055,.19,.035],rough:.45,gain:1.35}
+ // Real plants: colour and relief pictures, light per vertex.
+ fern:{leaf:'fern',rough:.42,gain:1.7},calathea:{leaf:'calathea',rough:.34,gain:1.7},anthurium:{leaf:'anthurium',rough:.3,gain:1.7}
 }
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.62,.20),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
@@ -26,7 +27,9 @@ export async function loadShowroom(renderer,small){
   return t
  }
  const names=[...new Set(Object.values(SURFACES).map(s=>s.stone).filter(Boolean))]
- const [info,bin,light,...pictures]=await Promise.all([get(base+'showroom.json','json'),get(base+'showroom.bin','arrayBuffer'),picture('light',false),...names.map(n=>picture(n))])
+ const greens=Object.values(SURFACES).map(s=>s.leaf).filter(Boolean)
+ const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,await picture(n),await picture(n+'-nor',false)])),Promise.all([get(base+'showroom.json','json'),get(base+'showroom.bin','arrayBuffer'),picture('light',false),...names.map(n=>picture(n))])])
+ const leaves=Object.fromEntries(leafs.map(([n,map,relief])=>[n,{map,relief}]))
  const stones=Object.fromEntries(names.map((n,i)=>[n,pictures[i]]))
  light.channel=1
 
@@ -62,9 +65,9 @@ export async function loadShowroom(renderer,small){
    sh.uniforms.mirrorMap={value:mirror.target.texture};sh.uniforms.mirrorMatrix={value:mirror.matrix}
    sh.vertexShader='uniform mat4 mirrorMatrix;varying vec4 vMirror;varying vec3 vPlace;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvPlace=(modelMatrix*vec4(transformed,1.0)).xyz;vMirror=mirrorMatrix*vec4(vPlace,1.0);')
    sh.fragmentShader='uniform sampler2D mirrorMap;varying vec4 vMirror;varying vec3 vPlace;\n'+sh.fragmentShader
-    // 120 x 120 cm tiles: each shows its own part of the stone, with a hairline joint.
+    // 120 x 120 cm tiles, starting at the base of the logo wall (z = -5.2): each shows its own part of the stone, with a hairline joint.
     .replace('#include <map_fragment>',`
-	vec2 m2=vPlace.xz/1.2;vec2 cell=floor(m2);vec2 local=(m2-cell)*1.2;
+	vec2 m2=vec2(vPlace.x,vPlace.z+5.2)/1.2;vec2 cell=floor(m2);vec2 local=(m2-cell)*1.2;
 	vec2 hop=fract(sin(vec2(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3))))*43758.5453);
 	vec2 spot=(local+hop*2.8)/4.0;
 	vec4 stone=textureGrad(map,spot,dFdx(vPlace.xz/4.0),dFdy(vPlace.xz/4.0));
@@ -92,6 +95,26 @@ export async function loadShowroom(renderer,small){
   m.customProgramCacheKey=()=>'hc-vertex'+peak.toFixed(4)
   return m
  }
+ // A leaf: baked light times its colour, its veins from the relief picture, and the soft
+ // shine of the room on its skin.
+ function leafLit(s,peak){
+  const {map,relief}=leaves[s.leaf]
+  map.wrapS=map.wrapT=relief.wrapS=relief.wrapT=THREE.RepeatWrapping
+  // glTF pictures have their first row at the top; the packed UVs come from Blender (bottom).
+  const m=new THREE.MeshStandardMaterial({map,normalMap:relief,roughness:s.rough,metalness:0,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:1.1})
+  m.color.setScalar(s.gain)
+  m.onBeforeCompile=sh=>{
+   sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','vec3 leafLight=vColor.rgb*vColor.rgb*'+peak.toFixed(4)+';')
+    .replace('#include <lights_fragment_maps>',noAmbient+`
+	// The lamps stand in front of the wall, above: turn the veins towards them.
+	vec3 lamp=normalize((viewMatrix*vec4(-0.75,0.65,0.1,0.0)).xyz);
+	float veins=clamp(1.0+1.3*(abs(dot(normal,lamp))-abs(dot(nonPerturbedNormal,lamp))),0.35,1.9);
+	reflectedLight.indirectDiffuse+=diffuseColor.rgb*leafLight*veins;
+	radiance*=min(1.0,0.12+1.4*max(leafLight.r,leafLight.g));`)
+  }
+  m.customProgramCacheKey=()=>'hc-leaf'+peak.toFixed(4)
+  return m
+ }
  const plain={
   led:()=>new THREE.MeshBasicMaterial({color:WARM.clone().multiplyScalar(9)}),
   glow:()=>new THREE.MeshBasicMaterial({color:WARM.clone().multiplyScalar(.9),side:THREE.DoubleSide}),
@@ -115,9 +138,9 @@ export async function loadShowroom(renderer,small){
   if(p.colorAt!==undefined)g.setAttribute('color',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint8Array(bin,p.colorAt,n*4),4),3,0,true))
   g.setIndex(new THREE.BufferAttribute(p.wide?new Uint32Array(bin,p.index,p.tris*3):new Uint16Array(bin,p.index,p.tris*3),1))
   const floor=p.name==='Floor'||p.name==='FloorDisc',key=p.mat+p.light+floor+(p.max||'')
-  const m=used[key]??=p.light==='map'?lightMapped(SURFACES[p.mat],floor):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
+  const m=used[key]??=p.light==='map'?lightMapped(SURFACES[p.mat],floor):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
   const mesh=new THREE.Mesh(g,m);mesh.name=p.name;mesh.matrixAutoUpdate=false
-  if(floor)mirror.hidden.push(mesh)
+  if(floor||small&&SURFACES[p.mat]?.leaf)mirror.hidden.push(mesh)      // phones: no leaves in the mirror
   room.add(mesh)
  }
  return {room,crest:info.crest,gold,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}

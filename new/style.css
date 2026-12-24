@@ -514,10 +514,26 @@ body footer nav a{font-size:15px!important}
 img.hc-logo{display:block!important;width:52px!important;height:52px!important;object-fit:contain!important;flex:none!important;transform:none!important;position:static!important;margin:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
 body header .bar .top .wrap .identity{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:11px;white-space:nowrap;width:max-content!important;color:#fff8e6;font:24px Georgia,serif!important;text-decoration:none}body footer .credit strong span img.hc-logo{width:100%!important;height:100%!important}@media(max-width:760px){body header .bar .top .wrap .identity{font-size:17px!important;gap:6px}body header img.hc-logo{width:34px!important;height:34px!important}}
 /* Home entrance in 3D (home/entrance.js): a still first, the live scene fades in over it. */
-.journey{position:relative}
-.journey.walk{height:calc(100svh - 86px + (var(--stops) - 1)*95svh)}
-body.home main .hero.entrance{position:sticky;top:86px;height:calc(100svh - 86px);min-height:0;border:0;direction:ltr;isolation:isolate}
-@media(max-width:900px){.journey.walk{height:calc(100svh - 72px + (var(--stops) - 1)*95svh)}body.home main .hero.entrance{top:72px;height:calc(100svh - 72px)}}
+/* The hero runs under the glass menu, so it starts at the very top of the window. */
+.journey{position:relative;margin-top:-86px}
+.journey.walk{height:calc(100svh + (var(--stops) - 1)*95svh)}
+body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;border:0;direction:ltr;isolation:isolate}
+@media(max-width:900px){.journey{margin-top:-72px}}
+/* A section opened over the showroom (home/onepage.js). */
+.onepage.covered{overflow:hidden}
+.onePanel{position:fixed;inset:86px 0 0;z-index:98;background:#0c2220;animation:hcPanel .35s cubic-bezier(.2,.7,.2,1)}
+@media(max-width:900px){.onePanel{inset:72px 0 0}}
+.onePanel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}
+.onePanel.ready iframe{opacity:1}
+.onePanel p{position:absolute;inset:0;margin:auto;height:1.5em;text-align:center;color:#f3d59a;font:18px "Segoe UI",Tahoma,sans-serif}
+.onePanel.ready p{display:none}
+.onePanel button{position:absolute;left:20px;bottom:20px;height:auto;width:auto;min-height:44px;padding:8px 18px;display:flex;align-items:center;gap:8px;border:1px solid #f3d59a80;border-radius:24px;background:#0c2220c7;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f7d99b;font:600 15px/1.2 "Segoe UI",Tahoma,sans-serif;cursor:pointer;box-shadow:0 6px 24px #0006}
+.onePanel button b{font-size:22px;line-height:1}
+.onePanel button:hover{background:#173c36}
+.onePanel button:focus-visible{outline:2px solid #f3d59a;outline-offset:3px}
+.onePanel.leaving{animation:hcPanel .26s reverse forwards}
+@keyframes hcPanel{from{opacity:0;transform:translateY(28px)}}
+@media(prefers-reduced-motion:reduce){.onePanel,.onePanel.leaving{animation:none}}
 .hero.entrance>.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero.entrance>canvas{position:absolute;inset:0;opacity:0;transition:opacity .7s}
 .hero.entrance.live>canvas{opacity:1}
