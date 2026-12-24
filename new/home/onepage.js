@@ -89,7 +89,7 @@ export default function onepage(hero,places){
  function fetchRoom(){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['room1.glb','room1-lightmap.webp','room1-curtain.webp',small?'room1-bake-2k.webp':'room1-bake.webp'])fetch('3d/'+f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/room1.glb?v=830a28baef','3d/room1-lightmap.webp?v=bce5d578a0','3d/room1-curtain.webp?v=853e7db674',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   if(!small)setTimeout(()=>{if(!spare&&!open&&stop&&places[stop-1][1]==='/3d')spare=build('/3d',true);else warm=false},1200)
  }
@@ -109,7 +109,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=d951569a2e').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=0d30427a49').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')

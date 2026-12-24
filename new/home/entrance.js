@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=d951569a2e'
+import {loadShowroom} from './showroom.js?v=0d30427a49'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -33,7 +33,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=cc54c661df'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=1fedbfcdac'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -118,8 +118,8 @@ export default async function entrance(hero){
   return {x,y,z,yaw:Math.atan2(-dx,-dz)+turn*2*Math.PI,pitch:Math.atan2(dy,Math.hypot(dx,dz))}
  }
  const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
- const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75
- let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,dragging=null,moved=0,place=0,told=-1
+ const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=6.5
+ let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
  function aim(){
   // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
@@ -198,8 +198,10 @@ export default async function entrance(hero){
   if(now.dive)camera.position.add(deep.set(0,0,-1.5*now.dive).applyEuler(camera.rotation))
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   crest.rotation.set(-now.py*.1,now.px*.22+spin,0)
-  // Turning, it comes forward by as much as its edge swings back, so it never touches the wall.
-  const swing=unit*((x1-x0)/2*Math.abs(Math.sin(crest.rotation.y))+(y1-y0)/2*Math.abs(Math.sin(crest.rotation.x)))
+  // Turning, it comes forward by as much as its edge swings back, so it never touches the wall; it
+  // stays out for the back half of a full turn and returns once, in one calm movement.
+  const facing=Math.cos(crest.rotation.y)<0?1:Math.abs(Math.sin(crest.rotation.y))
+  const swing=unit*((x1-x0)/2*facing+(y1-y0)/2*Math.abs(Math.sin(crest.rotation.x)))
   crest.position.z=-CREST.y+.06+CREST.depth/2+Math.sqrt(swing*swing+.0016)-.04
   camera.getWorldDirection(view)
   // The crest, the name and the wave stay clear: no mark over their part of the screen.
@@ -235,9 +237,14 @@ export default async function entrance(hero){
    if(climb===1||climb===0){if(!climb)way=null;climbing=0}
    busy=true
   }
-  if(spin){spin=damp(spin,0,2.2,dt);if(Math.abs(spin)<.002)spin=0;busy=true}
+  if(turning>=0){
+   // One slow turn: sets off gently, comes to rest gently.
+   turning=Math.min(1,turning+dt/TURN);spin=-2*Math.PI*(1-THREE.MathUtils.smootherstep(turning,0,1))
+   if(turning===1){turning=-1;spin=0}
+   busy=true
+  }
   if(shine>=0){
-   shine+=dt/2.4
+   shine+=dt/(turning>=0?TURN*.9:2.4)
    const t=Math.min(shine,1)
    glint.position.set(-2.4+4.8*t,CREST.z+.8-.6*t,-4.3)
    glint.intensity=9*Math.sin(Math.PI*t)
@@ -273,7 +280,7 @@ export default async function entrance(hero){
   aim()
  })
  canvas.addEventListener('pointerup',e=>{
-  if(dragging&&moved<6&&!calm&&!spin&&onCrest(e)){spin=-2*Math.PI;shine=0;wake()}
+  if(dragging&&moved<6&&!calm&&turning<0&&onCrest(e)){turning=0;shine=0;wake()}
  })
  canvas.addEventListener('lostpointercapture',()=>dragging=null)
  canvas.addEventListener('dblclick',e=>{if(!onCrest(e))home()})

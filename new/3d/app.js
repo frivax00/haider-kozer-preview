@@ -213,12 +213,12 @@ function linen(){
 const surfaces={}
 async function load(){
  const [gltf,lightMap,folds]=await Promise.all([
-  new GLTFLoader().loadAsync('3d/room1.glb'),
-  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp'),
-  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp'),
+  new GLTFLoader().loadAsync('3d/room1.glb?v=830a28baef'),
+  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp?v=bce5d578a0'),
+  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp?v=853e7db674'),
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
- const bake=await new THREE.TextureLoader().loadAsync(mobile?'3d/room1-bake-2k.webp':'3d/room1-bake.webp')
+ const bake=await new THREE.TextureLoader().loadAsync(mobile?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04')
  for(const t of [lightMap,bake,folds]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace}
  lightMap.channel=folds.channel=1
  bake.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
