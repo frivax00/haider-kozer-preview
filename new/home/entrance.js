@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=0d30427a49'
+import {loadShowroom} from './showroom.js?v=aee01ff512'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -118,7 +118,7 @@ export default async function entrance(hero){
   return {x,y,z,yaw:Math.atan2(-dx,-dz)+turn*2*Math.PI,pitch:Math.atan2(dy,Math.hypot(dx,dz))}
  }
  const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
- const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=6.5
+ const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=4
  let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
  function aim(){
@@ -143,7 +143,26 @@ export default async function entrance(hero){
   if(place>.15)hint.classList.add('done')
   aim()
  }
- function goTo(n){scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+clamp(n,0,end)*span(),behavior:calm?'auto':'smooth'})}
+ // Menu, marks and arrows walk at the showroom's own calm pace (the browser's smooth scroll is too
+ // quick): about four seconds to the next place. Any touch, wheel or key hands over to the visitor.
+ let trip=null
+ const jump=n=>scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+n*span(),behavior:'instant'})
+ function goTo(n){
+  n=clamp(n,0,end)
+  if(calm||Math.abs(n-place)<.02){trip=null;jump(n);walk();return}
+  if(trip?.n===n)return
+  const mine=trip={n},a=place,long=2.2+1.8*Math.abs(n-a)
+  // Counted frame by frame, so a slow moment lengthens the walk instead of making it jump.
+  let t=0,before=performance.now()
+  const step=()=>{
+   if(trip!==mine)return
+   const at=performance.now();t=Math.min(1,t+Math.min(.25,(at-before)/1000)/long);before=at
+   jump(a+(n-a)*THREE.MathUtils.smootherstep(t,0,1))
+   if(t<1)requestAnimationFrame(step);else trip=null
+  }
+  requestAnimationFrame(step)
+ }
+ for(const k of ['wheel','touchstart','pointerdown','keydown'])addEventListener(k,()=>{trip=null},{passive:true,capture:true})
  function home(){look.yaw=look.pitch=0;to.zoom=1;aim()}
  function resize(){
   const w=hero.clientWidth,h=hero.clientHeight
@@ -319,5 +338,5 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
- window.__hcEntrance={goIn,goOut,glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},spots,renderer,draw,home}
+ window.__hcEntrance={goIn,goOut,glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip},spots,renderer,draw,home}
 }

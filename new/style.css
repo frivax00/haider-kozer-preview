@@ -554,7 +554,12 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .floating .hero.entrance>canvas{filter:blur(9px) brightness(.5) saturate(.9);transform:scale(1.04);transition:filter .5s,transform .6s}
 .floating body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters,.chapters hc-place){visibility:hidden;opacity:0}
 .tileShow{position:fixed;inset:86px 0 0;z-index:97;margin:0;padding:0;direction:rtl;color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
-.tileShow.leaving{animation:hcTiles .28s reverse both;pointer-events:none}
+.tileShow.leaving{animation:hcTilesOut 1.25s ease-in-out both;pointer-events:none}
+@keyframes hcTilesOut{to{opacity:0}}
+/* Back to the showroom: it comes into focus slowly, then its marks return. */
+.settling .hero.entrance>canvas{transition:filter 1.4s ease-in-out,transform 1.5s ease-in-out}
+.settling body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters){animation:hcSettle .8s .75s ease-out backwards}
+@keyframes hcSettle{from{opacity:0}}
 @keyframes hcTiles{from{opacity:0}}
 .tileShow canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .tileShow h2{position:absolute;inset:clamp(14px,4vh,40px) 0 auto;margin:0;text-align:center;font:600 clamp(24px,3vw,38px)/1.3 "Segoe UI",Tahoma,sans-serif;color:#f7d99b;pointer-events:none;transition:opacity .3s}
@@ -603,7 +608,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
  .tileSizes a{padding:9px}
 }
 @media(max-height:560px) and (min-aspect-ratio:9/10){.tileSizes{padding:10px 14px;right:12px;width:52%}.tileSizes .tileNow{margin-top:6px;font-size:24px;display:inline-block}.tileSizes .tileOn{display:inline-block;margin:0 12px 6px}.tileSizes menu{gap:5px;margin-bottom:8px;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.tileSizes menu button{min-height:32px;font-size:13px}.tileSizes hc-kinds button{padding:5px}.tileSizes a{padding:5px}}
-@media(prefers-reduced-motion:reduce){.tileShow,.tileShow *,.floating .hero.entrance>canvas{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.tileShow,.tileShow *,:is(.floating,.settling) .hero.entrance>canvas{animation:none!important;transition:none!important}}
 @keyframes hcPanel{from{opacity:0;transform:translateY(28px)}}
 @media(prefers-reduced-motion:reduce){.onePanel,.onePanel.leaving,.onePanel.under p{animation:none}.onePanel.under :is(iframe,button,p){transition:none!important}}
 .hero.entrance>.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

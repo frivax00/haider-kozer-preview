@@ -105,15 +105,15 @@ export default function onepage(hero,places){
  }
  // Product, from the menu, the card or the address #product: the porcelain and ceramic tiles
  // float over the showroom (tiles.js). From the menu the camera first walks to its place.
- let tiles=null,wanted=false,from=null,trip=0
+ let tiles=null,wanted=false,from=null,trip=0,settled=0
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=0d30427a49').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=aee01ff512').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
-  root.classList.add('floating');document.querySelector('main').inert=true
+  root.classList.remove('settling');root.classList.add('floating');document.querySelector('main').inert=true
   tiles.show();mark()
  }
  // Opened by a click: that step is undone. Opened by a shared address: only the address changes.
@@ -125,16 +125,21 @@ export default function onepage(hero,places){
   const walk=window.__hcEntrance
   if(!menu||!walk||Math.abs(walk.place-1)<.1){sizes();return}
   walk.goTo(1)
-  const start=performance.now(),turn=++trip
-  const look=()=>{if(turn!==trip)return;
+  const turn=++trip;let arrived=0
+  const look=()=>{if(turn!==trip)return
+   // The visitor took over on the way: stay with them.
+   if(!walk.going&&Math.abs(walk.place-1)>.1)return
    // The camera follows the scroll with a delay: wait until it stands still, then a moment more.
    const {now,to}=walk,there=Math.abs(walk.place-1)<.03&&Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)<.03
-   if(there||performance.now()-start>8000)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
+   if(!walk.going)arrived||=performance.now()
+   if(there||arrived&&performance.now()-arrived>2500)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
   look()
  }
  function away(){
   if(!wanted)return
-  wanted=false;root.classList.remove('floating');document.querySelector('main').inert=false
+  wanted=false;root.classList.remove('floating')
+  if(!calm){root.classList.add('settling');clearTimeout(settled);settled=setTimeout(()=>root.classList.remove('settling'),1600)}
+  document.querySelector('main').inert=false
   tiles?.hide();mark();if(from?.isConnected)from.focus({preventScroll:true})
  }
  // The browser's Back button closes the panel; the address keeps the section for sharing.

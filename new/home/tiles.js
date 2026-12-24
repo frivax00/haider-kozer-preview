@@ -76,7 +76,7 @@ export default async function tiles({onclose}){
   mesh.userData.i=i;scene.add(mesh)
   return {k,mesh,size,l:size[0],w:size[1],shape:'',x:0,y:0,scale:.001,yaw:i?1.6:-1.6,drag:0,phase:i*2.1}
  }))
- let chosen=-1,open=false,frame=0,last=0,time=0,W=0,H=0,px=0,py=0,mx=0,my=0,grab=null
+ let chosen=-1,open=false,going=false,frame=0,last=0,time=0,W=0,H=0,px=0,py=0,mx=0,my=0,grab=null
 
  // The tile as a slab with softened edges, in metres (portrait: length upright).
  function form(t,k){
@@ -101,10 +101,10 @@ export default async function tiles({onclose}){
   px=calm?0:damp(px,mx,4,dt);py=calm?0:damp(py,my,4,dt)
   items.forEach((t,i)=>{
    const g=goal(t,i)
-   ease(t,'l',t.size[0],7);ease(t,'w',t.size[1],7);ease(t,'x',g.x,4.5);ease(t,'y',g.y,4.5)
+   ease(t,'l',t.size[0],7);ease(t,'w',t.size[1],7);ease(t,'x',going?g.x*1.1:g.x,going?1.4:4.5);ease(t,'y',g.y,4.5)
    // Bigger sizes look bigger, but the smallest stays easy to see.
    const k=Math.min(g.bw/(t.w/100),g.bh/(t.l/100))*(.74+.26*Math.min(1,t.l/180))
-   ease(t,'scale',g.away?.001:open?k:.001,5);ease(t,'yaw',0,3);if(!grab)ease(t,'drag',0,3)
+   ease(t,'scale',g.away?.001:going?k*.72:open?k:.001,going?1.6:5);ease(t,'yaw',0,3);if(!grab)ease(t,'drag',0,3)
    form(t,Math.max(k,.2))
    const m=t.mesh,f=calm?0:1
    m.visible=t.scale>.01
@@ -120,13 +120,13 @@ export default async function tiles({onclose}){
   return busy
  }
  function tick(now){
-  frame=0;if(!open||document.hidden)return
+  frame=0;if(!open&&!going||document.hidden)return
   const dt=clamp((now-last)/1000,0,.05);last=now;time+=dt
   // Nothing moves while a section covers the tiles.
   if(document.documentElement.classList.contains('covered')){setTimeout(wake,300);return}
   if(draw(dt))wake()
  }
- function wake(){if(!frame&&open){if(performance.now()-last>200)last=performance.now();frame=requestAnimationFrame(tick)}}
+ function wake(){if(!frame&&(open||going)){if(performance.now()-last>200)last=performance.now();frame=requestAnimationFrame(tick)}}
  function resize(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h||w===W&&h===H)return;W=w;H=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();wake()}
  function size(s){
   const t=items[chosen];t.size=s
@@ -165,14 +165,15 @@ export default async function tiles({onclose}){
  const api={
   box,items,get chosen(){return chosen},get open(){return open},
   show(){
-   open=true;choose(-1)
+   open=true;going=false;box.inert=false;choose(-1)
    items.forEach((t,i)=>{t.size=LOOK[t.k.id].first.split('x').map(Number);[t.l,t.w]=t.size;t.scale=.001;t.yaw=i?1.6:-1.6;t.x=t.y=0})
    box.classList.remove('leaving');document.body.append(box);W=0;resize();draw(0);wake()
    box.querySelector('.tileName').focus({preventScroll:true})
   },
   // Escape first goes back to the two tiles.
   back(){if(chosen<0)return false;choose(-1);names[0].focus({preventScroll:true});return true},
-  hide(){open=false;box.classList.add('leaving');setTimeout(()=>{if(!open)box.remove()},calm?0:300)}
+  // Leaving is unhurried: the tiles draw back and fade while the showroom comes into focus.
+  hide(){if(!open)return;open=false;going=!calm;grab=null;box.inert=true;box.classList.add('leaving');wake();setTimeout(()=>{if(!open){going=false;box.remove()}},calm?0:1300)}
  }
  return api
 }
