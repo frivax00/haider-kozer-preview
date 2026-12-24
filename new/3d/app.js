@@ -95,8 +95,18 @@ renderer.outputColorSpace=THREE.SRGBColorSpace
 renderer.toneMapping=THREE.AgXToneMapping
 renderer.toneMappingExposure=Math.pow(2,1.07)
 const scene=new THREE.Scene()
-// Seen through the window: the bright sky of the source scene.
-scene.background=new THREE.Color('#f2f1ec')
+// Behind the walls stands the colour of the walls, so no seam between two surfaces shows; the
+// bright sky stands outside the window only.
+scene.background=new THREE.Color(0x4a443c)
+{
+ const c=document.createElement('canvas');c.width=4;c.height=256
+ const pen=c.getContext('2d'),g=pen.createLinearGradient(0,0,0,256)
+ g.addColorStop(0,'#f8f4ea');g.addColorStop(.52,'#f3ecdd');g.addColorStop(.66,'#d9d2c4');g.addColorStop(1,'#b9b1a1')
+ pen.fillStyle=g;pen.fillRect(0,0,4,256)
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace
+ const sky=new THREE.Mesh(new THREE.PlaneGeometry(9,5),new THREE.MeshBasicMaterial({map:t}))
+ sky.position.set(-3.6,1.6,.9);sky.rotation.y=Math.PI/2;scene.add(sky)
+}
 const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 // Eye height 1.6 m, mid-room, looking at the wall behind the sofa (three.js z = -0.58).
 // Same point as EYE in build_room1.py (Blender (x, y, z) is three.js (x, z, -y)).
@@ -212,28 +222,36 @@ function linen(){
 // ---- Load the room
 const surfaces={}
 async function load(){
- const [gltf,lightMap,folds]=await Promise.all([
-  new GLTFLoader().loadAsync('3d/room1.glb?v=830a28baef'),
-  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp?v=bce5d578a0'),
-  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp?v=853e7db674'),
+ const [gltf,lightMap,folds,decor]=await Promise.all([
+  new GLTFLoader().loadAsync('3d/room1.glb?v=bf8a9fe5ad'),
+  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp?v=8d6129a85d'),
+  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp?v=9182b4c461'),
+  // The furniture of the calm corner, colour and light in one picture.
+  new THREE.TextureLoader().loadAsync(mobile?'3d/room1-decor-s.webp?v=3bae92b6b5':'3d/room1-decor.webp?v=888561b67c'),
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
  const bake=await new THREE.TextureLoader().loadAsync(mobile?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04')
- for(const t of [lightMap,bake,folds]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace}
+ for(const t of [lightMap,bake,folds,decor]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace}
  lightMap.channel=folds.channel=1
- bake.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ bake.anisotropy=decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  const missing=[]
  gltf.scene.traverse(o=>{
   if(!o.isMesh)return
   surfaces[o.name]=o
+  if(o.name==='Decor'){const k=o.userData.hc_decor_intensity||1;o.material=new THREE.MeshBasicMaterial({map:decor,color:new THREE.Color(k,k,k)});return}
   if(o.userData.hc_baked){
    const k=(o.userData.hc_bake_intensity||1)*LIGHTMAP_EXPOSURE
    o.material=new THREE.MeshBasicMaterial({map:bake,color:new THREE.Color(k,k,k),side:THREE.DoubleSide})
    return
   }
+  if(o.name==='Sheer'){
+   // A thin voile: the window stays visible through it.
+   o.material=new THREE.MeshBasicMaterial({map:linen(),lightMap:folds,lightMapIntensity:(o.userData.hc_lightmap_intensity||1)*Math.PI,side:THREE.DoubleSide,transparent:true,opacity:.62,depthWrite:false})
+   return
+  }
   if(o.name==='CurtainRail'){o.material=new THREE.MeshBasicMaterial({color:0x0b0a09});return}
   if(o.name==='Curtain'){
-   o.material=new THREE.MeshBasicMaterial({map:linen(),lightMap:folds,lightMapIntensity:(o.userData.hc_lightmap_intensity||1)*Math.PI,side:THREE.DoubleSide})
+   o.material=new THREE.MeshBasicMaterial({color:new THREE.Color(1.12,1,.82),map:linen(),lightMap:folds,lightMapIntensity:(o.userData.hc_lightmap_intensity||1)*Math.PI,side:THREE.DoubleSide})
    return
   }
   // The lightmap is irradiance; three.js divides by pi in the diffuse term.
