@@ -104,8 +104,9 @@ scene.background=new THREE.Color(0x4a443c)
  g.addColorStop(0,'#f8f4ea');g.addColorStop(.52,'#f3ecdd');g.addColorStop(.66,'#d9d2c4');g.addColorStop(1,'#b9b1a1')
  pen.fillStyle=g;pen.fillRect(0,0,4,256)
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace
- const sky=new THREE.Mesh(new THREE.PlaneGeometry(9,5),new THREE.MeshBasicMaterial({map:t}))
- sky.position.set(-3.6,1.6,.9);sky.rotation.y=Math.PI/2;scene.add(sky)
+ const sky=new THREE.Mesh(new THREE.PlaneGeometry(9,3.65),new THREE.MeshBasicMaterial({map:t}))
+ // No higher than the window needs: above it the sky shone through the corner of the walls.
+ t.repeat.y=.73;sky.position.set(-3.6,.925,.9);sky.rotation.y=Math.PI/2;scene.add(sky)
 }
 const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 // Eye height 1.6 m, mid-room, looking at the wall behind the sofa (three.js z = -0.58).
@@ -223,11 +224,11 @@ function linen(){
 const surfaces={}
 async function load(){
  const [gltf,lightMap,folds,decor]=await Promise.all([
-  new GLTFLoader().loadAsync('3d/room1.glb?v=bf8a9fe5ad'),
-  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp?v=8d6129a85d'),
-  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp?v=9182b4c461'),
+  new GLTFLoader().loadAsync('3d/room1.glb?v=7c1b5738cb'),
+  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp?v=031f2d8b98'),
+  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp?v=eee0425f09'),
   // The furniture of the calm corner, colour and light in one picture.
-  new THREE.TextureLoader().loadAsync(mobile?'3d/room1-decor-s.webp?v=3bae92b6b5':'3d/room1-decor.webp?v=888561b67c'),
+  new THREE.TextureLoader().loadAsync(mobile?'3d/room1-decor-s.webp?v=e4c661a6fa':'3d/room1-decor.webp?v=d0df0e65bc'),
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
  const bake=await new THREE.TextureLoader().loadAsync(mobile?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04')
