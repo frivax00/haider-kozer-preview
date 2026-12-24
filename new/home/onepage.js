@@ -59,10 +59,10 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=a965809761').then(m=>m.default({onclose:()=>history.state?.hc==='sizes'?history.back():away()}))}
+  try{tiles??=await import('../home/tiles.js?v=7de6b675dc').then(m=>m.default({onclose:()=>history.state?.hc==='sizes'?history.back():away()}))}
   catch(err){console.warn('Tiles unavailable, opening the Product page',err);wanted=false;enter(known['/product']);return}
   if(!wanted)return
-  history.pushState({hc:'sizes'},'',HC_PATH+location.search)
+  history.pushState({hc:'sizes'},'')
   root.classList.add('floating');document.querySelector('main').inert=true
   tiles.show()
  }
