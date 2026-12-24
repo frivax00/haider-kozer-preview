@@ -1,5 +1,6 @@
 // Home entrance: the showroom panorama as a room you look around in, with the gold crest as a
-// real 3D object on the marble wall and links to the site's sections placed in the room.
+// real 3D object on the marble wall. Scrolling the page walks the camera from place to place,
+// one full turn of the room, and each place opens a section of the site.
 // lobby*.webp, crest.json and crest-normal.webp come from home/source/make_assets.py,
 // poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
@@ -7,11 +8,13 @@ import * as THREE from './../3d/vendor/three/build/three.module.js'
 // Room units: the marble wall is 1 away from the viewer. The planes are measured in the photo.
 const FLOOR=-0.659,CEILING=0.79,WALL=1,FAR=2.6
 const CREST={x:0,y:0.4,width:0.77,depth:0.05,gap:0.022} // same place as CREST in make_assets.py
-// u, v: position in the photo (0 to 1).
+// The places, in the order of .chapters in layout.js. u, v: position in the photo (0 to 1);
+// yaw, pitch: where the camera looks there; step: how far it walks towards it.
 const SPOTS=[
- {href:'/product/',name:'Product',note:'المقاسات والخامات',u:0.203,v:0.52},
- {href:'/360-Export',name:'VR 360°',note:'جرّب البلاط داخل الغرف',u:0.5,v:0.655},
- {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',u:0.868,v:0.6}
+ {href:'/product/',name:'Product',note:'المقاسات والخامات',u:.203,v:.52,yaw:1.72,pitch:.04,step:.3},
+ {href:'/agency/',name:'Agency',note:'طلب الوكالة',u:.035,v:.53,yaw:2.92,pitch:-.02,step:.45},
+ {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',u:.868,v:.6,yaw:3.85,pitch:.02,step:.3},
+ {href:'/360-Export',name:'VR 360°',note:'جرّب البلاط داخل الغرف',u:.5,v:.655,yaw:2*Math.PI,pitch:0,step:0}
 ]
 const direction=(u,v)=>{
  const yaw=(u-.5)*2*Math.PI,lat=(.5-v)*Math.PI
@@ -33,7 +36,7 @@ export default async function entrance(hero){
  const canvas=document.createElement('canvas')
  canvas.tabIndex=0
  canvas.setAttribute('role','img')
- canvas.setAttribute('aria-label','Haider Kozer showroom entrance. Drag or use the arrow keys to look around.')
+ canvas.setAttribute('aria-label','Haider Kozer showroom entrance. Scroll to walk through it; drag or use the left and right arrow keys to look around.')
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2))
  renderer.toneMapping=THREE.ACESFilmicToneMapping
@@ -110,55 +113,78 @@ export default async function entrance(hero){
  const glint=new THREE.PointLight('#fff1d0',0,3,2)
  scene.add(glint)
 
- // ---- Links in the room. Real links, so they work with a keyboard and a screen reader.
+ // ---- Points in the room. The same links are in .chapters for keyboards and screen readers.
  const layer=document.createElement('nav')
  layer.className='spots'
- layer.setAttribute('aria-label','Showroom')
+ layer.setAttribute('aria-hidden','true')
  const spots=SPOTS.map(s=>{
   const a=document.createElement('a')
   a.href=s.href
+  a.tabIndex=-1
   a.innerHTML='<i></i><span><b>'+s.name+'</b><small lang="ar" dir="rtl">'+s.note+'</small></span>'
-  const point=hitRoom(direction(s.u,s.v))
-  a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))lookAt(point)})
   layer.append(a)
-  return {a,point,yaw:Math.atan2(-point.x,-point.z)}
+  return {a,point:hitRoom(direction(s.u,s.v))}
  })
+ const chapters=[...hero.querySelectorAll('.chapters hc-place')]
  const tools=document.createElement('div')
  tools.className='look'
- tools.innerHTML='<button type="button" data-turn="1" aria-label="Look left">‹</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-turn="-1" aria-label="Look right">›</button>'
+ tools.innerHTML='<button type="button" data-go="-1" aria-label="Previous place">‹</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-go="1" aria-label="Next place">›</button>'
  const hint=document.createElement('p')
  hint.className='dragHint';hint.lang='ar';hint.dir='rtl'
- hint.textContent='اسحب للتجوّل داخل المعرض'
+ hint.textContent='انزل للتنقّل، واسحب للتجوّل'
 
- // ---- Looking around. The view eases towards its target; nothing is drawn while it rests.
- const now={yaw:0,pitch:0,zoom:1,px:0,py:0},to={...now},limit=.75
- let homePitch=0,baseFov=70,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,dragging=null,moved=0
+ // ---- The camera. Its place comes from the scroll position (0 = the crest, 1 = Product, ...);
+ // dragging looks away from there until the next scroll. The view eases towards its target and
+ // nothing is drawn while it rests.
+ const journey=hero.parentElement,stops=[{yaw:0,pitch:.1,step:0},...SPOTS.map(s=>({...s}))],end=stops.length-1
+ const now={yaw:0,pitch:.1,step:0,zoom:1,px:0,py:0},to={...now},look={yaw:0,pitch:0},limit=.75
+ let baseFov=78,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,dragging=null,moved=0,place=0
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
- const near=yaw=>now.yaw+Math.atan2(Math.sin(yaw-now.yaw),Math.cos(yaw-now.yaw))
- function lookAt(point){
-  to.yaw=near(Math.atan2(-point.x,-point.z))
-  to.pitch=clamp(Math.atan2(point.y,Math.hypot(point.x,point.z))+.12,-limit,limit)
+ function aim(){
+  // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
+  const i=Math.min(Math.floor(place),end-1),f=calm?Math.round(place-i):THREE.MathUtils.smootherstep(place-i,.12,.88)
+  const mix=k=>stops[i][k]+(stops[i+1][k]-stops[i][k])*f
+  to.yaw=mix('yaw')+look.yaw
+  to.pitch=clamp(mix('pitch')+look.pitch,-limit,limit)
+  to.step=mix('step')
+  const at=Math.round(place),there=Math.abs(place-at)<.3
+  chapters.forEach((c,n)=>c.classList.toggle('on',there&&n===at-1))
+  spots.forEach((s,n)=>s.a.classList.toggle('here',n===at-1))
   wake()
  }
- function home(){Object.assign(to,{yaw:near(0),pitch:homePitch,zoom:1});wake()}
+ const span=()=>(journey.offsetHeight-hero.offsetHeight)/end
+ function walk(){
+  const before=place
+  place=clamp((hero.getBoundingClientRect().top-journey.getBoundingClientRect().top)/span(),0,end)
+  if(place===before)return
+  if(Math.abs(place-before)*span()>2){look.yaw=look.pitch=0;to.zoom=1}
+  if(place>.15)hint.classList.add('done')
+  aim()
+ }
+ function goTo(n){scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+clamp(n,0,end)*span(),behavior:calm?'auto':'smooth'})}
+ function home(){look.yaw=look.pitch=0;to.zoom=1;aim()}
  function resize(){
   const w=hero.clientWidth,h=hero.clientHeight
   if(!w||!h||w===width&&h===height)return
-  const atHome=to.yaw===0&&to.pitch===homePitch
   width=w;height=h
   renderer.setSize(w,h,false)
   camera.aspect=w/h
-  // Tall screens see higher and lower, so the crest and the name still fit across.
-  baseFov=w<h?102:78
-  homePitch=w<h?.05:.1
-  if(atHome)to.pitch=now.pitch=homePitch
+  // Tall screens see higher and lower, and stand further back from the crest so that the name
+  // under it still fits across.
+  baseFov=w<h?92:78
+  stops[0].step=Math.min(0,1-.84/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h))
+  stops[end].step=stops[0].step+SPOTS[end-1].step
+  // Wide screens have the card on the right: look a little that way, so the name stays clear of it.
+  stops[end].yaw=SPOTS[end-1].yaw-(w>780?.2:0)
+  aim();now.step=to.step
   draw();wake()
  }
  const v=new THREE.Vector3(),view=new THREE.Vector3()
  function draw(){
   camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/now.zoom))
   camera.rotation.set(now.pitch,now.yaw,0)
-  camera.position.set(now.px*.07,now.py*.035,0)
+  // Forward along the floor, plus a small shift to the side with the mouse.
+  camera.position.set(-Math.sin(now.yaw)*now.step+Math.cos(now.yaw)*now.px*.07,now.py*.035,-Math.cos(now.yaw)*now.step-Math.sin(now.yaw)*now.px*.07)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   crest.rotation.set(-now.py*.1,now.px*.22+spin,0)
   camera.getWorldDirection(view)
@@ -176,7 +202,7 @@ export default async function entrance(hero){
   frame=0
   const dt=clamp((time-last)/1000,0,.1);last=time
   let busy=false
-  for(const [k,speed] of [['yaw',7],['pitch',7],['zoom',7],['px',3.5],['py',3.5]]){
+  for(const [k,speed] of [['yaw',7],['pitch',7],['step',7],['zoom',7],['px',3.5],['py',3.5]]){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
   }
@@ -210,12 +236,12 @@ export default async function entrance(hero){
   if(!dragging)return
   const k=THREE.MathUtils.degToRad(camera.fov)/height,dx=e.clientX-dragging.x,dy=e.clientY-dragging.y
   moved+=Math.abs(dx)+Math.abs(dy)
-  to.yaw+=dx*k*1.2
+  look.yaw+=dx*k*1.2
   // On touch, up and down scrolls the page.
-  if(e.pointerType==='mouse')to.pitch=clamp(to.pitch+dy*k*1.2,-limit,limit)
+  if(e.pointerType==='mouse')look.pitch=clamp(look.pitch+dy*k*1.2,-limit,limit)
   dragging={x:e.clientX,y:e.clientY}
   if(moved>12)hint.classList.add('done')
-  wake()
+  aim()
  })
  canvas.addEventListener('pointerup',e=>{
   if(dragging&&moved<6&&!calm&&!spin&&onCrest(e)){spin=-2*Math.PI;shine=0;wake()}
@@ -223,11 +249,11 @@ export default async function entrance(hero){
  canvas.addEventListener('lostpointercapture',()=>dragging=null)
  canvas.addEventListener('dblclick',e=>{if(!onCrest(e))home()})
  canvas.addEventListener('keydown',e=>{
-  const step={ArrowLeft:['yaw',.3],ArrowRight:['yaw',-.3],ArrowUp:['pitch',.15],ArrowDown:['pitch',-.15]}[e.key]
-  if(step){to[step[0]]+=step[1];to.pitch=clamp(to.pitch,-limit,limit)}
-  else if(e.key==='Home')home()
-  else return
-  e.preventDefault();hint.classList.add('done');wake()
+  // Up and down keep scrolling the page, which is the walk.
+  const turn={ArrowLeft:.3,ArrowRight:-.3}[e.key]
+  if(!turn)return
+  look.yaw+=turn
+  e.preventDefault();hint.classList.add('done');aim()
  })
  if(!calm)hero.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse')return
@@ -241,18 +267,15 @@ export default async function entrance(hero){
   const b=e.target.closest('button');if(!b)return
   hint.classList.add('done')
   if(b.dataset.zoom)to.zoom=clamp(to.zoom*(b.dataset.zoom>0?1.25:.8),.8,2)
-  else{
-   // The next link in that direction, going round.
-   const turn=+b.dataset.turn,round=2*Math.PI
-   const next=spots.map(s=>({s,by:((((s.yaw-to.yaw)*turn)%round)+round)%round})).filter(n=>n.by>.05&&n.by<round-.05).sort((a,b)=>a.by-b.by)[0]
-   if(next){lookAt(next.s.point);to.yaw=now.yaw+Math.atan2(Math.sin(next.s.yaw-now.yaw),Math.cos(next.s.yaw-now.yaw))}
-  }
+  else goTo((b.dataset.go>0?Math.floor(place+.05):Math.ceil(place-.05))+ +b.dataset.go)
   wake()
  })
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake()}).observe(hero)
 
- resize()
+ addEventListener('scroll',walk,{passive:true})
+
  hero.append(canvas,layer,tools,hint)
+ resize();walk();aim();Object.assign(now,to);draw()
  new ResizeObserver(resize).observe(hero)
  await new Promise(requestAnimationFrame)
  hero.classList.add('live')
@@ -260,5 +283,5 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0){shine=0;wake()}},9000)
  }
- window.__hcEntrance={now,to,spots,renderer,draw,home}
+ window.__hcEntrance={now,to,look,goTo,get place(){return place},spots,renderer,draw,home}
 }

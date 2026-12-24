@@ -505,7 +505,7 @@ body .grid a img{visibility:visible!important}
 @media(max-width:760px){.home main .hero{height:70svh}.home .headline{line-height:1.2!important;text-align:center}}
 
 
-header .bar .choices>div{display:flex!important;justify-content:center!important;gap:22px!important}header .bar .tools{display:flex!important;justify-content:flex-end;gap:18px}body.home main>.headline{background:#162e2c;padding:22px 0;text-align:center;height:auto;position:relative}body.home main .feature>div:first-child,body.home main .feature p{display:none!important}body.home main .feature{background:url(jupiterR3.jpg) left center/50% 100% no-repeat!important}body.home main .feature .panel{right:0!important;width:50%!important}body.home main .feature:before{display:none!important}
+header .bar .choices>div{display:flex!important;justify-content:center!important;gap:22px!important}header .bar .tools{display:flex!important;justify-content:flex-end;gap:18px}body.home main>.headline{background:#162e2c;padding:22px 0;text-align:center;height:auto;position:relative}body.home main .feature>div:first-child,body.home main .feature p{display:none!important}body.home main .feature .panel{right:0!important;width:50%!important}body.home main .feature:before{display:none!important}
 
 body header dialog a,body .choices a,body footer nav a,body .links a{font-family:"Segoe UI",Arial,sans-serif!important;font-weight:600!important;letter-spacing:.025em!important}
 body .credit strong,body .credit h2:first-of-type,body.home main>.headline,body .identity{font-family:Georgia,serif!important;font-weight:400!important;letter-spacing:.025em!important}
@@ -514,7 +514,10 @@ body footer nav a{font-size:15px!important}
 img.hc-logo{display:block!important;width:52px!important;height:52px!important;object-fit:contain!important;flex:none!important;transform:none!important;position:static!important;margin:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
 body header .bar .top .wrap .identity{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:11px;white-space:nowrap;width:max-content!important;color:#fff8e6;font:24px Georgia,serif!important;text-decoration:none}body footer .credit strong span img.hc-logo{width:100%!important;height:100%!important}@media(max-width:760px){body header .bar .top .wrap .identity{font-size:17px!important;gap:6px}body header img.hc-logo{width:34px!important;height:34px!important}}
 /* Home entrance in 3D (home/entrance.js): a still first, the live scene fades in over it. */
-.hero.entrance{direction:ltr;isolation:isolate}
+.journey{position:relative}
+.journey.walk{height:calc(100svh - 86px + (var(--stops) - 1)*95svh)}
+body.home main .hero.entrance{position:sticky;top:86px;height:calc(100svh - 86px);min-height:0;border:0;direction:ltr;isolation:isolate}
+@media(max-width:900px){.journey.walk{height:calc(100svh - 72px + (var(--stops) - 1)*95svh)}body.home main .hero.entrance{top:72px;height:calc(100svh - 72px)}}
 .hero.entrance>.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero.entrance>canvas{position:absolute;inset:0;opacity:0;transition:opacity .7s}
 .hero.entrance.live>canvas{opacity:1}
@@ -529,6 +532,22 @@ body header .bar .top .wrap .identity{display:inline-flex!important;align-items:
 .hero .spots small{font-size:12px;font-weight:400;text-align:left}
 .hero .spots a:hover span,.hero .spots a:focus-visible span{background:#173c36;border-color:#f3d59a}
 .hero .spots a:focus-visible{outline:2px solid #f3d59a;outline-offset:4px;border-radius:8px}
+.hero .spots a.here span{display:none}
+/* The places on the walk. Each one shows while the camera stands at it. */
+.home main .chapters{display:block;margin:0;padding:0;font-family:"Segoe UI",Tahoma,sans-serif;direction:rtl}
+.chapters h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.chapters hc-place{display:block;width:auto;height:auto;margin:0;color:#fff;background:#102b29eb;border:1px solid #f3d59a80;border-radius:10px;padding:22px 26px}
+.chapters h2{margin:0;font:600 34px/1.15 "Segoe UI",Tahoma,sans-serif;color:#f7d99b;direction:ltr;text-align:right}
+.chapters p{margin:8px 0 18px;font:17px/1.6 "Segoe UI",Tahoma,sans-serif;color:#fff}
+.chapters a{display:inline-block;padding:11px 24px;border-radius:6px;background:#f3d59a;color:#102b29;font:600 16px "Segoe UI",Tahoma,sans-serif;text-decoration:none}
+.chapters a:hover{background:#ffe6b5}
+.chapters a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero .chapters{position:static}
+.hero .chapters hc-place{position:absolute;z-index:2;right:5%;top:50%;width:min(360px,36%);transform:translateY(calc(-50% + 26px));opacity:0;visibility:hidden;transition:opacity .35s,transform .45s,visibility 0s .45s}
+.hero .chapters hc-place.on{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .35s,transform .45s}
+.home main .journey:not(.walk) .chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:32px 5%}
+@media(max-width:780px){.hero .chapters hc-place{right:12px;left:12px;width:auto;top:auto;bottom:74px;padding:14px 18px;transform:translateY(20px)}.hero .chapters hc-place.on{transform:none}.chapters h2{font-size:25px}.chapters p{font-size:15px;margin:3px 0 11px}}
+@media(max-height:480px){.hero .chapters hc-place{padding:10px 16px}.chapters p{margin:2px 0 8px;font-size:14px}.chapters h2{font-size:22px}}
 .hero .look{position:absolute!important;left:20px!important;top:auto!important;bottom:20px!important;width:auto!important;height:auto!important;transform:none!important;display:flex;gap:2px;padding:4px!important;border:0!important;border-radius:7px!important;background:#102b29e6!important;box-shadow:none!important;opacity:0;transition:opacity .7s .3s}
 .hero.live .look{opacity:1}
 .hero .look button{width:40px;height:40px;border:0;border-radius:5px;padding:0;background:none;color:#f3d59a;font:24px/1 Arial;cursor:pointer}

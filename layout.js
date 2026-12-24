@@ -267,12 +267,31 @@ document.title='Haider Kozer | '+({home:'Porcelain Tile',agency:'Agency',downloa
 header.querySelectorAll('.bar + .bar').forEach(el=>el.remove())
 if(route==='home'){
  const hero=main.querySelector('.hero')
+ // The page is a walk through the showroom: scrolling moves from place to place (home/entrance.js).
+ const places=[
+  ['Product','/product/','بورسلين للجدران والأرضيات، وسيراميك للجدران.','شوف المقاسات'],
+  ['Agency','/agency/','قدّم طلب وكالة Haider Kozer.','قدّم طلبك'],
+  ['3D','/3d','تجوّل في الصالة وبدّل بلاط الجدران والأرضية.','ادخل الصالة'],
+  ['VR 360°','/360-Export','جرّب البلاط داخل الغرف.','افتح المعرض']
+ ]
+ const journey=document.createElement('div')
+ journey.className='journey walk'
+ journey.style.setProperty('--stops',places.length+1)
+ // Own tag names: old rules in style.css style every div and article on this page.
+ const chapters=document.createElement('hc-places')
+ chapters.className='chapters'
+ chapters.lang='ar'
+ chapters.innerHTML='<h1>Haider Kozer</h1>'+places.map(([name,href,text,action])=>'<hc-place><h2>'+name+'</h2><p>'+text+'</p><a href="'+href+'">'+action+'</a></hc-place>').join('')
+ main.replaceChildren(journey)
+ journey.append(hero)
  // The flat panorama: shown when the browser has no WebGL or the 3D entrance fails to load.
  function flatPanorama(){
   const canvas=document.createElement('canvas')
   canvas.setAttribute('aria-label','Haider Kozer panoramic showroom')
   hero.replaceChildren(canvas)
-  hero.classList.remove('entrance')
+  hero.classList.remove('entrance','live')
+  journey.classList.remove('walk')
+  journey.append(chapters)
   const photo=new Image()
   let yaw=0, start=null
   canvas.tabIndex=0
@@ -316,27 +335,16 @@ if(route==='home'){
  if(!hasWebGL())flatPanorama()
  else{
   // A still of the 3D view first, then the live scene fades in over it (home/entrance.js).
-  if(hero.clientHeight>hero.clientWidth*1.58)hero.style.setProperty('height',Math.round(hero.clientWidth*1.58)+'px','important')
+  hero.classList.add('entrance')
   const poster=new Image()
   poster.className='poster'
   poster.alt='Haider Kozer showroom entrance'
   poster.fetchPriority='high'
   poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp':'home/poster.webp'
-  hero.classList.add('entrance')
-  hero.replaceChildren(poster)
+  hero.replaceChildren(poster,chapters)
   const start=()=>import('./home/entrance.js').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
   if(document.readyState==='complete')start()
   else addEventListener('load',start,{once:true})
  }
 
- const title=main.querySelector('.headline')
- const products=main.querySelector('#products')
- title.textContent='Haider Kozer'
- products.replaceWith(title)
- main.querySelector('.feature p').textContent='Haider Kozer'
- ;['Salvador-R1','Slider60120matt2','aoR4'].forEach((name,i)=>{
- const section=main.querySelectorAll('.gold,.stone,.black')[i]
- section.style.setProperty('--image','url("'+name+'.jpg")')
- section.replaceChildren()
- })
 }
