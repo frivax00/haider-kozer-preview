@@ -652,3 +652,6 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .hero.live .dragHint.done{opacity:0}
 @media(max-width:560px){.hero .look{left:10px!important;bottom:10px!important}.hero .dragHint{right:10px;bottom:14px;font-size:13px}.hero .spots a{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.hero.entrance *{transition:none!important}}
+/* The number of the update (version.txt), just above the camera buttons. */
+.version{position:fixed;z-index:3;left:24px;bottom:73px;margin:0;color:#f3d59a;font:600 13px/16px "Segoe UI",Tahoma,sans-serif;text-shadow:0 0 3px #000,0 1px 4px #000;pointer-events:none}
+@media(max-width:560px){.version{left:14px;bottom:59px;font-size:11px;line-height:14px}}
