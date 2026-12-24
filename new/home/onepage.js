@@ -33,7 +33,7 @@ export default function onepage(hero,places){
  let spare=null
  const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
  function put(old){
-  if(old.dataset.room!==undefined&&!small&&!spare&&old.querySelector('iframe').contentWindow?.__hc3d?.firstFrameMs){old.className='spareRoom';old.inert=true;spare=old}
+  if(old.dataset.room!==undefined&&!small&&!spare&&old.querySelector('iframe')?.contentWindow?.__hc3d?.firstFrameMs){old.className='spareRoom';old.inert=true;spare=old}
   else old.remove()
  }
  function build(href,hidden){
@@ -56,7 +56,9 @@ export default function onepage(hero,places){
     inside.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&&a.getAttribute('href')==='/'){e.preventDefault();e.stopImmediatePropagation();leave()}},true)
    }catch{}
   })
-  panel.prepend(frame)
+  // Loading the room holds the page up for a moment: the camera sets off first.
+  if(room&&!hidden&&!calm&&window.__hcEntrance)setTimeout(()=>{if(panel.isConnected)panel.prepend(frame)},450)
+  else panel.prepend(frame)
   panel.querySelector('button').onclick=()=>leave()
   document.body.append(panel)
   return panel
@@ -64,10 +66,10 @@ export default function onepage(hero,places){
  // The 3D room: the showroom stays in view until the room is drawn, then one fades into the other
  // while both cameras keep moving forward.
  function arrive(mine){
-  const start=performance.now(),frame=mine.querySelector('iframe'),walk=window.__hcEntrance
+  const start=performance.now(),walk=window.__hcEntrance
   const look=()=>{
    if(panel!==mine)return
-   const inside=frame.contentWindow?.__hc3d
+   const inside=mine.querySelector('iframe')?.contentWindow?.__hc3d
    // Even when the room is ready at once, the camera first walks to the stairs; it never stops, and the room
    // fades in on the way.
    if(!calm&&walk&&walk.climb<.5){setTimeout(look,40);return}
@@ -91,7 +93,14 @@ export default function onepage(hero,places){
   warm=true
   for(const f of ['3d/room1.glb?v=bf8a9fe5ad','3d/room1-lightmap.webp?v=8d6129a85d','3d/room1-curtain.webp?v=9182b4c461',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=3bae92b6b5':'3d/room1-decor.webp?v=888561b67c'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
-  if(!small)setTimeout(()=>{if(!spare&&!open&&stop&&places[stop-1][1]==='/3d')spare=build('/3d',true);else warm=false},1200)
+  // Never during a walk: building it holds the camera up.
+  const ahead=()=>{
+   if(spare||open||!stop||places[stop-1][1]!=='/3d'){warm=false;return}
+   const walk=window.__hcEntrance
+   if(walk&&(walk.going||Math.hypot(walk.now.x-walk.to.x,walk.now.z-walk.to.z,walk.now.yaw-walk.to.yaw)>.002)){setTimeout(ahead,200);return}
+   spare=build('/3d',true)
+  }
+  if(!small)setTimeout(ahead,1200)
  }
  function hide(home){
   if(!open)return
@@ -111,7 +120,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=78e33be878').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=b1330922d5').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')

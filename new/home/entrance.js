@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=78e33be878'
+import {loadShowroom} from './showroom.js?v=b1330922d5'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -123,7 +123,7 @@ export default async function entrance(hero){
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
  function aim(){
   // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
-  const i=Math.min(Math.floor(place),end-1),f=calm?Math.round(place-i):THREE.MathUtils.smootherstep(place-i,.12,.88)
+  const i=Math.min(Math.floor(place),end-1),f=calm?Math.round(place-i):THREE.MathUtils.smootherstep(place-i,REST,1-REST)
   const mix=k=>stops[i][k]+(stops[i+1][k]-stops[i][k])*f
   for(const k of moves)to[k]=mix(k)
   to.yaw+=look.yaw
@@ -143,24 +143,38 @@ export default async function entrance(hero){
   if(place>.15)hint.classList.add('done')
   aim()
  }
+ // Every movement that answers a click: under way at once, even in the middle, a long soft arrival.
+ const stride=t=>{const p=.07,q=.5,v=1/(1-p/2-q/2);return t<p?v*t*t/(2*p):t<1-q?v*(t-p/2):1-v*(1-t)*(1-t)/(2*q)}
+ // Where the camera stands between the places (aim), and the scroll position that puts it there.
+ const REST=.12,rise=u=>THREE.MathUtils.smootherstep(u,0,1)
+ const along=n=>{const i=Math.min(Math.floor(n),end-1);return i+THREE.MathUtils.smootherstep(n-i,REST,1-REST)}
+ const scrollFor=c=>{
+  const i=Math.min(Math.floor(c),end-1),f=c-i
+  if(f<=0||f>=1)return c
+  let lo=0,hi=1
+  for(let k=0;k<24;k++){const m=(lo+hi)/2;if(rise(m)<f)lo=m;else hi=m}
+  return i+REST+(1-2*REST)*lo
+ }
  // Menu, marks and arrows walk at the showroom's own calm pace (the browser's smooth scroll is too
- // quick): about four seconds to the next place. Any touch, wheel or key hands over to the visitor.
+ // quick): three and a half seconds to the next place. The walk moves the camera itself, so the rest that
+ // scrolling has at each place adds no wait. Any touch, wheel or key hands over to the visitor.
  let trip=null
  const jump=n=>scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+n*span(),behavior:'instant'})
  function goTo(n){
   n=clamp(n,0,end)
   if(calm||Math.abs(n-place)<.02){trip=null;jump(n);walk();return}
   if(trip?.n===n)return
-  const mine=trip={n},a=place,long=2.2+1.8*Math.abs(n-a)
+  const mine=trip={n},a=along(place),long=1.9+1.6*Math.abs(n-a)
   // Counted frame by frame, so a slow moment lengthens the walk instead of making it jump.
   let t=0,before=performance.now()
   const step=()=>{
    if(trip!==mine)return
    const at=performance.now();t=Math.min(1,t+Math.min(.25,(at-before)/1000)/long);before=at
-   jump(a+(n-a)*THREE.MathUtils.smootherstep(t,0,1))
+   const c=a+(n-a)*stride(t)
+   jump(t<1?scrollFor(c):n);walk()      // at once: whoever waits for the arrival reads the place
    if(t<1)requestAnimationFrame(step);else trip=null
   }
-  requestAnimationFrame(step)
+  step()
  }
  for(const k of ['wheel','touchstart','pointerdown','keydown'])addEventListener(k,()=>{trip=null},{passive:true,capture:true})
  function home(){look.yaw=look.pitch=0;to.zoom=1;aim()}
@@ -189,14 +203,14 @@ export default async function entrance(hero){
  function follow(){
   if(back){
    // One movement from where it stood to its place, which may itself still be moving.
-   const f=back.from,e=THREE.MathUtils.smootherstep(back.t,0,1)
+   const f=back.from,e=stride(back.t)
    for(const k of ['x','y','z','pitch'])pose[k]=f[k]+(now[k]-f[k])*e
    pose.yaw=f.yaw+round(now.yaw-f.yaw)*e
    return
   }
   if(!way){Object.assign(pose,{x:now.x,y:now.y,z:now.z,yaw:now.yaw,pitch:now.pitch});return}
-  // Sets off gently, walks evenly, slows down at the end.
-  const c=climb,a=.16,k=1-a,u=(c<a?c*c/(2*a):c<k?c-a/2:1-a-(1-c)*(1-c)/(2*a))/(1-a)
+  // Sets off at once, walks evenly, slows down at the end.
+  const c=climb,s=.05,a=.16,k=1-a,u=(c<s?c*c/(2*s):c<k?c-s/2:1-a/2-s/2-(1-c)*(1-c)/(2*a))/(1-a/2-s/2)
   way.getPointAt(clamp(u,0,1),v)
   pose.x=v.x;pose.y=v.y;pose.z=v.z
   // Looks a little ahead on the way; the last view stays level with the gallery.
