@@ -13,7 +13,7 @@ const SURFACES={
  // Real plants: colour and relief pictures, light per vertex.
  fern:{leaf:'fern',rough:.42,gain:1.7},calathea:{leaf:'calathea',rough:.34,gain:1.7},anthurium:{leaf:'anthurium',rough:.3,gain:1.7},
  // Marble steps, lit per vertex too.
- step:{leaf:true,stone:'white',rough:.13,gain:1,solid:true},
+ step:{leaf:true,stone:'white',rough:.13,gain:1,solid:true},amberball:{leaf:true,stone:'amber',rough:.1,gain:1,solid:true},
  // Cloth: one neutral picture of wool boucle, tinted.
  boucle:{leaf:'boucle',tint:[1.12,.98,.78],rough:.95,gain:1.15,solid:true},velvet:{leaf:'boucle',tint:[.035,.20,.12],rough:.85,gain:1.6,solid:true},
  // Potting soil in the planter.
@@ -25,8 +25,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 1106cb00e5: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=1106cb00e5',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // 8dd6cd4929: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=8dd6cd4929',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{

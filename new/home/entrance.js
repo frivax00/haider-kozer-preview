@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=b2693507ed'
+import {loadShowroom} from './showroom.js?v=a9a4063a4e'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -33,7 +33,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=1106cb00e5'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=8dd6cd4929'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -107,14 +107,14 @@ export default async function entrance(hero){
  const cast=(()=>{
   const W=4.4,box=hall.shadow.box.value.set(CREST.x-W/2,CREST.z-W/2-.35,W,W),size=small?256:512
   const target=(n,mip)=>new THREE.WebGLRenderTarget(n,n,{depthBuffer:false,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter})
-  const shape=target(size*2,true),half=target(size,true),soft=target(size,false),flat=new THREE.Scene(),blur=new THREE.Scene(),eye=new THREE.Camera()
+  const shape=target(size,true),half=target(size/2,true),soft=target(size,false),flat=new THREE.Scene(),blur=new THREE.Scene(),eye=new THREE.Camera()
   const copy=new THREE.Mesh(crestShape,new THREE.ShaderMaterial({uniforms:{box:{value:box},wall:{value:-CREST.y},axis:{value:new THREE.Vector2(CREST.x,CREST.z)}},side:THREE.DoubleSide,depthTest:false,depthWrite:false,
    vertexShader:'uniform vec4 box;uniform float wall;uniform vec2 axis;void main(){vec3 p=(modelMatrix*vec4(position,1.0)).xyz;float gap=p.z-wall;vec2 q=axis+(p.xy-axis)*(1.0+0.10*gap);q.y-=0.40*gap;gl_Position=vec4((q-box.xy)/box.zw*2.0-1.0,0.0,1.0);}',
    fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'}))
   copy.matrixAutoUpdate=false;copy.frustumCulled=false;flat.add(copy)
   const pass=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{map:{value:null},step:{value:new THREE.Vector2()},level:{value:0}},depthTest:false,depthWrite:false,
    vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
-   fragmentShader:'uniform sampler2D map;uniform vec2 step;uniform float level;varying vec2 at;void main(){float sum=0.0,all=0.0;for(int i=-6;i<=6;i++){float x=float(i)*0.45,w=exp(-0.5*x*x);sum+=w*textureLod(map,at+step*x,level).r;all+=w;}gl_FragColor=vec4(vec3(sum/all),1.0);}'}))
+   fragmentShader:'uniform sampler2D map;uniform vec2 step;uniform float level;varying vec2 at;void main(){float sum=0.0,all=0.0;for(int i=-4;i<=4;i++){float x=float(i)*0.62,w=exp(-0.5*x*x);sum+=w*textureLod(map,at+step*x,level).r;all+=w;}gl_FragColor=vec4(vec3(sum/all),1.0);}'}))
   pass.frustumCulled=false;blur.add(pass);hall.shadow.map.value=soft.texture
   let last=''
   const run=(from,to,x,y,level)=>{const u=pass.material.uniforms;u.map.value=from.texture;u.step.value.set(x,y);u.level.value=level;renderer.setRenderTarget(to);renderer.render(blur,eye)}
@@ -125,8 +125,8 @@ export default async function entrance(hero){
    const gap=crest.position.z+CREST.y,wide=(.012+.055*gap)/W
    hall.shadow.depth.value=.76/(1+.45*gap)
    renderer.setRenderTarget(shape);renderer.clear();renderer.render(flat,eye)
-   const level=n=>Math.max(0,Math.log2(wide*.45*n))
-   run(shape,half,wide,0,level(size*2));run(half,soft,0,wide,level(size));renderer.setRenderTarget(null)
+   const level=n=>Math.max(0,Math.log2(wide*.62*n))
+   run(shape,half,wide,0,level(size));run(half,soft,0,wide,level(size/2));renderer.setRenderTarget(null)
   }
  })()
  crest.visible=false;takeReflections();crest.visible=true
