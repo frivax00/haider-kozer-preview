@@ -4,7 +4,7 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=85dd747ab0'
+import {loadShowroom} from './showroom.js?v=a965809761'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -12,7 +12,6 @@ import {loadShowroom} from './showroom.js?v=85dd747ab0'
 const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
 const SPOTS=[
  {href:'/product/',name:'Product',note:'المقاسات والخامات',point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
- {href:'/agency/',name:'Agency',note:'طلب الوكالة',point:[-.4,1.0,5.9],from:[.2,1.65,.6],to:[-.35,1.5,9],turn:0},
  {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.3,1.05,2.0],from:[2.4,1.65,-2.2],to:[6.5,1.62,3.6],turn:1},
  {href:'/360-Export',name:'VR 360°',note:'جرّب البلاط داخل الغرف',point:[.3,.62,-5.3],from:[1,1.65,.4],to:[1,1.95,-5.5],turn:1}
 ]
@@ -34,7 +33,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=bfc0dfed62'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=3c506c7ec0'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -262,7 +261,7 @@ export default async function entrance(hero){
  hero.classList.add('live')
  if(!calm){
   shine=0;wake()
-  setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!document.documentElement.classList.contains('covered')){shine=0;wake()}},9000)
+  setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
  window.__hcEntrance={now,to,look,goTo,stops,scene,camera,get place(){return place},spots,renderer,draw,home}
 }

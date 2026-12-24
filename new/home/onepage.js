@@ -53,6 +53,24 @@ export default function onepage(hero,places){
   if(back?.isConnected)back.focus({preventScroll:true})
   mark()
  }
+ // "شوف المقاسات": the porcelain and ceramic tiles float over the showroom (tiles.js). If they
+ // cannot be shown, the Product page opens in the panel as before.
+ let tiles=null,wanted=false,from=null
+ async function sizes(){
+  if(wanted)return
+  wanted=true;from=document.activeElement
+  try{tiles??=await import('../home/tiles.js?v=a965809761').then(m=>m.default({onclose:()=>history.state?.hc==='sizes'?history.back():away()}))}
+  catch(err){console.warn('Tiles unavailable, opening the Product page',err);wanted=false;enter(known['/product']);return}
+  if(!wanted)return
+  history.pushState({hc:'sizes'},'',HC_PATH+location.search)
+  root.classList.add('floating');document.querySelector('main').inert=true
+  tiles.show()
+ }
+ function away(){
+  if(!wanted)return
+  wanted=false;root.classList.remove('floating');document.querySelector('main').inert=false
+  tiles?.hide();if(from?.isConnected)from.focus({preventScroll:true})
+ }
  // The browser's Back button closes the panel; the address keeps the section for sharing.
  function enter(href){
   if(open)history.replaceState({hc:href},'',location.href.split('#')[0]+hash(href))
@@ -63,15 +81,17 @@ export default function onepage(hero,places){
   // Pages opened inside the panel may have added steps of their own, so do not count them.
   history.replaceState(null,'',location.href.split('#')[0]);hide()
  }
- addEventListener('popstate',()=>{const href=fromHash();if(href)show(href);else hide()})
- addEventListener('keydown',e=>{if(e.key==='Escape'&&open)leave()})
+ addEventListener('popstate',()=>{const href=fromHash();if(href)show(href);else{hide();if(history.state?.hc!=='sizes')away()}})
+ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)leave();else if(wanted&&!tiles?.back())history.state?.hc==='sizes'?history.back():away()})
  addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   const a=e.target.closest?.('a[href]');if(!a)return
   const href=a.getAttribute('href'),menu=a.closest('#hcTop'),walk=window.__hcEntrance
+  if(menu)away()
   if(href==='/'&&menu){e.preventDefault();if(open)leave();walk?walk.goTo(0):scrollTo({top:0,behavior:'smooth'});shut();return}
   const page=known[clean(href)];if(!page)return
   e.preventDefault();shut()
+  if(page==='/product/'&&walk&&a.closest('.hero')){sizes();return}
   const n=places.findIndex(p=>p[1]===page)+1
   if(menu&&!open&&walk&&n)walk.goTo(n);else enter(page)
  },true)

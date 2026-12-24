@@ -269,8 +269,7 @@ if(route==='home'){
  const hero=main.querySelector('.hero')
  // The page is a walk through the showroom: scrolling moves from place to place (home/entrance.js).
  const places=[
-  ['Product','/product/','بورسلين للجدران والأرضيات، وسيراميك للجدران.','شوف المقاسات'],
-  ['Agency','/agency/','قدّم طلب وكالة Haider Kozer.','قدّم طلبك'],
+  ['Product','/product/','خامات تليق بذوقك، اختر الأنسب لمساحتك.','شوف المقاسات'],
   ['3D','/3d','تجوّل في الصالة وبدّل بلاط الجدران والأرضية.','ادخل الصالة'],
   ['VR 360°','/360-Export','جرّب البلاط داخل الغرف.','افتح المعرض']
  ]
@@ -340,12 +339,12 @@ if(route==='home'){
   poster.className='poster'
   poster.alt='Haider Kozer showroom entrance'
   poster.fetchPriority='high'
-  poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp?v=0ddddcb614':'home/poster.webp?v=0362a956d4'
+  poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp?v=78bb473661':'home/poster.webp?v=3b5b8064e8'
   hero.replaceChildren(poster,chapters)
-  const start=()=>import('./home/entrance.js?v=85dd747ab0').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
+  const start=()=>import('./home/entrance.js?v=a965809761').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
   if(document.readyState==='complete')start()
   else addEventListener('load',start,{once:true})
  }
- import('./home/onepage.js?v=85dd747ab0').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
+ import('./home/onepage.js?v=a965809761').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
 
 }

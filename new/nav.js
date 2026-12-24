@@ -3,7 +3,8 @@ const head=document.querySelector('header'),foot=document.querySelector('footer'
 const image=document.querySelector('link[rel=icon]').href
 const brand='<a class="hcBrand" href="/" dir="ltr"><img src="'+image+'" alt="">Haider Kozer</a>'
 const current=HC_PATH.replace(/\/$/,'')||'/'
-const items=[['/','Home'],['/product/','Product'],['/360-Export','VR 360°'],['/agency/','Agency']]
+const items=[['/','Home'],['/product/','Product'],['/360-Export','VR 360°']]
+// Agency waits for a new place (the owner's request): its page stays at /agency/, with no link to it.
 // /3d is reached from VR 360°, so that section stays highlighted there.
 // Opened inside the home page (home/onepage.js): that page's own menu stays on top.
 const framed=(()=>{try{return parent!==window&&parent.document.documentElement.classList.contains('onepage')}catch{return false}})()
