@@ -12,8 +12,7 @@ export default function onepage(hero,places){
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
  const title=document.title
  function mark(){
-  // /3d belongs to VR 360° in the menu.
-  const at=clean(open||(wanted?'/product/':stop?places[stop-1][1]:'/')),now=at==='/3d'?'/360-Export':at
+  const now=clean(open||(wanted?'/product/':stop?places[stop-1][1]:'/'))
   document.querySelectorAll('#hcLinks a').forEach(a=>{if(clean(a.getAttribute('href'))===now)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  }
  function show(href){
@@ -21,7 +20,8 @@ export default function onepage(hero,places){
   if(!open)back=document.activeElement
   panel?.remove();open=href
   panel=document.createElement('section')
-  panel.className='onePanel'
+  // The 3D room runs under the glass menu, like the showroom.
+  panel.className='onePanel'+(href==='/3d'?' under':'')
   panel.setAttribute('role','dialog');panel.setAttribute('aria-label',titles[href])
   panel.innerHTML='<p role="status" lang="ar" dir="rtl">جارٍ الفتح…</p><button type="button" lang="ar" dir="rtl"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
   const frame=document.createElement('iframe')
@@ -59,7 +59,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=8f0aea68e2').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=52d7a3e601').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
@@ -115,6 +115,7 @@ export default function onepage(hero,places){
  },true)
  const shut=()=>{const b=document.querySelector('#hcTop.expanded .hcMenu');if(b)b.click()}
  hero.addEventListener('hc:place',e=>{stop=e.detail;mark()})
+ if(location.hash==='#360-Export')history.replaceState(null,'','#3d')      // the former panorama
  const first=fromHash()
  if(first==='/product/'){
   sizes()

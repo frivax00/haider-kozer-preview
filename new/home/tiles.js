@@ -21,7 +21,7 @@ export default async function tiles({onclose}){
  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','المقاسات')
  box.innerHTML='<canvas aria-hidden="true"></canvas><h2>اختر خامتك</h2>'
   +KINDS.map((k,i)=>'<button type="button" class="tileName" data-kind="'+i+'"><b>'+k.name+'</b><small>'+count(k.sizes.length)+'</small></button>').join('')
-  +'<hc-sizes class="tileSizes"><hc-kinds role="group" aria-label="الخامة">'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'">'+k.name+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><a href="/360-Export">جرّبه داخل الغرف</a></hc-sizes>'
+  +'<hc-sizes class="tileSizes"><hc-kinds role="group" aria-label="الخامة">'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'">'+k.name+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><a href="/3d">جرّبه داخل الصالة</a></hc-sizes>'
   +'<button type="button" class="tileClose"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
  const canvas=box.querySelector('canvas'),names=[...box.querySelectorAll('.tileName')],side=box.querySelector('.tileSizes'),list=box.querySelector('menu')
  // The same dialog with plain pictures: no floating, everything else works.
@@ -65,7 +65,7 @@ export default async function tiles({onclose}){
  const key=new THREE.DirectionalLight('#ffe9c8',1.9);key.position.set(-2,3,4);scene.add(key)
  const loader=new THREE.TextureLoader()
  const items=await Promise.all(KINDS.map(async(k,i)=>{
-  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=f1d23947d9')
+  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=4118b48517')
   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
   map.repeat.setScalar(.42);map.offset.set(.37,.41)
   map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())

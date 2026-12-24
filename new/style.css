@@ -531,6 +531,9 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .onePanel button b{font-size:22px;line-height:1}
 .onePanel button:hover{background:#173c36}
 .onePanel button:focus-visible{outline:2px solid #f3d59a;outline-offset:3px}
+.onePanel.under{inset:0}
+.onePanel.under>button{top:106px;bottom:auto}
+@media(max-width:900px){.onePanel.under>button{top:82px;left:10px}}
 .onePanel.leaving{animation:hcPanel .26s reverse forwards}
 /* The porcelain and ceramic tiles floating over the showroom (home/tiles.js). */
 .onepage.floating{overflow:hidden}

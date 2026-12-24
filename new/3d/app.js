@@ -1,7 +1,7 @@
 // /3d: the living room as a real 3D model (Phase 3 prototype).
 // room1.glb, room1-bake*.webp and room1-lightmap.webp come from 3d/blender/build_room1.py
 // (the owner's model 1.blend, baked in Cycles); the products from
-// data/products.json, embedded by build.mjs (the same data as Product, VR 360 and Downloads).
+// data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
 
@@ -14,17 +14,17 @@ const stats=window.__hc3d={mobile}
 
 function fail(message,err){
  loading.hidden=false
- loading.innerHTML='<b>'+message+'</b><a href="/360-Export">افتح معرض <span dir="ltr">VR 360°</span> بدلًا منه</a>'
+ loading.innerHTML='<b>'+message+'</b><a href="/">رجوع للمعرض</a>'
  if(err)console.error(err)
 }
 
-// ---- Data and choices (same slots as vr/vr.js: 0 porcelain wall, 1 porcelain floor, 2 ceramic wall)
+// ---- Data and choices (0 porcelain wall, 1 porcelain floor, 2 ceramic wall)
 const data=JSON.parse(document.getElementById('hc-data').textContent)
 const category=id=>data.categories.find(c=>c.id===id)
 const slotCats=[category('porcelain'),category('porcelain'),category('ceramic')]
 const slotProducts=slotCats.map(c=>data.products.filter(p=>p.category===c.id))
 const slotName=slot=>slotCats[slot].name+' '+(slot===1?'أرضي':'جداري')
-// Defaults match the living room in VR 360. They are scene settings, checked against the data.
+// Defaults are scene settings, checked against the data.
 const defaults=[{code:'TEST-P01',size:[160,80]},{code:'TEST-P02',size:[80,80]},{code:'TEST-C01',size:[90,30]}]
 const hasSize=(slot,[l,w])=>slotCats[slot].groups.some(g=>g.sizes.some(s=>s[0]===l&&s[1]===w))
 const settings=defaults.map(({code,size},slot)=>{
@@ -36,7 +36,7 @@ const settings=defaults.map(({code,size},slot)=>{
 let active=0,wall=0
 
 // ---- Marble texture from rgb + seed. Copied from stone() in vr/vr.js (same algorithm, so
-// TEST-P01 here is the same stone as in VR 360); keep the two in step. size > 512 draws the
+// TEST-P01 here is the same stone as in the former VR 360, _archive/vr-360); keep the two in step. size > 512 draws the
 // same pattern at a higher resolution (coordinates are scaled back to the 512 grid), so the
 // stone stays sharp up close.
 const STONE_SIZE=mobile?512:1024
@@ -109,11 +109,19 @@ function aim(){
  camera.updateProjectionMatrix()
  needsRender=true
 }
+let free={w:1,h:1}
 function resize(){
  const w=view.clientWidth,h=view.clientHeight
  if(!w||!h)return
  renderer.setSize(w,h,false)
- camera.aspect=w/h
+ // The picture fills the window, and its middle sits in the part that the glass menu and the
+ // glass panel (beside it, or below it on phones) leave free.
+ const v=view.getBoundingClientRect(),p=$('.panel').getBoundingClientRect(),full=!!view.closest('.full')
+ const top=full?0:Math.max(0,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar'))-v.top)
+ const beside=p.left>v.left+40
+ free={w:full||!beside?w:p.left-v.left,h:(full||beside?h:p.top-v.top)-top}
+ camera.aspect=free.w/free.h
+ camera.setViewOffset(free.w,free.h,0,-top,w,h)
  aim()
 }
 new ResizeObserver(resize).observe(view)
@@ -151,7 +159,7 @@ function tileMaterial(roughness){
 	float grout=(1.0-smoothstep(halfW-aa,halfW+aa,edge))*min(1.0,uGrout*0.5/halfW);
 	// Each tile reads one unbroken region of the stone: the stone is not seamless, so the
 	// region must never wrap past the texture edge (that showed as a cut inside the tile).
-	// Tiles bigger than the stone at its natural scale (1.7 x 1.8 px per cm, as in VR 360)
+	// Tiles bigger than the stone at its natural scale (1.7 x 1.8 px per cm, as in the former VR 360, _archive/vr-360)
 	// get it scaled down to fit, keeping the aspect.
 	vec2 perCm=vec2(1.7,1.8)/512.0;
 	vec2 span=uTile*perCm;
@@ -295,7 +303,7 @@ view.onpointermove=e=>{
  pointers.set(e.pointerId,[e.clientX,e.clientY])
  if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];zoom(pinch.fov*pinch.d/Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])));return}
  if(!drag)return
- const k=camera.fov*Math.PI/180/view.clientHeight
+ const k=camera.fov*Math.PI/180/free.h
  yaw=drag.yaw+(e.clientX-drag.x)*k
  pitch=drag.pitch+(e.clientY-drag.y)*k
  aim()

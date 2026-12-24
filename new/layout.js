@@ -270,8 +270,7 @@ if(route==='home'){
  // The page is a walk through the showroom: scrolling moves from place to place (home/entrance.js).
  const places=[
   ['Product','/product/','خامات تليق بذوقك، اختر الأنسب لمساحتك.','شوف المقاسات'],
-  ['3D','/3d','تجوّل في الصالة وبدّل بلاط الجدران والأرضية.','ادخل الصالة'],
-  ['VR 360°','/360-Export','جرّب البلاط داخل الغرف.','افتح المعرض']
+  ['3D','/3d','تجوّل في الصالة وبدّل بلاط الجدران والأرضية.','ادخل الصالة']
  ]
  const journey=document.createElement('div')
  journey.className='journey walk'
@@ -339,12 +338,12 @@ if(route==='home'){
   poster.className='poster'
   poster.alt='Haider Kozer showroom entrance'
   poster.fetchPriority='high'
-  poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp?v=df77db04a3':'home/poster.webp?v=e6c8b4886b'
+  poster.src=hero.clientWidth<hero.clientHeight?'home/poster-tall.webp?v=c1971be86d':'home/poster.webp?v=0f061ec1b7'
   hero.replaceChildren(poster,chapters)
-  const start=()=>import('./home/entrance.js?v=8f0aea68e2').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
+  const start=()=>import('./home/entrance.js?v=52d7a3e601').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
   if(document.readyState==='complete')start()
   else addEventListener('load',start,{once:true})
  }
- import('./home/onepage.js?v=8f0aea68e2').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
+ import('./home/onepage.js?v=52d7a3e601').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
 
 }

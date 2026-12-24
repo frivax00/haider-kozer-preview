@@ -1,10 +1,10 @@
 // Home entrance: a walk through the Haider Kozer showroom, a real 3D room built in Blender
 // (home/source/build_showroom.py, loaded by showroom.js), with the gold crest on its marble wall.
-// Scrolling the page walks the camera from place to place, one full turn of the room, and each
+// Scrolling the page walks the camera from place to place, from the crest round to the stairs, and each
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=8f0aea68e2'
+import {loadShowroom} from './showroom.js?v=52d7a3e601'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
@@ -12,8 +12,7 @@ import {loadShowroom} from './showroom.js?v=8f0aea68e2'
 const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
 const SPOTS=[
  {href:'/product/',name:'Product',note:'المقاسات والخامات',point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
- {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1},
- {href:'/360-Export',name:'VR 360°',note:'جرّب البلاط داخل الغرف',point:[.3,.62,-5.3],from:[1,1.65,.4],to:[1,1.95,-5.5],turn:1}
+ {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1}
 ]
 const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
 
@@ -33,7 +32,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=f1d23947d9'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=4118b48517'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -148,13 +147,10 @@ export default async function entrance(hero){
   renderer.setSize(w,h,false)
   camera.aspect=w/h
   hall.resize(w*renderer.getPixelRatio(),h*renderer.getPixelRatio())
-  // Tall screens see higher and lower; the logo stops stand far enough back for the whole name.
+  // Tall screens see higher and lower; the first place stands far enough back for the whole name.
   baseFov=w<h?78:62
   const back=clamp(2.75/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h),6.6,9.5)
-  stops[0].z=back-5.5;stops[end].z=back-6.1
-  // Both look straight at the wall, so its base runs level; on wide screens the last one stands
-  // to the right, which leaves room for the card.
-  stops[end].x=w<h?0:SPOTS[end-1].from[0]
+  stops[0].z=back-5.5
   aim();for(const k of moves)now[k]=to[k]
   draw();wake()
  }

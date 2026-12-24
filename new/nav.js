@@ -3,14 +3,12 @@ const head=document.querySelector('header'),foot=document.querySelector('footer'
 const image=document.querySelector('link[rel=icon]').href
 const brand='<a class="hcBrand" href="/" dir="ltr"><img src="'+image+'" alt="">Haider Kozer</a>'
 const current=HC_PATH.replace(/\/$/,'')||'/'
-const items=[['/','Home'],['/product/','Product'],['/360-Export','VR 360°']]
+const items=[['/','Home'],['/product/','Product'],['/3d','3D']]
 // Agency waits for a new place (the owner's request): its page stays at /agency/, with no link to it.
-// /3d is reached from VR 360°, so that section stays highlighted there.
 // Opened inside the home page (home/onepage.js): that page's own menu stays on top.
 const framed=(()=>{try{return parent!==window&&parent.document.documentElement.classList.contains('onepage')}catch{return false}})()
 if(framed)document.documentElement.classList.add('framed')
-const section=current==='/3d'?'/360-Export':current
-const links=items.map(([path,name])=>'<a href="'+path+'" '+((path.replace(/\/$/,'')||'/')===section?'aria-current="page"':'')+'>'+name+'</a>').join('')
+const links=items.map(([path,name])=>'<a href="'+path+'" '+((path.replace(/\/$/,'')||'/')===current?'aria-current="page"':'')+'>'+name+'</a>').join('')
 head.id='hcTop'
 head.innerHTML='<div class="hcInner">'+brand+'<nav id="hcLinks" aria-label="Main">'+links+'</nav><a href="/download" class="hcDownload" aria-label="Downloads"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Downloads</span></a><button class="hcMenu" aria-label="Menu" aria-expanded="false" aria-controls="hcLinks">☰</button></div>'
 const toggle=head.querySelector('button')
