@@ -19,16 +19,16 @@ export default function onepage(hero,places){
   if(open===href)return
   if(!open)back=document.activeElement
   panel?.remove();open=href
-  panel=document.createElement('section')
+  const mine=panel=document.createElement('section'),room=href==='/3d'
   // The 3D room runs under the glass menu, like the showroom.
-  panel.className='onePanel'+(href==='/3d'?' under':'')
+  panel.className='onePanel'+(room?' under':'')
   panel.setAttribute('role','dialog');panel.setAttribute('aria-label',titles[href])
-  panel.innerHTML='<p role="status" lang="ar" dir="rtl">جارٍ الفتح…</p><button type="button" lang="ar" dir="rtl"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
+  panel.innerHTML='<p role="status" lang="ar" dir="rtl">'+(room?'جارٍ فتح الصالة…':'جارٍ الفتح…')+'</p><button type="button" lang="ar" dir="rtl"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
   const frame=document.createElement('iframe')
   frame.title=titles[href];frame.allow='fullscreen'
   frame.src=new URL(HC_PAGES[href]||HC_PAGES[href+'/'],document.baseURI).href
   frame.addEventListener('load',()=>{
-   panel?.classList.add('ready')
+   if(room)arrive(mine,frame);else mine.classList.add('ready')
    try{
     const inside=frame.contentWindow
     inside.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!inside.document.fullscreenElement)leave()})
@@ -40,15 +40,39 @@ export default function onepage(hero,places){
   panel.querySelector('button').onclick=leave
   document.body.append(panel)
   root.classList.add('covered')
+  if(room){window.__hcEntrance?.dive(.3);root.classList.add('entering')}else root.classList.remove('entering')
   document.title='Haider Kozer | '+titles[href]
   panel.querySelector('button').focus({preventScroll:true})
   mark()
  }
+ // The 3D room: the showroom stays in view until the room is drawn, then one fades into the other
+ // while both cameras keep moving forward.
+ function arrive(mine,frame){
+  const start=performance.now()
+  const look=()=>{
+   if(panel!==mine)return
+   const inside=frame.contentWindow.__hc3d
+   if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
+   if(!calm&&inside?.firstFrameMs)inside.arrive()
+   window.__hcEntrance?.dive(1)
+   requestAnimationFrame(()=>mine.classList.add('ready'))
+  }
+  look()
+ }
+ // Its files are fetched as soon as the camera stands at its place, so entering is quick.
+ let warm=false
+ function fetchRoom(){
+  if(warm||navigator.connection?.saveData)return
+  warm=true
+  const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
+  for(const f of ['room1.glb','room1-lightmap.webp','room1-curtain.webp',small?'room1-bake-2k.webp':'room1-bake.webp'])fetch('3d/'+f).then(r=>r.blob()).catch(()=>{})
+ }
  function hide(){
   if(!open)return
   const old=panel;panel=null;open=null
-  root.classList.remove('covered');old.classList.add('leaving')
-  setTimeout(()=>old.remove(),calm?0:260)
+  root.classList.remove('covered','entering');old.classList.add('leaving')
+  window.__hcEntrance?.dive(0)
+  setTimeout(()=>old.remove(),calm?0:old.classList.contains('under')?750:260)
   document.title=title
   if(back?.isConnected)back.focus({preventScroll:true})
   mark()
@@ -59,7 +83,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=52d7a3e601').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=a293a42e44').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
@@ -114,7 +138,7 @@ export default function onepage(hero,places){
   if(menu&&!open&&walk&&n)walk.goTo(n);else enter(page)
  },true)
  const shut=()=>{const b=document.querySelector('#hcTop.expanded .hcMenu');if(b)b.click()}
- hero.addEventListener('hc:place',e=>{stop=e.detail;mark()})
+ hero.addEventListener('hc:place',e=>{stop=e.detail;mark();if(stop&&places[stop-1][1]==='/3d')fetchRoom()})
  if(location.hash==='#360-Export')history.replaceState(null,'','#3d')      // the former panorama
  const first=fromHash()
  if(first==='/product/'){

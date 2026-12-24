@@ -4,12 +4,13 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=52d7a3e601'
+import {loadShowroom} from './showroom.js?v=a293a42e44'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
 // looks at; turn: full turns added so that the walk keeps going the same way round.
 const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
+const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].map(([x,y])=>new THREE.Vector3(x,y,-5.4))
 const SPOTS=[
  {href:'/product/',name:'Product',note:'المقاسات والخامات',point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
  {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1}
@@ -32,7 +33,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=4118b48517'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=11403d00d9'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -47,6 +48,10 @@ export default async function entrance(hero){
  function takeReflections(){
   const pmrem=new THREE.PMREMGenerator(renderer)
   scene.environment=pmrem.fromScene(scene,0,.1,40,{size:256,position:new THREE.Vector3(0,2,-.5)}).texture
+  // The ribbons are close to the floor and the light lines: they get their own, from right before them.
+  const bars=hall.room.getObjectByName('Ribbons');bars.visible=false
+  bars.material.envMap=pmrem.fromScene(scene,0,.1,40,{size:small?256:512,position:new THREE.Vector3(.6,.95,-3.7)}).texture
+  bars.visible=true
   pmrem.dispose()
  }
 
@@ -113,7 +118,7 @@ export default async function entrance(hero){
   return {x,y,z,yaw:Math.atan2(-dx,-dz)+turn*2*Math.PI,pitch:Math.atan2(dy,Math.hypot(dx,dz))}
  }
  const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
- const now={...stops[0],zoom:1,px:0,py:0},to={...now},look={yaw:0,pitch:0},limit=.75
+ const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75
  let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,dragging=null,moved=0,place=0,told=-1
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
  function aim(){
@@ -155,21 +160,36 @@ export default async function entrance(hero){
   draw();wake()
  }
  const v=new THREE.Vector3(),view=new THREE.Vector3()
+ const deep=new THREE.Vector3()
  function draw(){
-  camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/now.zoom))
+  camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/(now.zoom*(1+.35*now.dive))))
   camera.rotation.set(now.pitch,now.yaw,0)
   // A small step to the side with the mouse gives depth.
   camera.position.set(now.x+Math.cos(now.yaw)*now.px*.22,now.y+now.py*.10,now.z-Math.sin(now.yaw)*now.px*.22)
+  // Entering the 3D room (onepage.js): the camera glides forward while the room fades in.
+  if(now.dive)camera.position.add(deep.set(0,0,-1.5*now.dive).applyEuler(camera.rotation))
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   crest.rotation.set(-now.py*.1,now.px*.22+spin,0)
+  // Turning, it comes forward by as much as its edge swings back, so it never touches the wall.
+  const swing=unit*((x1-x0)/2*Math.abs(Math.sin(crest.rotation.y))+(y1-y0)/2*Math.abs(Math.sin(crest.rotation.x)))
+  crest.position.z=-CREST.y+.06+CREST.depth/2+Math.sqrt(swing*swing+.0016)-.04
   camera.getWorldDirection(view)
+  // The crest, the name and the wave stay clear: no mark over their part of the screen.
+  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
+  for(const p of NAMEWALL){
+   if(v.copy(p).sub(camera.position).dot(view)<.1)continue
+   v.copy(p).project(camera)
+   const x=(v.x+1)/2*width,y=(1-v.y)/2*height
+   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+  }
   for(const s of spots){
    v.copy(s.point).sub(camera.position)
    const ahead=v.dot(view)>0
    v.copy(s.point).project(camera)
-   const shown=ahead&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95
+   const x=(v.x+1)/2*width,y=(1-v.y)/2*height
+   const shown=ahead&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95&&!(x>l-260&&x<r+260&&y>t-60&&y<b+60)
    s.a.classList.toggle('off',!shown)
-   if(shown)s.a.style.transform='translate('+((v.x+1)/2*width).toFixed(1)+'px,'+((1-v.y)/2*height).toFixed(1)+'px)'
+   if(shown)s.a.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'
   }
   hall.drawMirror(scene,camera)
   renderer.render(scene,camera)
@@ -178,7 +198,7 @@ export default async function entrance(hero){
   frame=0
   const dt=clamp((time-last)/1000,0,.1);last=time
   let busy=false
-  for(const [k,speed] of [['x',5],['y',5],['z',5],['yaw',5],['pitch',5],['zoom',7],['px',3.5],['py',3.5]]){
+  for(const [k,speed] of [['x',5],['y',5],['z',5],['yaw',5],['pitch',5],['zoom',7],['px',3.5],['py',3.5],['dive',2.4]]){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
   }
@@ -259,5 +279,5 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
- window.__hcEntrance={now,to,look,goTo,stops,scene,camera,get place(){return place},spots,renderer,draw,home}
+ window.__hcEntrance={dive:k=>{to.dive=k;wake()},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},spots,renderer,draw,home}
 }

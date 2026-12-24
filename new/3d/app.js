@@ -14,6 +14,7 @@ const stats=window.__hc3d={mobile}
 
 function fail(message,err){
  loading.hidden=false
+ stats.failed=true
  loading.innerHTML='<b>'+message+'</b><a href="/">رجوع للمعرض</a>'
  if(err)console.error(err)
 }
@@ -135,7 +136,7 @@ function tileMaterial(roughness){
  const uniforms={
   uTileMap:{value:null},
   uTile:{value:new THREE.Vector2(80,80)},
-  uGrout:{value:0.2},
+  uGrout:{value:0.3},
   uGroutColor:{value:new THREE.Color('#cbc3b3')},
   uPattern:{value:0}
  }
@@ -169,7 +170,9 @@ function tileMaterial(roughness){
 	vec2 stoneUv=local*perCm+jitter*(1.0-span);
 	// Gradients from the continuous coordinate so mip level stays right at tile edges.
 	vec4 stoneTexel=textureGrad(uTileMap,stoneUv,dFdx(cm*perCm),dFdy(cm*perCm));
-	diffuseColor.rgb*=mix(stoneTexel.rgb,uGroutColor,grout);`)
+	// Neighbouring tiles differ a little, as in one batch of real stone.
+	float batch=0.965+0.07*fract(jitter.x*7.3+jitter.y*3.1);
+	diffuseColor.rgb*=mix(stoneTexel.rgb*batch,uGroutColor,grout);`)
    // Grout lines are matte whatever the tile finish (map_fragment runs first, same scope).
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\troughnessFactor=mix(roughnessFactor,0.9,grout);')
    // Baked lightmap = diffuse light; the environment map only adds reflections.
@@ -185,20 +188,39 @@ function applyTiles(material,slot){
  const u=material.userData.uniforms
  u.uTileMap.value=stoneOf(slotProducts[slot][tile]).texture
  u.uTile.value.set(size[0],size[1])
+ // Joints in a deeper tone of the stone (lighter on dark stones), so the chosen size reads clearly.
+ const rgb=slotProducts[slot][tile].rgb,k=rgb[0]>110?.62:1.7
+ u.uGroutColor.value.setRGB(...rgb.map(c=>Math.min(1,c/255*k)),THREE.SRGBColorSpace)
  needsRender=true
+}
+
+// ---- Linen for the curtain: uneven warp and weft threads, one repeat = 25 cm.
+function linen(){
+ const n=512,c=document.createElement('canvas');c.width=c.height=n
+ const pen=c.getContext('2d');let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+ pen.fillStyle='#ebe7de';pen.fillRect(0,0,n,n)
+ for(let i=0;i<5200;i++){
+  const down=rnd()<.62,x=Math.floor(rnd()*n),y=Math.floor(rnd()*n),l=20+rnd()*150
+  pen.fillStyle=(rnd()<.5?'rgba(96,80,60,':'rgba(255,252,244,')+(.05+rnd()*.12)+')'
+  for(const d of [0,-n])down?pen.fillRect(x,y+d,1,l):pen.fillRect(x+d,y,l,1)
+ }
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4)
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ return t
 }
 
 // ---- Load the room
 const surfaces={}
 async function load(){
- const [gltf,lightMap]=await Promise.all([
+ const [gltf,lightMap,folds]=await Promise.all([
   new GLTFLoader().loadAsync('3d/room1.glb'),
   new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp'),
+  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp'),
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
  const bake=await new THREE.TextureLoader().loadAsync(mobile?'3d/room1-bake-2k.webp':'3d/room1-bake.webp')
- for(const t of [lightMap,bake]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace}
- lightMap.channel=1
+ for(const t of [lightMap,bake,folds]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace}
+ lightMap.channel=folds.channel=1
  bake.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  const missing=[]
  gltf.scene.traverse(o=>{
@@ -207,6 +229,11 @@ async function load(){
   if(o.userData.hc_baked){
    const k=(o.userData.hc_bake_intensity||1)*LIGHTMAP_EXPOSURE
    o.material=new THREE.MeshBasicMaterial({map:bake,color:new THREE.Color(k,k,k),side:THREE.DoubleSide})
+   return
+  }
+  if(o.name==='CurtainRail'){o.material=new THREE.MeshBasicMaterial({color:0x0b0a09});return}
+  if(o.name==='Curtain'){
+   o.material=new THREE.MeshBasicMaterial({map:linen(),lightMap:folds,lightMapIntensity:(o.userData.hc_lightmap_intensity||1)*Math.PI,side:THREE.DoubleSide})
    return
   }
   // The lightmap is irradiance; three.js divides by pi in the diffuse term.
@@ -272,16 +299,18 @@ function select(i){
  update()
 }
 let tween=null
-function look(to){
+function look(to,ms=450){
  const from={yaw,pitch,fov:camera.fov},t0=performance.now()
  const turn=((to.yaw-from.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
  tween=now=>{
-  const k=Math.min(1,(now-t0)/450),e=k*(2-k)
+  const k=Math.min(1,(now-t0)/ms),e=ms>450?1-(1-k)**4:k*(2-k)
   yaw=from.yaw+turn*e;pitch=from.pitch+(to.pitch-from.pitch)*e;camera.fov=from.fov+(to.fov-from.fov)*e
   aim()
   if(k===1)tween=null
  }
 }
+// Called by the showroom as it fades into this room: the camera comes to rest from a step back.
+stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=82;aim();renderer.render(scene,camera);look(HOME,2200)}
 const focus=()=>look(active===1?FLOOR_VIEW:HOME)
 all('#material button').forEach((b,i)=>b.onclick=()=>{if(b.disabled)return;if((active===2)!==Boolean(i)){select(i?2:0);focus()}})
 all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i===1?1:wall);focus()})

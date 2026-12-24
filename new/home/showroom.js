@@ -20,11 +20,11 @@ const SURFACES={
  ceramic_vase_01:{leaf:'ceramic_vase_01',rough:.07,gain:1.1,solid:true},ceramic_vase_02:{leaf:'ceramic_vase_02',rough:.16,gain:1.1,solid:true},
  brass_vase_01:{leaf:'brass_vase_01',rough:.22,gain:1.6,metal:1,solid:true}
 }
-const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.62,.20),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
+const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 4118b48517: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=4118b48517',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // 11403d00d9: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=11403d00d9',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{
@@ -123,6 +123,25 @@ export async function loadShowroom(renderer,small){
   m.customProgramCacheKey=()=>'hc-leaf'+!!relief+!!s.solid+peak.toFixed(4)
   return m
  }
+ // The big gold ribbons: brushed along their length, darker where metal and stone stand close.
+ function goldBar(peak){
+  const w=1024,h=256,c=document.createElement('canvas');c.width=w;c.height=h
+  const pen=c.getContext('2d');let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+  pen.fillStyle='#808080';pen.fillRect(0,0,w,h)
+  for(let i=0;i<5200;i++){
+   const x=rnd()*w,y=Math.floor(rnd()*h),l=60+rnd()*380,v=rnd()<.5?0:255
+   pen.fillStyle='rgba('+v+','+v+','+v+','+(.03+rnd()*.10)+')'
+   pen.fillRect(x,y,l,1);pen.fillRect(x-w,y,l,1)
+  }
+  const grain=new THREE.CanvasTexture(c);grain.wrapS=grain.wrapT=THREE.RepeatWrapping;grain.repeat.set(1.6,7);grain.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy())
+  const m=gold({roughness:.42,roughnessMap:grain,bumpMap:grain,bumpScale:.25,vertexColors:true,envMapIntensity:1.5})
+  m.onBeforeCompile=sh=>{
+   sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','float openTo=clamp(vColor.r*vColor.r*'+peak.toFixed(4)+',0.0,1.0);')
+    .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n\tradiance*=mix(diffuseColor.rgb*0.22,vec3(1.0),smoothstep(0.05,0.85,openTo));')
+  }
+  m.customProgramCacheKey=()=>'hc-bar'+peak.toFixed(4)
+  return m
+ }
  const plain={
   led:()=>new THREE.MeshBasicMaterial({color:WARM.clone().multiplyScalar(9)}),
   glow:()=>new THREE.MeshBasicMaterial({color:WARM.clone().multiplyScalar(.9),side:THREE.DoubleSide}),
@@ -139,14 +158,14 @@ export async function loadShowroom(renderer,small){
   const q=new Uint16Array(bin,p.position,n*4),pos=new Float32Array(n*3)
   for(let i=0;i<n;i++)for(let k=0;k<3;k++)pos[i*3+k]=p.lo[k]+q[i*4+k]/65535*p.span[k]
   g.setAttribute('position',new THREE.BufferAttribute(pos,3))
-  g.setAttribute('normal',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(bin,p.normal,n*4),4),3,0,true))
+  g.setAttribute('normal',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new (p.light==='shade'?Int16Array:Int8Array)(bin,p.normal,n*4),4),3,0,true))
   const uv=(at,[a,b,w,h])=>{const s=new Uint16Array(bin,at,n*2),d=new Float32Array(n*2);for(let i=0;i<n;i++){d[i*2]=a+s[i*2]/65535*w;d[i*2+1]=b+s[i*2+1]/65535*h}return new THREE.BufferAttribute(d,2)}
   if(p.uv)g.setAttribute('uv',uv(p.uvAt,p.uv))
   if(p.uv1)g.setAttribute('uv1',uv(p.uv1At,p.uv1))
   if(p.colorAt!==undefined)g.setAttribute('color',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint8Array(bin,p.colorAt,n*4),4),3,0,true))
   g.setIndex(new THREE.BufferAttribute(p.wide?new Uint32Array(bin,p.index,p.tris*3):new Uint16Array(bin,p.index,p.tris*3),1))
   const floor=p.name==='Floor'||p.name==='FloorDisc',key=p.mat+p.light+floor+(p.max||'')
-  const m=used[key]??=p.light==='map'?lightMapped(SURFACES[p.mat],floor):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
+  const m=used[key]??=p.light==='shade'?goldBar(p.max):p.light==='map'?lightMapped(SURFACES[p.mat],floor):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
   const mesh=new THREE.Mesh(g,m);mesh.name=p.name;mesh.matrixAutoUpdate=false
   if(floor||small&&SURFACES[p.mat]?.leaf&&!SURFACES[p.mat].solid)mirror.hidden.push(mesh)      // phones: no leaves in the mirror
   room.add(mesh)
