@@ -48,5 +48,5 @@ function flatPanorama(){
 }
 function hasWebGL(){try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}}
 if(!hasWebGL())flatPanorama()
-else import('../home/entrance.js?v=17e2919b11').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
-import('../home/onepage.js?v=17e2919b11').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
+else import('../home/entrance.js?v=8ee2c86dc1').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
+import('../home/onepage.js?v=8ee2c86dc1').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))

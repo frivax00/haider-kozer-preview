@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light} from './../quality.js?v=17e2919b11'
-import {loadShowroom} from './showroom.js?v=17e2919b11'
-import plaque from './plaque.js?v=17e2919b11'
+import {quality,light} from './../quality.js?v=8ee2c86dc1'
+import {loadShowroom} from './showroom.js?v=8ee2c86dc1'
+import plaque from './plaque.js?v=8ee2c86dc1'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -16,7 +16,7 @@ const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].
 const SPOTS=[
  {href:'/product/',name:['المنتجات','Product'],note:['المقاسات والخامات','Sizes and materials'],point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
  {href:'/3d',name:['3D','3D'],note:['الصالة ثلاثية الأبعاد','The living room in 3D'],point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1},
- {href:'/about/',name:['من نحن','About us'],note:['منذ 2014','Since 2014'],point:[8.36,2.2,2.45],from:[4.25,1.65,1.55],to:[8.5,2.42,3.35],turn:1},
+ {href:'/about/',name:['من نحن','About us'],note:['منذ 2008','Since 2008'],point:[8.36,2.2,2.45],from:[4.25,1.65,1.55],to:[8.5,2.42,3.35],turn:1},
  // The sofa under the gallery. Its mark shows only from the place before it: elsewhere the stairs hide it.
  {href:'/contact/',name:['تواصل معنا','Contact'],note:['الهاتف والحسابات','Phone and accounts'],point:[6.97,1.15,8.85],from:[4.45,1.5,6.2],to:[5.8,1.0,9.3],turn:1,late:true}
 ]

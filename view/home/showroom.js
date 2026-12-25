@@ -1,7 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {load} from './../unpack.js?v=17e2919b11'
+import {load} from './../unpack.js?v=8ee2c86dc1'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
@@ -16,7 +16,7 @@ const SURFACES={
  // Marble steps, lit per vertex too.
  step:{leaf:true,stone:'white',rough:.13,gain:1,solid:true},door:{leaf:'walnut',rough:.32,gain:1.6,solid:true},amberball:{leaf:true,stone:'amber',rough:.1,gain:1,solid:true},
  // The plaque of "About us" (plaque.js writes on it).
- plaque:{leaf:true,stone:'emerald',rough:.1,gain:.8,solid:true},
+ plaque:{leaf:true,stone:'emerald',rough:.16,gain:.6,solid:true},
  // Cloth: one neutral picture of wool boucle, tinted.
  boucle:{leaf:'boucle',tint:[1.12,.98,.78],rough:.95,gain:1.15,solid:true},velvet:{leaf:'boucle',tint:[.035,.20,.12],rough:.85,gain:1.6,solid:true},
  // Potting soil in the planter.
