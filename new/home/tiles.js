@@ -3,8 +3,8 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-import {light} from './../quality.js?v=8ee2c86dc1'
-import {stone,photo} from './../stone.js?v=8ee2c86dc1'
+import {light} from './../quality.js?v=993d48c6dc'
+import {stone,photo} from './../stone.js?v=993d48c6dc'
 const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
  porcelain:{stone:'cream',first:'120x60',gain:1,rough:.16,coat:.5},
@@ -81,7 +81,7 @@ export default async function tiles({onclose}){
  const key=new THREE.DirectionalLight('#ffe9c8',1.9);key.position.set(-2,3,4);scene.add(key)
  const loader=new THREE.TextureLoader()
  const items=await Promise.all(KINDS.map(async(k,i)=>{
-  const s=LOOK[k.id],map=s.stone?await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=5b7e43431d'):new THREE.CanvasTexture(await ownStone(k.look,small?512:1024))
+  const s=LOOK[k.id],map=s.stone?await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=44f4785bfd'):new THREE.CanvasTexture(await ownStone(k.look,small?512:1024))
   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
   map.repeat.setScalar(.42);map.offset.set(.37,.41)
   map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())

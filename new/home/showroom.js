@@ -1,7 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {load} from './../unpack.js?v=8ee2c86dc1'
+import {load} from './../unpack.js?v=993d48c6dc'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
@@ -28,8 +28,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 5b7e43431d: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=5b7e43431d',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // 44f4785bfd: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=44f4785bfd',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{
