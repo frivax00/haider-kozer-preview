@@ -5,8 +5,8 @@ import * as THREE from './../3d/vendor/three/build/three.module.js'
 // Metres, on the wall beside the stairs: middle of the plaque, its size, and just in front of the stone.
 const AT={x:8.366,y:2.95,z:2.45,w:2.5,h:1.15}
 const WORDS={
- ar:['منذ 2014','نختار الحجر، وأنت تختار المكان'],
- en:['Since 2014','We choose the stone. You choose the place.']
+ ar:['منذ 2008','نختار الحجر، وأنت تختار المكان'],
+ en:['Since 2008','We choose the stone. You choose the place.']
 }
 export default function plaque(room,gold,small,sharp,wake){
  const W=small?1024:2048,H=Math.round(W*AT.h/AT.w),k=W/2048

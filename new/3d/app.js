@@ -5,9 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=17e2919b11'
-import {quality,light} from './../quality.js?v=17e2919b11'
-import {stone,photo} from './../stone.js?v=17e2919b11'
+import {load} from './../unpack.js?v=2410cf5266'
+import {quality,light} from './../quality.js?v=2410cf5266'
+import {stone,photo} from './../stone.js?v=2410cf5266'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -93,13 +93,16 @@ let salonSky
 }
 const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 // Where the visitor stands in each room (three.js axes: Blender (x, y, z) is (x, z, -y); the same points
-// as EYE in the Blender files), the first look, the look at the floor, and where its light comes from.
+// as EYE in the Blender files), the first look, the look at the floor, and where its light comes from. The living
+// room is seen from its rear left corner, turned 45 degrees (the owner's wish), so that both seats are in the
+// picture; across: the width of the look in degrees, kept on every shape of screen (fit).
 const ROOMS={
- salon:{title:['الصالة ثلاثية الأبعاد','The living room in 3D'],short:['الصالة','living room'],intro:['اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.','Choose a tile for the main wall or the floor and see it in the living room at once.'],eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
+ salon:{title:['الصالة ثلاثية الأبعاد','The living room in 3D'],short:['الصالة','living room'],intro:['اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.','Choose a tile for the main wall or the floor and see it in the living room at once.'],eye:[-2.35,1.6,4.75],home:{yaw:-.76,pitch:-.09,fov:68,across:86},floor:{yaw:-.76,pitch:-.42,fov:68,across:86},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
  // lift: more light where the room is dim (the half away from the window).
  kitchen:{title:['المطبخ ثلاثي الأبعاد','The kitchen in 3D'],short:['المطبخ','kitchen'],intro:['اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.','Choose a tile for the wall or the floor and see it in the kitchen at once.'],eye:[1.15,1.5,2.75],home:{yaw:.5,pitch:-.1,fov:62},floor:{yaw:.42,pitch:-.52,fov:66},lamp:[-.15,2.8,-.9],sun:[-2.8,1.75,-.85],lift:0,furniture:1},
  bath:{title:['الحمّام ثلاثي الأبعاد','The bathroom in 3D'],short:['الحمّام','bathroom'],intro:['اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.','Choose a tile for the wall or the floor and see it in the bathroom at once.'],eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
 }
+const fit=v=>v.across?{...v,fov:clamp(2*Math.atan(Math.tan(v.across*Math.PI/360)/camera.aspect)*180/Math.PI,56,80)}:v
 let room=ROOMS[new URLSearchParams(location.search).get('room')]?new URLSearchParams(location.search).get('room'):'salon'
 const EYE=new THREE.Vector3(...ROOMS[room].eye);let HOME=ROOMS[room].home,FLOOR_VIEW=ROOMS[room].floor
 camera.position.copy(EYE)
@@ -123,6 +126,7 @@ function resize(){
  const beside=p.left>v.left+40
  free={w:full||!beside?w:p.left-v.left,h:(full||beside?h:p.top-v.top)-top}
  camera.aspect=free.w/free.h
+ if(HOME.across&&!tween&&yaw===HOME.yaw&&pitch===HOME.pitch)camera.fov=fit(HOME).fov      // the tablet was turned: still the whole look
  camera.setViewOffset(free.w,free.h,0,-top,w,h)
  aim()
 }
@@ -419,12 +423,12 @@ function clock(face,strip,light){
 async function loadSalon(){
  const surfaces={}
  const [gltf,lightMap,folds,decor,dial,hands]=await Promise.all([
-  model('3d/room1.glb?v=3b778ddd54'),
-  picture('3d/room1-lightmap.webp?v=33f0d9ea31'),
-  picture('3d/room1-curtain.webp?v=83d1acb005'),
+  model('3d/room1.glb?v=d6bdc94caa'),
+  picture('3d/room1-lightmap.webp?v=0f0be75e15'),
+  picture('3d/room1-curtain.webp?v=7c92a48425'),
   // The furniture of the calm corner, colour and light in one picture.
-  picture(mobile?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'),
-  picture('3d/room1-clock.webp?v=786b4396e6'),picture('3d/room1-hands.webp?v=b770d53a5f'),
+  picture(mobile?'3d/room1-decor-s.webp?v=0955a612a6':'3d/room1-decor.webp?v=916bdc7578'),
+  picture('3d/room1-clock.webp?v=c112c93b7b'),picture('3d/room1-hands.webp?v=6fa6609456'),
   loadDetails()
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
@@ -474,7 +478,7 @@ function leave(name){
 async function warm(){await upload(rooms[room].group);await standing();await build(scene);await standing()}
 const painted=()=>new Promise(go=>{setTimeout(go,120);requestAnimationFrame(()=>requestAnimationFrame(go))})
 async function arrive(name){
- camera.fov=HOME.fov+9;aim();await warm();draw();await painted()
+ camera.fov=fit(HOME).fov+9;aim();await warm();draw();await painted()
  if(sorry)sorry=false;else{clearTimeout(label);passing.hidden=true}
  if(wanted!==name)return
  veil.classList.add('out');look(HOME,1700);setTimeout(()=>{if(veil.classList.contains('out'))veil.hidden=true},1000)
@@ -501,7 +505,7 @@ async function enter(name){
  if(wanted!==name){dress(rooms[wanted]?wanted:room);return}
  room=name;stats.room=name;dress(name);tween=null
  EYE.set(...ROOMS[name].eye);HOME=ROOMS[name].home;FLOOR_VIEW=ROOMS[name].floor
- camera.position.copy(EYE);({yaw,pitch}=HOME);camera.fov=HOME.fov;aim()
+ camera.position.copy(EYE);({yaw,pitch}=HOME);camera.fov=fit(HOME).fov;aim()
  if(!first)await arrive(name)
 }
 const loads={}
@@ -553,6 +557,7 @@ function select(i){
 }
 let tween=null
 function look(to,ms=450){
+ to=fit(to)
  const from={yaw,pitch,fov:camera.fov},t0=performance.now()
  const turn=((to.yaw-from.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
  tween=now=>{
@@ -563,7 +568,7 @@ function look(to,ms=450){
  }
 }
 // Called by the showroom as it fades into this room: the camera comes to rest from a step back.
-stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=82;aim();draw();look(HOME,2200)}
+stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=Math.max(82,fit(HOME).fov+9);aim();draw();look(HOME,2200)}
 const focus=()=>look(slots[active].surface==='floor'?FLOOR_VIEW:HOME)
 all('#material button').forEach((b,i)=>b.onclick=()=>{const to=slotOf(data.categories[i]);if(to>=0&&to!==active){select(to);focus()}})
 all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i?ground:wall);focus()})
@@ -572,7 +577,7 @@ all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i?ground:wall);focus
 // stays at the eye position, so it can never leave the room.
 const pointers=new Map()
 let drag=null,pinch=null
-const zoom=f=>{camera.fov=clamp(f,32,75);aim()}
+const zoom=f=>{camera.fov=clamp(f,32,80);aim()}
 view.onpointerdown=e=>{
  tween=null
  pointers.set(e.pointerId,[e.clientX,e.clientY])
