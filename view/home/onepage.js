@@ -2,11 +2,12 @@
 // section opens in a panel over it, without leaving the page. Each section is still an ordinary
 // page of its own at its address; the panel shows that page in a frame (nav.js hides the menu
 // inside it). Started by start.js; places: the order of the stops in entrance.js.
-import {light} from './../quality.js?v=d24d64fb04'
+import {light} from './../quality.js?v=17e2919b11'
 export default function onepage(hero,places){
  const root=document.documentElement,titles={'/download':['التحميلات','Downloads']},{t}=hcLang
  for(const [name,href] of places)titles[href]=name
  const clean=h=>h==='/'?h:h.replace(/\/$/,''),known=Object.fromEntries(Object.keys(titles).map(h=>[clean(h),h]))
+ const stands=h=>h==='/about/'||h==='/contact/'
  const hash=h=>'#'+clean(h).slice(1),fromHash=()=>Object.values(known).find(h=>hash(h)===location.hash)
  root.classList.add('onepage')
  let panel=null,open=null,back=null,stop=0
@@ -109,7 +110,7 @@ export default function onepage(hero,places){
  function fetchRoom(now){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/app.js?v=d24d64fb04','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=786b4396e6','3d/room1-hands.webp?v=b770d53a5f','3d/room1.glb?v=3b778ddd54','3d/room1-lightmap.webp?v=33f0d9ea31','3d/room1-curtain.webp?v=83d1acb005',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/app.js?v=17e2919b11','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=786b4396e6','3d/room1-hands.webp?v=b770d53a5f','3d/room1.glb?v=3b778ddd54','3d/room1-lightmap.webp?v=33f0d9ea31','3d/room1-curtain.webp?v=83d1acb005',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
@@ -136,7 +137,7 @@ export default function onepage(hero,places){
  // float over the showroom (tiles.js). From the menu the camera first walks to its place.
  let tiles=null,making=null,wanted=false,from=null,trip=0,settled=0
  // The tiles are made ahead of time, while the camera stands (early), so they appear at once.
- const make=()=>making??=import('../home/tiles.js?v=d24d64fb04').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
+ const make=()=>making??=import('../home/tiles.js?v=17e2919b11').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
@@ -186,7 +187,7 @@ export default function onepage(hero,places){
   if(wanted)history.replaceState({hc:'sizes'},'','#product');else clear()
   hide(home)
  }
- addEventListener('popstate',()=>{const href=fromHash();if(href==='/product/'){hide();sizes()}else if(href==='/about/'){hide();away();about()}else if(href)show(href);else{hide();away()}})
+ addEventListener('popstate',()=>{const href=fromHash();if(href==='/product/'){hide();sizes()}else if(stands(href)){hide();away();stand(href)}else if(href)show(href);else{hide();away()}})
  addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)leave();else if(wanted&&!tiles?.back())close()})
  addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -199,12 +200,13 @@ export default function onepage(hero,places){
   e.preventDefault();shut()
   if(page==='/product/'){product(menu);return}
   const n=places.findIndex(p=>p[1]===page)+1
-  // "About us" is a place in the showroom, not a page of its own.
-  if(page==='/about/'){if(open){const inside=open==='/3d';leave(inside)}about();return}
+  // "About us" and "Contact" are places in the showroom, not pages of their own.
+  // From inside the 3D room the camera goes there straight from the door (entrance.js, descend), not by way of the crest.
+  if(stands(page)){if(open)leave();stand(page);return}
   if(menu&&!open&&walk&&n)walk.goTo(n);else enter(page)
  },true)
- function about(){
-  const n=places.findIndex(p=>p[1]==='/about/')+1,walk=window.__hcEntrance
+ function stand(page){
+  const n=places.findIndex(p=>p[1]===page)+1,walk=window.__hcEntrance
   if(walk)walk.goTo(n);else hero.parentElement.querySelectorAll('hc-place')[n-1]?.scrollIntoView({behavior:calm?'auto':'smooth',block:'center'})
  }
  const shut=()=>{const b=document.querySelector('#hcTop.expanded .hcMenu');if(b)b.click()}
@@ -223,9 +225,9 @@ export default function onepage(hero,places){
   sizes()
   const wait=setInterval(()=>{if(window.__hcEntrance){clearInterval(wait);if(wanted)__hcEntrance.goTo(1)}},300)
   setTimeout(()=>clearInterval(wait),30000)
- }else if(first==='/about/'){
+ }else if(stands(first)){
   // The address opens at the place itself (without WebGL: at its card); from there the address is the home page's again.
-  const wait=setInterval(()=>{if(!window.__hcEntrance&&hero.classList.contains('entrance'))return;clearInterval(wait);about();history.replaceState(null,'',HC_PATH+location.search)},200)
+  const wait=setInterval(()=>{if(!window.__hcEntrance&&hero.classList.contains('entrance'))return;clearInterval(wait);stand(first);history.replaceState(null,'',HC_PATH+location.search)},200)
   setTimeout(()=>clearInterval(wait),30000)
  }else if(first)show(first)
 }

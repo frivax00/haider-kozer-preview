@@ -185,3 +185,20 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 @media(any-pointer:coarse) and (max-width:560px){.version{bottom:68px}}
 /* The plaque needs no mark of its own while the visitor stands before it. */
 .hero .spots a.here[href="/about/"]{visibility:hidden}
+
+/* "Contact": a row for the phone and each account, in the manner of the list in "About us". */
+.chapters ul{list-style:none;margin:0;padding:0}
+.chapters li{border-top:1px solid #f3d59a3d}
+.chapters li>*{display:flex;align-items:center;gap:14px;min-height:52px;box-sizing:border-box;color:#fff;font:16px/1.35 "Segoe UI",Tahoma,sans-serif}
+.chapters li a{padding:0;border-radius:6px;background:none;color:#fff;font-weight:400;font-size:16px}
+.chapters li:last-child>*{margin-bottom:-8px}
+.chapters li svg{flex:none;width:24px;height:24px;fill:none;stroke:#f3d59a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.chapters li span{color:#f3d59a;white-space:nowrap;margin-inline-end:auto}
+.chapters li bdi{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:end}
+@media(hover:hover){.chapters li a:hover{background:#f3d59a1f}}
+.hero .spots a.here[href="/contact/"]{visibility:hidden}
+@media(max-width:780px){.chapters li>*{min-height:46px;font-size:15px}.chapters li a{font-size:15px}}
+@media(min-width:781px){.hero .chapters .contact{width:clamp(330px,36%,360px)}}
+@media(min-width:781px) and (min-height:481px) and (max-height:640px){.chapters .contact p{display:none}.hero .chapters .contact{top:calc(50% + 34px);padding:14px 22px}.chapters .contact h2{font-size:28px;margin-bottom:8px}.chapters li>*{min-height:48px}}
+/* A phone on its side: five rows fill the height, so the card stands on the bottom edge, clear of the menu. */
+@media(max-height:480px){.chapters li>*{min-height:44px}.chapters .contact p{display:none}.hero .chapters .contact{left:auto;right:5%;top:auto;bottom:10px;width:min(340px,48%);padding:6px 16px;transform:translateY(20px)}.hero .chapters .contact.on{transform:none}.chapters li:last-child>*{margin-bottom:-4px}}

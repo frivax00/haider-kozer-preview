@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light} from './../quality.js?v=d24d64fb04'
-import {loadShowroom} from './showroom.js?v=d24d64fb04'
-import plaque from './plaque.js?v=d24d64fb04'
+import {quality,light} from './../quality.js?v=17e2919b11'
+import {loadShowroom} from './showroom.js?v=17e2919b11'
+import plaque from './plaque.js?v=17e2919b11'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -16,7 +16,9 @@ const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].
 const SPOTS=[
  {href:'/product/',name:['المنتجات','Product'],note:['المقاسات والخامات','Sizes and materials'],point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
  {href:'/3d',name:['3D','3D'],note:['الصالة ثلاثية الأبعاد','The living room in 3D'],point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1},
- {href:'/about/',name:['من نحن','About us'],note:['منذ 2014','Since 2014'],point:[8.36,2.2,2.45],from:[4.25,1.65,1.55],to:[8.5,2.42,3.35],turn:1}
+ {href:'/about/',name:['من نحن','About us'],note:['منذ 2014','Since 2014'],point:[8.36,2.2,2.45],from:[4.25,1.65,1.55],to:[8.5,2.42,3.35],turn:1},
+ // The sofa under the gallery. Its mark shows only from the place before it: elsewhere the stairs hide it.
+ {href:'/contact/',name:['تواصل معنا','Contact'],note:['الهاتف والحسابات','Phone and accounts'],point:[6.97,1.15,8.85],from:[4.45,1.5,6.2],to:[5.8,1.0,9.3],turn:1,late:true}
 ]
 // The place in front of the stairs: the flight into the 3D room starts there.
 const ROOM=SPOTS.findIndex(s=>s.href==='/3d')+1
@@ -147,7 +149,7 @@ export default async function entrance(hero){
   a.tabIndex=-1
   a.innerHTML='<i></i><span><b'+hcLang.text(...s.name)+'</b><small'+hcLang.text(...s.note)+'</small></span>'
   layer.append(a)
-  return {a,point:new THREE.Vector3(...s.point)}
+  return {a,point:new THREE.Vector3(...s.point),late:s.late}
  })
  const chapters=[...hero.querySelectorAll('.chapters hc-place')]
  const tools=document.createElement('div')
@@ -166,7 +168,7 @@ export default async function entrance(hero){
   const [x,y,z]=from,dx=to[0]-x,dy=to[1]-y,dz=to[2]-z
   return {x,y,z,yaw:Math.atan2(-dx,-dz)+turn*2*Math.PI,pitch:Math.atan2(dy,Math.hypot(dx,dz))}
  }
- const stops=[START,...SPOTS].map(stand),ABOUT=SPOTS.findIndex(s=>s.href==='/about/'),moves=['x','y','z','yaw','pitch']
+ const stops=[START,...SPOTS].map(stand),ABOUT=SPOTS.findIndex(s=>s.href==='/about/'),SEAT=SPOTS.findIndex(s=>s.href==='/contact/'),moves=['x','y','z','yaw','pitch']
  const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=4
  let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
  let resting=false,mark=0,before=0
@@ -179,7 +181,7 @@ export default async function entrance(hero){
   for(const k of moves)to[k]=mix(k)
   to.yaw+=look.yaw
   to.pitch=clamp(to.pitch+look.pitch,-limit,limit)
-  const at=Math.round(place),there=Math.abs(place-at)<.3
+  const at=Math.round(place),there=Math.abs(place-at)<.3&&!(back?.path&&at!==back.n)      // straight from the room: no card on the way
   if(at!==told){told=at;hero.dispatchEvent(new CustomEvent('hc:place',{detail:at}))}
   chapters.forEach((c,n)=>c.classList.toggle('on',there&&n===at-1))
   spots.forEach((s,n)=>s.a.classList.toggle('here',n===at-1))
@@ -215,8 +217,10 @@ export default async function entrance(hero){
   n=clamp(n,0,end)
   if(calm||Math.abs(n-place)<.02){trip=null;jump(n);walk();return}
   if(trip?.n===n)return
-  if(n===1)descend()
-  const mine=trip={n},a=along(place),long=1.9+1.6*Math.abs(n-a)
+  const straight=descend(n)
+  // Unseen behind the room: from the place next to it, so the walk of the page is as short as the flight.
+  if(straight&&Math.abs(n-place)>1.01){jump(n-Math.sign(n-place));walk()}
+  const mine=trip={n},a=along(place),long=straight&&n>1?straight:1.9+1.6*Math.abs(n-a)
   // Counted frame by frame, so a slow moment lengthens the walk instead of making it jump.
   let t=0,before=performance.now()
   const step=()=>{
@@ -243,6 +247,8 @@ export default async function entrance(hero){
   stops[0].z=back-5.5
   // Narrow screens have the card below: the plaque stands in the middle of what is left, all of it in view.
   Object.assign(stops[ABOUT+1],stand(innerWidth>780?SPOTS[ABOUT]:{...SPOTS[ABOUT],from:[clamp(8.37-1.62/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h),2.9,5),1.65,1.9],to:[8.37,w<h?1.75:2.5,2.45]}))
+  // The sofa too: above the card on phones, whole and below it on upright tablets and tables.
+  Object.assign(stops[SEAT+1],stand(innerWidth>780?w<h?{...SPOTS[SEAT],from:[4,1.55,5.95],to:[6.3,1.85,9]}:SPOTS[SEAT]:{...SPOTS[SEAT],from:[4.1,1.5,6],to:w<h?[6.65,.12,9]:[5.8,1,9.3]}))
   aim();for(const k of moves)now[k]=to[k]
   draw();wake()
  }
@@ -360,6 +366,8 @@ export default async function entrance(hero){
    else if(way){gone=.2*way.length;follow()}
   }
   if(home){jump(0);walk();trip=null;look.yaw=look.pitch=0;to.zoom=1;aim();for(const k of moves)now[k]=to[k];now.zoom=1}
+  // Asked for in the same moment, another place is reached straight from the door (descend).
+  if(covered&&!home){leaving=true;queueMicrotask(()=>leaving=false)}
   if(!calm&&(home||way)){
    back={from:{...pose},t:0,long:home?5:2.6,fresh:covered&&!home}
    if(above(pose)){back.over={x:4.6,y:4.0,z:1.6};back.long=home?5.4:4.4}
@@ -371,18 +379,24 @@ export default async function entrance(hero){
   wake()
  }
  const above=p=>p.x>5.2&&p.z>1.2
- // From the room to the tiles (the owner's wish): the picture opens on the door, which closes while the camera
- // draws back from it along the gallery; over the glass of the stairs it turns and comes down to the tiles.
- const RETREAT=[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.70,4.6],[4.75,3.28,3.1],[2.6,2.62,1.6],[.2,2.0,.1]].map(p=>new THREE.Vector3(...p))
+ // From the room to another place, the tiles first (the owner's wish): the picture opens on the door, which closes while the camera
+ // draws back from it along the gallery; over the glass of the stairs it turns and comes down to the tiles, the plaque or the sofa.
+ const RETREAT={
+  1:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.70,4.6],[4.75,3.28,3.1],[2.6,2.62,1.6],[.2,2.0,.1]],
+  [ABOUT+1]:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.68,4.6],[4.95,3.18,3.3],[4.32,2.38,2.2]],
+  [SEAT+1]:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.72,3.86,6.3],[5.95,3.70,5.0],[4.85,3.32,4.2],[4.12,2.72,4.2],[4.02,2.05,4.95]]
+ }
+ let leaving=false
  // A soft start, a longer arrival.
  const retreat=t=>{const p=.32,q=.5,v=1/(1-p/2-q/2);t=clamp(t,0,1);return t<p?v*t*t/(2*p):t<1-q?v*(t-p/2):1-v*(1-t)*(1-t)/(2*q)}
- function descend(){
-  if(!back?.fresh||calm)return
-  const end=stops[1]
+ function descend(n){
+  if(!leaving||!RETREAT[n]||calm)return 0
+  const end=stops[n],long=6
   // It waits a moment on the door while the room fades away (t below 0).
-  back={path:route(new THREE.Vector3(end.x,end.y,end.z),[...RETREAT].reverse(),true),from:{yaw:Math.PI,pitch:-.03},aim:end,t:-.07,long:6}
+  back={path:route(new THREE.Vector3(end.x,end.y,end.z),RETREAT[n].map(p=>new THREE.Vector3(...p)).reverse(),true),from:{yaw:Math.PI,pitch:-.03},aim:end,n,t:-.07,long}
   gate=.8;head.fresh=true
   wake()
+  return long
  }
  function operate(dt){
   head.t+=dt
@@ -424,12 +438,12 @@ export default async function entrance(hero){
    const x=(v.x+1)/2*width,y=(1-v.y)/2*height
    l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
   }
-  for(const s of spots){
+  for(const [n,s] of spots.entries()){
    v.copy(s.point).sub(camera.position)
    const ahead=v.dot(view)>0
    v.copy(s.point).project(camera)
    const x=(v.x+1)/2*width,y=(1-v.y)/2*height
-   const shown=ahead&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95&&!(x>l-260&&x<r+260&&y>t-60&&y<b+60)
+   const shown=ahead&&(!s.late||place>n-.5)&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95&&!(x>l-260&&x<r+260&&y>t-60&&y<b+60)
    s.a.classList.toggle('off',!shown)
    if(shown)s.a.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'
   }
@@ -449,7 +463,7 @@ export default async function entrance(hero){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
   }
-  if(back){back.t+=dt/back.long;back.fresh=false;if(back.t>=1)back=null;busy=true}
+  if(back){back.t+=dt/back.long;back.fresh=false;if(back.t>=1){back=null;aim()}busy=true}
   // Arrived, the flight is over: a later frame (the gleam on the gold) must not bring the light back.
   if(way){if(gone<way.length){fly(dt);busy=true}}
   else if(gate>0){gate=Math.max(0,gate-dt*.9);busy=true}
