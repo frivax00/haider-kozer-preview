@@ -91,7 +91,7 @@ export default function onepage(hero,places){
  function fetchRoom(){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/room1.glb?v=7914e0e191','3d/room1-lightmap.webp?v=ffd924dae2','3d/room1-curtain.webp?v=40833aa0b3',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=68538cdc88':'3d/room1-decor.webp?v=133943c821'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/room1.glb?v=4d97379238','3d/room1-lightmap.webp?v=d8ed93b07d','3d/room1-curtain.webp?v=40bf3fba9a',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=14d1702a6b':'3d/room1-decor.webp?v=92299b13b9'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
@@ -120,7 +120,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=a801b8b18d').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=bd4dad16ef').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')

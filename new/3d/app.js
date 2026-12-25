@@ -116,7 +116,7 @@ const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 const ROOMS={
  salon:{title:'الصالة ثلاثية الأبعاد',short:'الصالة',intro:'اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.',eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
  // lift: more light where the room is dim (the half away from the window).
- kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[0,1.5,1.75],home:{yaw:0,pitch:-.12,fov:66},floor:{yaw:0,pitch:-.62,fov:68},lamp:[-.32,2.6,-.4],sun:[-2.2,1.7,-.8],lift:0,furniture:1},
+ kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[1.15,1.5,2.75],home:{yaw:.5,pitch:-.1,fov:62},floor:{yaw:.42,pitch:-.52,fov:66},lamp:[-.15,2.8,-.9],sun:[-2.8,1.75,-.85],lift:0,furniture:1},
  bath:{title:'الحمّام ثلاثي الأبعاد',short:'الحمّام',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.',eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
 }
 let room=ROOMS[new URLSearchParams(location.search).get('room')]?new URLSearchParams(location.search).get('room'):'salon'
@@ -152,21 +152,22 @@ new ResizeObserver(resize).observe(view)
 // Both bakes hold Cycles' diffuse light in scene units, scaled into 8 bits by the factor saved
 // in the glTF extras; 1 means as rendered in Blender.
 const LIGHTMAP_EXPOSURE=1
-function tileMaterial(roughness){
+function tileMaterial(roughness,polished){
  const uniforms={
   uTileMap:{value:null},
   uTile:{value:new THREE.Vector2(80,80)},
   uGrout:{value:0.3},
   uGroutColor:{value:new THREE.Color('#cbc3b3')},
   uPattern:{value:0},
-  uLift:{value:0}
+  uLift:{value:0},
+  uMirror:{value:null},uPlace:{value:new THREE.Matrix4()}
  }
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0})
  m.userData.uniforms=uniforms
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
-  shader.vertexShader='varying vec2 vTileUv;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvTileUv=vec2(uv.x,1.0-uv.y)*100.0;')
-  shader.fragmentShader='varying vec2 vTileUv;\nuniform sampler2D uTileMap;\nuniform vec2 uTile;\nuniform float uGrout;\nuniform vec3 uGroutColor;\nuniform float uPattern,uLift;\n'+shader.fragmentShader
+  shader.vertexShader='varying vec2 vTileUv;uniform mat4 uPlace;varying vec4 vMirror;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvTileUv=vec2(uv.x,1.0-uv.y)*100.0;').replace('#include <project_vertex>','#include <project_vertex>\n\tvMirror=uPlace*modelMatrix*vec4(transformed,1.0);')
+  shader.fragmentShader='varying vec2 vTileUv;varying vec4 vMirror;uniform sampler2D uMirror;\nuniform sampler2D uTileMap;\nuniform vec2 uTile;\nuniform float uGrout;\nuniform vec3 uGroutColor;\nuniform float uPattern,uLift;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`
 	vec2 cm=vTileUv;
 	float row=floor(cm.y/uTile.y);
@@ -198,11 +199,18 @@ function tileMaterial(roughness){
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\troughnessFactor=mix(roughnessFactor,0.9,grout);')
    // Baked lightmap = diffuse light; the environment map only adds reflections.
    .replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );','').replace('* lightMapIntensity;','* lightMapIntensity*(1.0+uLift*exp(-8.0*dot(lightMapTexel.rgb,vec3(0.333))));'))
+  if(polished)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+	vec2 seenAt=vMirror.xy/vMirror.w,wide=vec2(1.6)/vec2(textureSize(uMirror,0));
+	vec3 seen=textureLod(uMirror,seenAt,1.0).rgb*0.28;
+	for(int i=0;i<8;i++){float a=float(i)*0.7854+0.39;seen+=textureLod(uMirror,seenAt+vec2(cos(a),sin(a))*wide*(i%2==0?1.0:2.2),1.4).rgb*0.09;}
+	float bare=1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition)));
+	outgoingLight+=min(seen,vec3(2.5))*(0.045+0.75*pow(bare,4.0))*(1.0-0.85*grout);
+	#include <opaque_fragment>`)
  }
- m.customProgramCacheKey=()=>'hc-tile'
+ m.customProgramCacheKey=()=>'hc-tile'+(polished?'-polished':'')
  return m
 }
-const wallMat=tileMaterial(0.42),floorMat=tileMaterial(0.12)
+const wallMat=tileMaterial(0.42),floorMat=tileMaterial(0.12,!mobile)
 
 function applyTiles(material,slot){
  const {tile,size}=settings[slot]
@@ -241,9 +249,9 @@ const KINDS={
  plaster:{detail:'plaster',size:.9,tone:1,relief:1,rough:.9,shine:.2,form:1},ceiling:{detail:'plaster',size:1.7,tone:.35,relief:.18,rough:1,shine:0},
  oak:{detail:'oak',size:.9,tone:1.3,relief:.5,rough:.42,shine:.35,along:'z'},wood:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:1,along:'x'},
  // Kitchen: lacquered fronts, walnut with upright grain, stone top, dark steel, black glass.
- lacquer:{detail:'plaster',size:.5,tone:.10,relief:.05,rough:.42,shine:.9},grain:{detail:'oak',size:.75,tone:1.15,relief:.4,rough:.42,shine:.9,along:'y'},stone:{detail:'plaster',size:.35,tone:.35,relief:.03,rough:.2,shine:1},
- steel:{rough:.3,shine:1.2},glass:{rough:.07,shine:1.6},flat:{rough:1,shine:0},
- ceramic:{rough:.45,shine:.6},satin:{rough:.4,shine:1},plain:{rough:.75,shine:.5}
+ lacquer:{detail:'plaster',size:.5,tone:.10,relief:.05,rough:.42,shine:.9},grain:{detail:'oak',size:.75,tone:1.15,relief:.4,rough:.42,shine:.45,along:'y'},stone:{detail:'plaster',size:.35,tone:.35,relief:.03,rough:.2,shine:1},
+ steel:{rough:.3,shine:.7},glass:{rough:.07,shine:1},flat:{rough:1,shine:0},
+ ceramic:{rough:.45,shine:.6},satin:{rough:.4,shine:.6},plain:{rough:.75,shine:.5}
 }
 const SOFA=['i2stay0041','i2stay0042','i2stay0043','i2stay0044','i2stay0046','i2stay0047']
 const real=[],details={}
@@ -299,7 +307,7 @@ function finish(gltf,surfaces,lightMap,name,file){
  for(const n of ['Floor','Walls'])surfaces[n].material=n==='Walls'?wallMat:floorMat
  scene.add(gltf.scene)
  const light=n=>(surfaces[n].userData.hc_lightmap_intensity||1)*Math.PI*LIGHTMAP_EXPOSURE      // the light map is irradiance; three.js divides by pi
- rooms[name]={group:gltf.scene,lightMap,wall:light('Walls'),ground:light('Floor'),env:null}
+ rooms[name]={group:gltf.scene,floor:surfaces.Floor,lightMap,wall:light('Walls'),ground:light('Floor'),env:null}
  dress(name);rooms[name].env=reflections(gltf.scene,surfaces,ROOMS[name].eye);dress(name)
 }
 // Gives the tiles the light and the reflections of one room, and shows only that room.
@@ -307,47 +315,63 @@ function dress(name){
  const R=rooms[name]
  for(const [n,x] of Object.entries(rooms))x.group.visible=n===name
  salonSky.visible=name==='salon'
- for(const [m,k,shine] of [[wallMat,R.wall,.5],[floorMat,R.ground,1]]){
+ for(const [m,k,shine] of [[wallMat,R.wall,.5],[floorMat,R.ground,gloss?0:1]]){
   if(!m.lightMap||!m.envMap!==!R.env)m.needsUpdate=true
   m.userData.uniforms.uLift.value=ROOMS[name].lift;m.lightMap=R.lightMap;m.lightMapIntensity=k;m.envMap=R.env;m.envMapIntensity=shine
  }
 }
-// A mirror: the room seen from the spot behind it, drawn just before it comes into view.
-function silver(mesh,room3){
- const size=mobile?512:1024,target=new THREE.WebGLRenderTarget(size,size,{type:THREE.HalfFloatType,samples:mobile?2:4})
- const eye=new THREE.PerspectiveCamera(),at=new THREE.Vector3(),normal=new THREE.Vector3(),matrix=new THREE.Matrix4(),plane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4()
- mesh.geometry.computeBoundingBox();mesh.geometry.boundingBox.getCenter(at);mesh.localToWorld(at)
- const corner=i=>mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i))
- normal.crossVectors(corner(1).sub(corner(0)),corner(2).sub(corner(0))).normalize();if(normal.dot(room3)<normal.dot(at))normal.negate()
- mesh.material=new THREE.ShaderMaterial({
-  uniforms:{uView:{value:target.texture},uPlace:{value:matrix}},
-  vertexShader:'uniform mat4 uPlace;varying vec4 vAt;void main(){vec4 w=modelMatrix*vec4(position,1.0);vAt=uPlace*w;gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:'uniform sampler2D uView;varying vec4 vAt;\nvoid main(){gl_FragColor=vec4(texture2DProj(uView,vAt).rgb*vec3(.93,.95,.94),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'})
+// What a flat mirror shows: the room seen from the spot behind it. at, normal: the plane; place: where
+// a point of the plane lies in the picture.
+function reflector(at,normal,target,place){
+ const eye=new THREE.PerspectiveCamera(),plane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4()
  const back=p=>p.addScaledVector(normal,-2*(p.dot(normal)-at.dot(normal))),turn=v=>v.addScaledVector(normal,-2*v.dot(normal))
- mesh.onBeforeRender=(renderer,scene,camera)=>{
-  if(renderer.getRenderTarget()||camera===eye)return
+ return (camera,...hide)=>{
+  camera.updateMatrixWorld()      // it may have turned since the last picture
   const m=camera.matrixWorld,p=new THREE.Vector3().setFromMatrixPosition(m),look=new THREE.Vector3(0,0,-1).transformDirection(m)
   if(p.dot(normal)<=at.dot(normal))return
   eye.position.copy(back(p.clone()));eye.up.copy(turn(new THREE.Vector3(0,1,0).transformDirection(m)));eye.lookAt(back(p.clone().add(look)))
   eye.near=camera.near;eye.far=camera.far;eye.updateMatrixWorld();eye.projectionMatrix.copy(camera.projectionMatrix);eye.projectionMatrix.elements[8]*=-1      // the picture's centre is moved beside the panel: mirrored, to the other side
-  matrix.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse)
-  // The near plane lies in the mirror, so nothing behind the glass gets into the picture.
+  place.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse)
+  // The near plane lies in the mirror, so nothing behind it gets into the picture.
   plane.setFromNormalAndCoplanarPoint(normal,at).applyMatrix4(eye.matrixWorldInverse);clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
   const e=eye.projectionMatrix.elements;q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);clip.multiplyScalar(2/clip.dot(q))
   e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1-.001;e[14]=clip.w
-  mesh.visible=false;renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,eye);renderer.setRenderTarget(null);mesh.visible=true
+  for(const o of hide)o.visible=false
+  renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,eye);renderer.setRenderTarget(null)
+  for(const o of hide)o.visible=true
  }
+}
+// The mirror over the washstand.
+function silver(mesh,room3){
+ const size=mobile?512:1024,target=new THREE.WebGLRenderTarget(size,size,{type:THREE.HalfFloatType,samples:mobile?2:4}),at=new THREE.Vector3(),normal=new THREE.Vector3(),place=new THREE.Matrix4()
+ mesh.geometry.computeBoundingBox();mesh.geometry.boundingBox.getCenter(at);mesh.localToWorld(at)
+ const corner=i=>mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i))
+ normal.crossVectors(corner(1).sub(corner(0)),corner(2).sub(corner(0))).normalize();if(normal.dot(room3)<normal.dot(at))normal.negate()
+ mesh.material=new THREE.ShaderMaterial({
+  uniforms:{uView:{value:target.texture},uPlace:{value:place}},
+  vertexShader:'uniform mat4 uPlace;varying vec4 vAt;void main(){vec4 w=modelMatrix*vec4(position,1.0);vAt=uPlace*w;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform sampler2D uView;varying vec4 vAt;\nvoid main(){gl_FragColor=vec4(texture2DProj(uView,vAt).rgb*vec3(.93,.95,.94),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'})
+ const show=reflector(at,normal,target,place)
+ mesh.onBeforeRender=(renderer,scene,camera)=>{if(!renderer.getRenderTarget())show(camera,mesh)}
+}
+// Polished floor: on computers the tiles show the room itself, a little soft; phones keep the cube map.
+const gloss=mobile?null:{target:new THREE.WebGLRenderTarget(1024,640,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),place:floorMat.userData.uniforms.uPlace.value}
+if(gloss){gloss.show=reflector(new THREE.Vector3(),new THREE.Vector3(0,1,0),gloss.target,gloss.place);floorMat.userData.uniforms.uMirror.value=gloss.target.texture}
+function draw(){
+ if(gloss&&rooms[room])gloss.show(camera,rooms[room].floor)
+ renderer.render(scene,camera)
 }
 // Shower glass: nearly nothing but the shine of the room.
 const pane=()=>{const m=new THREE.MeshStandardMaterial({color:0xdfeeea,transparent:true,opacity:.07,roughness:.03,metalness:0,side:THREE.DoubleSide,depthWrite:false});m.userData.shine=1.3;real.push(m);return m}
-// Kitchen and bathroom: a glb, the light of the tiles, the furniture in one picture (small for phones).
+// Kitchen and bathroom: a glb, the light of the tiles, the furniture in one picture (small for phones),
+// and what stands outside the window.
 const FILES={
- kitchen:['3d/kitchen.glb?v=2f0b073e2e','3d/kitchen-lightmap.webp?v=da985b9f98','3d/kitchen-decor.webp?v=34cb5ff129','3d/kitchen-decor-s.webp?v=58f52e564e'],
+ kitchen:['3d/kitchen.glb?v=a6064e730e','3d/kitchen-lightmap.webp?v=741861aea7','3d/kitchen-decor.webp?v=adad178051','3d/kitchen-decor-s.webp?v=ad6941d242','3d/kitchen-garden.webp?v=18d72976a2','3d/kitchen-garden-s.webp?v=3702a32ae8'],
  bath:['3d/bath.glb?v=02ae096da2','3d/bath-lightmap.webp?v=a346f3501d','3d/bath-decor.webp?v=66c8b3fb01','3d/bath-decor-s.webp?v=b210f88e6e']
 }
 async function loadBaked(name){
- const [model,light,large,small]=FILES[name]
- const [gltf,lightMap,decor]=await Promise.all([new GLTFLoader().loadAsync(model),picture(light),picture(mobile?small:large),loadDetails()])
+ const [model,light,large,small,garden,garden2]=FILES[name]
+ const [gltf,lightMap,decor,outside]=await Promise.all([new GLTFLoader().loadAsync(model),picture(light),picture(mobile?small:large),garden&&picture(mobile?garden2:garden),loadDetails()])
  lightMap.channel=1;decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  const surfaces={}
  gltf.scene.updateMatrixWorld(true)
@@ -356,6 +380,7 @@ async function loadBaked(name){
   surfaces[o.name]=o
   const furniture=[o,o.parent].find(n=>n.name==='Decor')
   if(furniture)o.material=furnitureMaterial(o.material.name.slice(2),decor,furniture.userData.hc_decor_intensity||1,THREE.FrontSide,ROOMS[name])
+  else if(o.name==='Garden'){outside.anisotropy=8;o.material=new THREE.MeshBasicMaterial({map:outside,color:new THREE.Color(1.25,1.25,1.25)})}
   else if(o.name==='Glass')o.material=pane()
   else if(o.name==='Mirror')silver(o,new THREE.Vector3(...ROOMS[name].eye))
  })
@@ -364,11 +389,11 @@ async function loadBaked(name){
 async function loadSalon(){
  const surfaces={}
  const [gltf,lightMap,folds,decor]=await Promise.all([
-  new GLTFLoader().loadAsync('3d/room1.glb?v=7914e0e191'),
-  picture('3d/room1-lightmap.webp?v=ffd924dae2'),
-  picture('3d/room1-curtain.webp?v=40833aa0b3'),
+  new GLTFLoader().loadAsync('3d/room1.glb?v=4d97379238'),
+  picture('3d/room1-lightmap.webp?v=d8ed93b07d'),
+  picture('3d/room1-curtain.webp?v=40bf3fba9a'),
   // The furniture of the calm corner, colour and light in one picture.
-  picture(mobile?'3d/room1-decor-s.webp?v=68538cdc88':'3d/room1-decor.webp?v=133943c821'),
+  picture(mobile?'3d/room1-decor-s.webp?v=14d1702a6b':'3d/room1-decor.webp?v=92299b13b9'),
   loadDetails()
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
@@ -400,20 +425,49 @@ async function loadSalon(){
  })
  finish(gltf,surfaces,lightMap,'salon','room1.glb')
 }
-// Shows a room; the first time its files are fetched, with the loading screen over the picture.
+// From room to room: the last view stays as a picture that slowly moves closer while the next room is
+// fetched and prepared (it runs outside the script, so it never stutters), then melts into the new room.
+const veil=document.createElement('canvas'),passing=document.createElement('div')
+veil.className='veil';veil.hidden=true;passing.className='passing';passing.hidden=true;passing.setAttribute('role','status');view.append(veil);view.parentElement.append(passing)
+let label=0,sorry=false
+function leave(name){
+ clearTimeout(label);sorry=false;passing.style.left=free.w/2+'px';passing.innerHTML='<span>ننتقل إلى '+ROOMS[name].short+'</span><i></i>'
+ label=setTimeout(()=>{passing.hidden=!!rooms[name]},250)
+ if(!veil.hidden&&!veil.classList.contains('out'))return
+ draw();veil.width=canvas.width;veil.height=canvas.height;veil.getContext('2d').drawImage(canvas,0,0)
+ veil.className='veil';veil.hidden=false;veil.style.transformOrigin=free.w/2+'px 50%';veil.getBoundingClientRect();veil.classList.add('closer')
+}
+const painted=()=>new Promise(go=>{setTimeout(go,120);requestAnimationFrame(()=>requestAnimationFrame(go))})
+async function arrive(name){
+ camera.fov=HOME.fov+9;aim();renderer.compile(scene,camera);draw();await painted()
+ if(sorry)sorry=false;else{clearTimeout(label);passing.hidden=true}
+ if(wanted!==name)return
+ veil.classList.add('out');look(HOME,1700);setTimeout(()=>{if(veil.classList.contains('out'))veil.hidden=true},1000)
+}
+// Shows a room; the first time its files are fetched.
 let wanted=room
 async function enter(name){
  wanted=name;all('#room button').forEach((b,i)=>press(b,Object.keys(ROOMS)[i]===name))
  $('h1').textContent=ROOMS[name].title;$('.intro').textContent=ROOMS[name].intro
+ const first=!stats.firstFrameMs
+ if(first)loading.textContent='جارٍ تحميل '+ROOMS[name].short+'…';else leave(name)
  if(!rooms[name]){
-  loading.textContent='جارٍ تحميل '+ROOMS[name].short+'…';loading.hidden=false
+  if(!first)await painted()
   loads[name]??=(name==='salon'?loadSalon():loadBaked(name))
-  try{await loads[name]}catch(e){loads[name]=null;throw e}
+  try{await loads[name]}catch(e){
+   loads[name]=null
+   if(first)throw e
+   // The connection dropped: stay in the room that is open, say so for a moment.
+   console.warn('room not loaded',name);if(wanted!==name)return
+   enter(room);clearTimeout(label);passing.innerHTML='<span>تعذّر تحميل '+ROOMS[name].short+'. جرّب مرة ثانية.</span>';passing.hidden=false
+   label=setTimeout(()=>{passing.hidden=true},4000);sorry=true;return
+  }
  }
  if(wanted!==name){dress(rooms[wanted]?wanted:room);return}
  room=name;stats.room=name;dress(name);tween=null
  EYE.set(...ROOMS[name].eye);HOME=ROOMS[name].home;FLOOR_VIEW=ROOMS[name].floor
- camera.position.copy(EYE);({yaw,pitch}=HOME);camera.fov=HOME.fov;aim();loading.hidden=true
+ camera.position.copy(EYE);({yaw,pitch}=HOME);camera.fov=HOME.fov;aim()
+ if(!first)await arrive(name)
 }
 const loads={}
 
@@ -467,7 +521,7 @@ function look(to,ms=450){
  }
 }
 // Called by the showroom as it fades into this room: the camera comes to rest from a step back.
-stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=82;aim();renderer.render(scene,camera);look(HOME,2200)}
+stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=82;aim();draw();look(HOME,2200)}
 const focus=()=>look(active===1?FLOOR_VIEW:HOME)
 all('#material button').forEach((b,i)=>b.onclick=()=>{if(b.disabled)return;if((active===2)!==Boolean(i)){select(i?2:0);focus()}})
 all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i===1?1:wall);focus()})
@@ -539,7 +593,7 @@ function frame(now){
  }
  if(!needsRender)return
  needsRender=false
- renderer.render(scene,camera)
+ draw()
 }
 
 all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.',err))})
@@ -547,7 +601,7 @@ select(0)
 resize()
 enter(room).then(()=>{
  renderer.compile(scene,camera)
- renderer.render(scene,camera)
+ draw()
  stats.firstFrameMs=Math.round(performance.now()-started)
  stats.pixelRatio=renderer.getPixelRatio()
  loading.hidden=true

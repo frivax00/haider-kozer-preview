@@ -65,7 +65,7 @@ export default async function tiles({onclose}){
  const key=new THREE.DirectionalLight('#ffe9c8',1.9);key.position.set(-2,3,4);scene.add(key)
  const loader=new THREE.TextureLoader()
  const items=await Promise.all(KINDS.map(async(k,i)=>{
-  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=e74f52a177')
+  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=49628bb846')
   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
   map.repeat.setScalar(.42);map.offset.set(.37,.41)
   map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
