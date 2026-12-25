@@ -4,8 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light} from './../quality.js?v=cdae854ec0'
-import {loadShowroom} from './showroom.js?v=cdae854ec0'
+import {quality,light} from './../quality.js?v=d24d64fb04'
+import {loadShowroom} from './showroom.js?v=d24d64fb04'
+import plaque from './plaque.js?v=d24d64fb04'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -14,8 +15,11 @@ const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
 const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].map(([x,y])=>new THREE.Vector3(x,y,-5.4))
 const SPOTS=[
  {href:'/product/',name:['المنتجات','Product'],note:['المقاسات والخامات','Sizes and materials'],point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
- {href:'/3d',name:['3D','3D'],note:['الصالة ثلاثية الأبعاد','The living room in 3D'],point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1}
+ {href:'/3d',name:['3D','3D'],note:['الصالة ثلاثية الأبعاد','The living room in 3D'],point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1},
+ {href:'/about/',name:['من نحن','About us'],note:['منذ 2014','Since 2014'],point:[8.36,2.2,2.45],from:[4.25,1.65,1.55],to:[8.5,2.42,3.35],turn:1}
 ]
+// The place in front of the stairs: the flight into the 3D room starts there.
+const ROOM=SPOTS.findIndex(s=>s.href==='/3d')+1
 const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
 
 export default async function entrance(hero){
@@ -34,7 +38,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=dcdf5a0861'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=5b7e43431d'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -162,7 +166,7 @@ export default async function entrance(hero){
   const [x,y,z]=from,dx=to[0]-x,dy=to[1]-y,dz=to[2]-z
   return {x,y,z,yaw:Math.atan2(-dx,-dz)+turn*2*Math.PI,pitch:Math.atan2(dy,Math.hypot(dx,dz))}
  }
- const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
+ const stops=[START,...SPOTS].map(stand),ABOUT=SPOTS.findIndex(s=>s.href==='/about/'),moves=['x','y','z','yaw','pitch']
  const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=4
  let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
  let resting=false,mark=0,before=0
@@ -237,6 +241,8 @@ export default async function entrance(hero){
   baseFov=w<h?78:62
   const back=clamp(2.75/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h),6.6,9.5)
   stops[0].z=back-5.5
+  // Narrow screens have the card below: the plaque stands in the middle of what is left, all of it in view.
+  Object.assign(stops[ABOUT+1],stand(innerWidth>780?SPOTS[ABOUT]:{...SPOTS[ABOUT],from:[clamp(8.37-1.62/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h),2.9,5),1.65,1.9],to:[8.37,w<h?1.75:2.5,2.45]}))
   aim();for(const k of moves)now[k]=to[k]
   draw();wake()
  }
@@ -333,7 +339,7 @@ export default async function entrance(hero){
  function goIn(){
   if(calm)return
   back=null
-  if(Math.abs(place-SPOTS.length)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z));way.from={...pose};gone=speed=push=rest=0;held=1;hurry=false}
+  if(Math.abs(place-ROOM)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z));way.from={...pose};gone=speed=push=rest=0;held=1;hurry=false}
   else to.dive=.3
   wake()
  }
@@ -519,6 +525,7 @@ export default async function entrance(hero){
 
  addEventListener('scroll',walk,{passive:true})
 
+ plaque(hall.room,hall.gold,small,Math.min(16,renderer.capabilities.getMaxAnisotropy()),()=>{resting=true;wake()})
  hero.append(canvas,layer,tools,hint);document.body.append(flash)
  resize();walk();aim();Object.assign(now,to);draw()
  new ResizeObserver(resize).observe(hero)

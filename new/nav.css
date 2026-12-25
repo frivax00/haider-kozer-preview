@@ -51,7 +51,8 @@ body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency button{background:#173c36;color:#fff;padding:14px;border-radius:4px;font-weight:600}
 @media(hover:hover){#hcAgency button:hover{background:#28564e}}
 #hcAgency form small{color:#506560}
-@media(max-width:900px){
+/* Narrow screens and upright tables (enlarged by --ui, so their row is as short): the links open from a button. */
+@media(max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){
 #hcTop .hcInner{gap:15px}
 .hcBrand{font-size:23px;gap:8px}.hcBrand img{width:44px;height:44px}
 .hcTools{margin-inline-start:auto;gap:8px}.hcDownload{padding:0 12px}
@@ -104,6 +105,6 @@ html:has(>body.home)::-webkit-scrollbar,.onepage::-webkit-scrollbar,.framed::-we
 
 /* Fingers: every target of the menu is at least 44 px, and a long press opens no menu of the browser. */
 @media(any-pointer:coarse){#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop .hcGlobe{min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
-@media(any-pointer:coarse) and (max-width:900px){#hcLinks a{justify-content:start}}
+@media(any-pointer:coarse) and (max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){#hcLinks a{justify-content:start}}
 .home,.room3d{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html:has(>:is(.home,.room3d)){overscroll-behavior:none}

@@ -1,0 +1,28 @@
+{
+  "note": "TEST data only. Replace with real products when supplied.",
+  "categories": [
+    {
+      "id": "porcelain", "name": "بورسلين", "en": "Porcelain", "surfaces": ["wall", "floor"],
+      "groups": [
+        { "label": "مربّع", "en": "Square", "sizes": [[40,40],[60,60],[80,80],[100,100],[120,120]] },
+        { "label": "مستطيل · عرض 20", "en": "Rectangle · 20 wide", "sizes": [[120,20]] },
+        { "label": "مستطيل · عرض 60", "en": "Rectangle · 60 wide", "sizes": [[120,60],[160,60],[180,60],[240,60]] },
+        { "label": "مستطيل · عرض 80", "en": "Rectangle · 80 wide", "sizes": [[120,80],[160,80],[180,80],[240,80]] }
+      ]
+    },
+    {
+      "id": "ceramic", "name": "سيراميك", "en": "Ceramic", "surfaces": ["wall"],
+      "groups": [ { "label": "جداري فقط · عرض 30", "en": "Wall only · 30 wide", "sizes": [[60,30],[90,30]] } ]
+    }
+  ],
+  "products": [
+    { "code": "TEST-P01", "name": "عاجي", "en": "Ivory", "category": "porcelain", "rgb": [233,225,208], "seed": 31 },
+    { "code": "TEST-P02", "name": "رملي", "en": "Sand", "category": "porcelain", "rgb": [193,161,125], "seed": 488 },
+    { "code": "TEST-P03", "name": "زمردي", "en": "Emerald", "category": "porcelain", "rgb": [40,88,79], "seed": 945 },
+    { "code": "TEST-P04", "name": "فحمي", "en": "Charcoal", "category": "porcelain", "rgb": [59,57,56], "seed": 1402 },
+    { "code": "TEST-C01", "name": "عاجي", "en": "Ivory", "category": "ceramic", "rgb": [233,225,208], "seed": 31 },
+    { "code": "TEST-C02", "name": "رملي", "en": "Sand", "category": "ceramic", "rgb": [193,161,125], "seed": 488 },
+    { "code": "TEST-C03", "name": "زمردي", "en": "Emerald", "category": "ceramic", "rgb": [40,88,79], "seed": 945 },
+    { "code": "TEST-C04", "name": "فحمي", "en": "Charcoal", "category": "ceramic", "rgb": [59,57,56], "seed": 1402 }
+  ]
+}

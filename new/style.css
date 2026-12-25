@@ -145,13 +145,18 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .chapters p{margin:8px 0 18px;font:17px/1.6 "Segoe UI",Tahoma,sans-serif;color:#fff}
 .chapters a{display:inline-block;padding:11px 24px;border-radius:6px;background:#f3d59a;color:#102b29;font:600 16px "Segoe UI",Tahoma,sans-serif;text-decoration:none}
 @media(hover:hover){.chapters a:hover{background:#ffe6b5}}
+.chapters dl{margin:0;font:16px/1.45 "Segoe UI",Tahoma,sans-serif}
+.chapters dl div{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-top:1px solid #f3d59a3d}
+.chapters dl div:last-child{padding-bottom:0}
+.chapters dt{color:#f3d59a;white-space:nowrap}.chapters dd{margin:0;color:#fff;font-weight:600;text-align:end}
 .chapters a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .hero .chapters{position:static}
 .hero .chapters hc-place{position:absolute;z-index:2;right:5%;top:50%;width:min(360px,36%);transform:translateY(calc(-50% + 26px));opacity:0;visibility:hidden;transition:opacity .35s,transform .45s,visibility 0s .45s}
 .hero .chapters hc-place.on{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .35s,transform .45s cubic-bezier(.23,1,.32,1)}
 .home main .journey:not(.walk) .chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:32px 5%}
 @media(max-width:780px){.hero .chapters hc-place{right:12px;left:12px;width:auto;top:auto;bottom:74px;padding:14px 18px;transform:translateY(20px)}.hero .chapters hc-place.on{transform:none}.chapters h2{font-size:25px}.chapters p{font-size:15px;margin:3px 0 11px}}
-@media(max-height:480px){.hero .chapters hc-place{padding:10px 16px}.chapters p{margin:2px 0 8px;font-size:14px}.chapters h2{font-size:22px}}
+@media(max-width:780px){.chapters dl{font-size:14px}.chapters dl div{padding:5px 0}}
+@media(max-height:480px){.chapters dl div{padding:3px 0}.chapters dl{font-size:13px}.hero .chapters hc-place{padding:10px 16px}.chapters p{margin:2px 0 8px;font-size:14px}.chapters h2{font-size:22px}}
 .hero .look{position:absolute!important;left:20px!important;top:auto!important;bottom:20px!important;width:auto!important;height:auto!important;transform:none!important;display:flex;gap:2px;padding:4px!important;border:0!important;border-radius:7px!important;background:#102b29e6!important;box-shadow:none!important;opacity:0;transition:opacity .7s .3s}
 .hero.live .look{opacity:1}
 .hero .look button{width:40px;height:40px;border:0;border-radius:5px;padding:0;background:none;color:#f3d59a;font:24px/1 Arial;cursor:pointer}
@@ -176,4 +181,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 /* Large touch screens (--ui, nav.css) and fingers. */
 :is(.onePanel>button,.onePanel>p,.chapters hc-place,.hero .look,.hero .dragHint,.version,.tileName,.tileSizes,.tileShow h2,.tileShow .tileClose,.hero .spots a>*){zoom:var(--ui)}
 @media(any-pointer:coarse){.hero .look button{width:46px;height:46px}.version{bottom:80px}.chapters a,.tileSizes a{box-sizing:border-box;min-height:46px}.tileSizes hc-kinds button{min-height:46px}.tileSizes menu button{min-height:46px}}
-@media(any-pointer:coarse) and (max-width:560px){.version{bottom:66px}}
+@media(any-pointer:coarse) and (max-width:780px){.hero .chapters hc-place{bottom:90px}}
+@media(any-pointer:coarse) and (max-width:560px){.version{bottom:68px}}
+/* The plaque needs no mark of its own while the visitor stands before it. */
+.hero .spots a.here[href="/about/"]{visibility:hidden}

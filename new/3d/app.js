@@ -5,8 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=cdae854ec0'
-import {quality,light} from './../quality.js?v=cdae854ec0'
+import {load} from './../unpack.js?v=d24d64fb04'
+import {quality,light} from './../quality.js?v=d24d64fb04'
+import {stone,photo} from './../stone.js?v=d24d64fb04'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -22,55 +23,33 @@ function fail(ar,en,err){
  if(err)console.error(err)
 }
 
-// ---- Data and choices (0 porcelain wall, 1 porcelain floor, 2 ceramic wall)
+// ---- Data and choices. A slot is one type on one surface (porcelain on the floor, ceramic on the wall...),
+// with the sizes and colours that may go there.
 const data=JSON.parse(document.getElementById('hc-data').textContent)
-const category=id=>data.categories.find(c=>c.id===id)
-const slotCats=[category('porcelain'),category('porcelain'),category('ceramic')]
-const slotProducts=slotCats.map(c=>data.products.filter(p=>p.category===c.id))
-const slotName=slot=>hcLang.t(slotCats[slot].name+' '+(slot===1?'أرضي':'جداري'),slotCats[slot].en+', '+(slot===1?'floor':'wall'))
-// Defaults are scene settings, checked against the data.
-const defaults=[{code:'TEST-P01',size:[160,80]},{code:'TEST-P02',size:[80,80]},{code:'TEST-C01',size:[90,30]}]
-const hasSize=(slot,[l,w])=>slotCats[slot].groups.some(g=>g.sizes.some(s=>s[0]===l&&s[1]===w))
-const settings=defaults.map(({code,size},slot)=>{
- let tile=slotProducts[slot].findIndex(p=>p.code===code)
- if(tile<0){console.warn('3D: الخامة الافتراضية '+code+' ('+slotName(slot)+') غير موجودة في data/products.json');tile=0}
- if(!hasSize(slot,size)){console.warn('3D: المقاس الافتراضي '+size.join(' × ')+' ('+slotName(slot)+') غير موجود في data/products.json');size=slotCats[slot].groups[0].sizes[0]}
- return {tile,size}
-})
-let active=0,wall=0
+// What the room opens with; a size or colour that is no longer in the data gives way to the middle one.
+const FIRST={'porcelain wall':['TEST-P01','160x80'],'porcelain floor':['TEST-P02','80x80'],'ceramic wall':['TEST-C01','90x30']}
+const slots=data.categories.flatMap(cat=>['wall','floor'].filter(s=>cat.surfaces.includes(s)).map(surface=>{
+ const groups=cat.groups.map(g=>({...g,sizes:g.sizes.filter(s=>(cat.only?.[s.join('x')]||surface)===surface)})).filter(g=>g.sizes.length)
+ const products=data.products.filter(p=>p.category===cat.id&&(p.only||surface)===surface),sizes=groups.flatMap(g=>g.sizes),[code,size]=FIRST[cat.id+' '+surface]||[]
+ return {cat,surface,groups,products,tile:Math.max(0,products.findIndex(p=>p.code===code)),size:sizes.find(s=>s.join('x')===size)||sizes[Math.floor(sizes.length/2)]}
+})).filter(s=>s.size&&s.products.length)
+const slotName=s=>hcLang.t(s.cat.name+' '+(s.surface==='floor'?'أرضي':'جداري'),s.cat.en+', '+s.surface)
+let wall=slots.findIndex(s=>s.surface==='wall'),ground=slots.findIndex(s=>s.surface==='floor'),active=wall
 
-// ---- Marble texture from rgb + seed. Copied from stone() in vr/vr.js (same algorithm, so
-// TEST-P01 here is the same stone as in the former VR 360, _archive/vr-360); keep the two in step. size > 512 draws the
-// same pattern at a higher resolution (coordinates are scaled back to the 512 grid), so the
-// stone stays sharp up close.
+// ---- The stones (stone.js), drawn or from a picture.
 const STONE_SIZE=mobile?512:1024
-function stone(rgb,seed,size=512){
- const c=document.createElement('canvas');c.width=c.height=size
- const ctx=c.getContext('2d'),im=ctx.createImageData(size,size),step=512/size
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const g=Array.from({length:65536},()=>rand()-.5)
- const at=(x,y)=>g[(x&255)+256*(y&255)]
- function noise(x,y){
-  const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b
-  return ((1-u)*at(a,b)+u*at(a+1,b))*(1-v)+((1-u)*at(a,b+1)+u*at(a+1,b+1))*v
- }
- for(let i=0;i<size*size;i++){
-  const x=(i%size)*step,y=Math.floor(i/size)*step
-  let n=0
-  for(let k=1;k<160;k*=2)n+=noise(x*k/125,y*k/125)/Math.pow(k,.72)
-  const vein=Math.abs(Math.sin(x*.015+y*.023+n*2.2))
-  const tone=n*34+(rgb[0]>130?-1:1)*(42*Math.exp(-vein*33)+17*Math.exp(-vein*5))+(rand()-.5)*8
-  for(let j=0;j<3;j++)im.data[i*4+j]=rgb[j]+tone
-  im.data[i*4+3]=255
- }
- ctx.putImageData(im,0,0)
- return c
+// Colours with a picture of the real stone (added in the control panel) are fetched first.
+const shots=new Map()
+const fetchStone=async p=>{
+ if(!p.image||shots.has(p.image))return
+ const img=new Image();img.src=new URL('../stones/'+p.image,import.meta.url).href
+ try{await img.decode();shots.set(p.image,img)}catch(err){console.warn('picture missing',p.image);shots.set(p.image,null)}
 }
 const stones=new Map()
 function stoneOf(p){
- const key=p.rgb.join()+'/'+p.seed
+ const img=shots.get(p.image),key=img?p.image+'/'+p.imageWidth:p.rgb.join()+'/'+p.seed
  if(!stones.has(key)){
-  const c=stone(p.rgb,p.seed,STONE_SIZE),texture=new THREE.CanvasTexture(c)
+  const c=img?photo(img,p.imageWidth,mobile?1024:2048):stone(p.rgb,p.seed,STONE_SIZE),texture=new THREE.CanvasTexture(c)
   // Small copy for the sample buttons.
   const thumb=document.createElement('canvas');thumb.width=thumb.height=128
   thumb.getContext('2d').drawImage(c,0,0,128,128)
@@ -214,13 +193,12 @@ function tileMaterial(roughness,polished){
 }
 const wallMat=tileMaterial(0.42),floorMat=tileMaterial(0.12,!mobile)
 
-function applyTiles(material,slot){
- const {tile,size}=settings[slot]
+function applyTiles(material,{products,tile,size}){
  const u=material.userData.uniforms
- u.uTileMap.value=stoneOf(slotProducts[slot][tile]).texture
+ u.uTileMap.value=stoneOf(products[tile]).texture
  u.uTile.value.set(size[0],size[1])
  // Joints in a deeper tone of the stone (lighter on dark stones), so the chosen size reads clearly.
- const rgb=slotProducts[slot][tile].rgb,k=rgb[0]>110?.62:1.7
+ const rgb=products[tile].rgb,k=rgb[0]>110?.62:1.7
  u.uGroutColor.value.setRGB(...rgb.map(c=>Math.min(1,c/255*k)),THREE.SRGBColorSpace)
  needsRender=true
 }
@@ -530,39 +508,45 @@ const loads={}
 
 // ---- Panel (mirrors vr/vr.js)
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v))
+// One button for each type; with more than two they get a line of their own.
+$('#material').innerHTML=data.categories.map(c=>'<button type="button"'+hcLang.text(c.name,c.en)+'</button>').join('')
+$('.panel').classList.toggle('many',data.categories.length>2)
+// Real products only: nothing says TEST or sample any more.
+if(!data.products.some(p=>/^TEST-/i.test(p.code))){$('.heading b').hidden=true;hcLang.put($('#materials'),'الخامات','Materials');hcLang.put($('#note'),'مقاسات الغرفة تقديرية.','The size of the room is approximate.')}
+// The slot of a type on the surface that is open now.
+const slotOf=cat=>slots.findIndex(s=>s.cat===cat&&s.surface===slots[active].surface)
 function update(){
- const {size,tile}=settings[active]
- if(active!==1)wall=active
- applyTiles(wallMat,wall)
- applyTiles(floorMat,1)
- all('#material button').forEach((b,i)=>{press(b,i===Number(active===2));b.disabled=active===1&&!slotCats[i?2:0].surfaces.includes('floor')})
- all('#surface button').forEach((b,i)=>press(b,i===Number(active===1)))
+ const {size,tile,cat,surface,products}=slots[active]
+ applyTiles(wallMat,slots[wall])
+ applyTiles(floorMat,slots[ground])
+ all('#material button').forEach((b,i)=>{press(b,data.categories[i]===cat);b.disabled=slotOf(data.categories[i])<0})
+ all('#surface button').forEach((b,i)=>press(b,i===Number(surface==='floor')))
  all('#samples button').forEach((b,i)=>press(b,i===tile))
  all('#sizes button').forEach(b=>press(b,b.textContent===size.join(' × ')))
- $('#code').textContent=slotProducts[active][tile]?.code||''
- $('.summary').innerHTML=slotName(active)+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')
+ $('#code').textContent=products[tile].code
+ $('.summary').innerHTML=slotName(slots[active])+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')
 }
 hcLang.on(update)
 function select(i){
- active=i
+ active=i;if(slots[i].surface==='wall')wall=i;else ground=i
  $('#sizes').replaceChildren()
- for(const {label,en,sizes} of slotCats[i].groups){
+ for(const {label,en,sizes} of slots[i].groups){
   const div=document.createElement('div')
   div.innerHTML='<div class="row"'+hcLang.text(label,en)+'</div><div class="grid '+(sizes.every(([l,w])=>l!==w)?'':'square')+'"></div>'
   for(const size of sizes){
    const b=document.createElement('button')
    b.dir='ltr';b.textContent=size.join(' × ')
-   b.onclick=()=>{settings[active].size=size;update()}
+   b.onclick=()=>{slots[active].size=size;update()}
    div.lastChild.append(b)
   }
   $('#sizes').append(div)
  }
  $('#samples').replaceChildren()
- slotProducts[i].forEach((p,n)=>{
+ slots[i].products.forEach((p,n)=>{
   const b=document.createElement('button')
   b.innerHTML='<i></i><span'+hcLang.text(p.name,p.en)+'</span>'
   b.querySelector('i').style.backgroundImage='url('+stoneOf(p).url+')'
-  b.onclick=()=>{settings[active].tile=n;update()}
+  b.onclick=()=>{slots[active].tile=n;update()}
   $('#samples').append(b)
  })
  update()
@@ -580,9 +564,9 @@ function look(to,ms=450){
 }
 // Called by the showroom as it fades into this room: the camera comes to rest from a step back.
 stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=82;aim();draw();look(HOME,2200)}
-const focus=()=>look(active===1?FLOOR_VIEW:HOME)
-all('#material button').forEach((b,i)=>b.onclick=()=>{if(b.disabled)return;if((active===2)!==Boolean(i)){select(i?2:0);focus()}})
-all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i===1?1:wall);focus()})
+const focus=()=>look(slots[active].surface==='floor'?FLOOR_VIEW:HOME)
+all('#material button').forEach((b,i)=>b.onclick=()=>{const to=slotOf(data.categories[i]);if(to>=0&&to!==active){select(to);focus()}})
+all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i?ground:wall);focus()})
 
 // ---- Looking around: drag to turn, wheel or pinch to zoom (field of view). The camera
 // stays at the eye position, so it can never leave the room.
@@ -660,7 +644,7 @@ function frame(now){
 all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.','The room could not be loaded. Reload the page.',err))})
 resize()
 // The stones are drawn one at a time, then the panel is filled.
-const prepared=(async()=>{for(const p of new Set(slotProducts.flat())){await standing();stoneOf(p)}select(0)})()
+const prepared=(async()=>{for(const p of new Set(slots.flatMap(s=>s.products))){await fetchStone(p);await standing();stoneOf(p)}select(active)})()
 // The graphics card finishes its first pictures after the script is done with them: the camera of the showroom
 // must not set off again before that.
 async function drawnBy(){
