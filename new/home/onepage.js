@@ -127,7 +127,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=97efade84d').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=958debc919').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
@@ -150,7 +150,7 @@ export default function onepage(hero,places){
    // The camera follows the scroll with a delay: wait until it stands still, then a moment more.
    const {now,to}=walk,there=Math.abs(walk.place-1)<.03&&Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)<.03
    if(!walk.going)arrived||=performance.now()
-   if(there&&!walk.flying||arrived&&performance.now()-arrived>4000)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
+   if(there&&!walk.flying||arrived&&performance.now()-arrived>(walk.flying?9000:4000))setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
   look()
  }
  function away(){

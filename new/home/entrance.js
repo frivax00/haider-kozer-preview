@@ -4,8 +4,8 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality} from './../quality.js?v=97efade84d'
-import {loadShowroom} from './showroom.js?v=97efade84d'
+import {quality} from './../quality.js?v=958debc919'
+import {loadShowroom} from './showroom.js?v=958debc919'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -243,24 +243,36 @@ export default async function entrance(hero){
  const v=new THREE.Vector3(),view=new THREE.Vector3()
  const deep=new THREE.Vector3()
  // The way into the 3D room, one flight of the camera: it lifts off in front of the stairs, glides up over
- // them (never step by step), its lift carries it a little too high at the top and it sinks softly to its
- // level, one wave (the owner's wish; the slats hang at 4.33), and along the gallery to the door at its end. While the room loads it slows
- // down before the door (LINGER); as soon as the room is ready (through) it speeds up, the door opens and
- // white light takes over. The steps: build_showroom.py, first riser at z 1.5, 17 of 31 x 16.7 cm, glass at x 5.2.
- const FLIGHT=[[4.55,1.80,-.75],[6.15,2.42,.95],[6.80,3.08,3.0],[6.85,3.70,4.8],[6.85,3.99,6.3],[6.85,3.83,7.7],[6.85,3.64,9.0],[6.85,3.61,10.2],[6.85,3.61,11.75]].map(p=>new THREE.Vector3(...p))
- const pose={x:0,y:0,z:0,yaw:0,pitch:0},GLIDE=2.7,HURRY=4.6,LINGER=2.6,OPENING=1.5
- let way=null,back=null,gone=0,speed=0,white=null,hurry=false,gate=0
+ // them (never step by step), it is up early, floats over the upper half of them (the slats hang at 4.33) and
+ // from there sinks all the way to the door at the end of the gallery, one long wave, gaining a little speed
+ // (the owner's wish: never a drop, never slower at the door). While the room loads it slows down before the
+ // door (LINGER); as soon as the room is ready (through) it speeds up, the door opens and white light takes over. The steps: build_showroom.py, first riser at z 1.5, 17 of 31 x 16.7 cm, glass at x 5.2.
+ const FLIGHT=[[4.55,1.95,-.75],[5.80,2.62,.45],[6.62,3.32,1.85],[6.93,3.76,3.2],[6.99,3.94,4.5],[6.94,3.97,5.7],[6.83,3.90,7.1],[6.76,3.78,8.7],[6.79,3.64,10.3],[6.85,3.54,11.75]].map(p=>new THREE.Vector3(...p))
+ const pose={x:0,y:0,z:0,yaw:0,pitch:0},GLIDE=2.7,HURRY=3.7,TOP=3.1,DOOR=4.2,LINGER=2.6,OPENING=1.5
+ // The head of the camera has weight too (operate): it follows the way a little late, leans into a turn and
+ // is never held perfectly still while it travels. alive: 0 standing, 1 on a flight.
+ const head={yaw:0,pitch:0,roll:0,sway:0,nod:0,lift:0,alive:0,t:0,fresh:true}
+ let way=null,back=null,gone=0,speed=0,push=0,white=null,hurry=false,gate=0
  const flash=document.createElement('div');flash.className='flash';flash.hidden=true
  const round=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
  function follow(){
+  if(back?.path){
+   // Out of the room to the tiles (descend): away from the door backwards, then round towards them.
+   const e=retreat(back.t),{smoothstep,smootherstep}=THREE.MathUtils,m=smoothstep(back.t,.6,1),end=back.aim
+   back.path.getPointAt(e,v)
+   for(const k of ['x','y','z'])pose[k]=v[k]+(now[k]-end[k])*m
+   const f=back.from,w=smootherstep(e,.13,.86)
+   pose.yaw=f.yaw+round(end.yaw-f.yaw)*w+round(now.yaw-end.yaw)*m
+   pose.pitch=f.pitch+(end.pitch-f.pitch)*e-.13*Math.sin(Math.PI*smoothstep(e,.12,.95))+(now.pitch-end.pitch)*m
+   return
+  }
   if(back){
    // One movement from where it stood to its place, which may itself still be moving. From above the
    // stairs it leaves over the glass (over), never through it.
-   const f=back.from,o=back.over,e=stride(back.t),m=back.aim?THREE.MathUtils.smoothstep(back.t,.55,1):1
-   const goal=k=>back.aim?back.aim[k]+(now[k]-back.aim[k])*m:now[k]
-   for(const k of ['x','y','z'])pose[k]=o?(1-e)*(1-e)*f[k]+2*e*(1-e)*o[k]+e*e*goal(k):f[k]+(goal(k)-f[k])*e
-   pose.pitch=f.pitch+(goal('pitch')-f.pitch)*e
-   pose.yaw=f.yaw+round(goal('yaw')-f.yaw)*e
+   const f=back.from,o=back.over,e=stride(back.t)
+   for(const k of ['x','y','z'])pose[k]=o?(1-e)*(1-e)*f[k]+2*e*(1-e)*o[k]+e*e*now[k]:f[k]+(now[k]-f[k])*e
+   pose.pitch=f.pitch+(now.pitch-f.pitch)*e
+   pose.yaw=f.yaw+round(now.yaw-f.yaw)*e
    return
   }
   if(!way){Object.assign(pose,{x:now.x,y:now.y,z:now.z,yaw:now.yaw,pitch:now.pitch});return}
@@ -274,26 +286,38 @@ export default async function entrance(hero){
   pose.yaw=way.from.yaw+round(yaw-way.from.yaw)*w
   pose.pitch=way.from.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.3-.03-way.from.pitch)*w
  }
- // The flight itself, dt seconds further. Its speed only ever changes softly.
+ // The curve without any corner in its bend: a fine line through the points, each one the mean of its neighbours.
+ function route(start,points=FLIGHT,turned){
+  let line=new THREE.CatmullRomCurve3([start,...points],false,'centripetal').getSpacedPoints(120)
+  if(turned)line.reverse()
+  for(let n=0;n<3;n++)line=line.map((p,i)=>{
+   const r=Math.min(5,i,120-i),m=new THREE.Vector3()
+   for(let k=-r;k<=r;k++)m.add(line[i+k])
+   return m.divideScalar(2*r+1)
+  })
+  const c=new THREE.CatmullRomCurve3(line);c.arcLengthDivisions=600;c.length=c.getLength()
+  return c
+ }
+ // The flight itself, dt seconds further. The push grows and fades softly too, so no change of speed is felt as a jolt.
  function fly(dt){
   const left=way.length-gone
-  let want=hurry?HURRY:Math.min(GLIDE,Math.max(0,left-LINGER)*.75+.04)
-  if(hurry&&left<5.6){
-   // The door needs its time: the camera arrives when it stands open.
-   gate=Math.min(1,gate+dt/OPENING);want=Math.min(want,Math.max(1.5,left/Math.max(.25,(1-gate)*OPENING)))
-  }
-  speed=damp(speed,want,want>speed?2.2:3,dt)
+  // Like a thing with weight: it spends its speed on the way up and wins it back while it sinks.
+  const {smoothstep}=THREE.MathUtils,want=hurry?HURRY-(HURRY-TOP)*smoothstep(gone,3,8)+(DOOR-TOP)*smoothstep(6.5-left,0,6):Math.min(GLIDE,Math.max(0,left-LINGER)*.75+.04)
+  // The door starts early enough to stand open when the camera arrives; the camera never waits for it.
+  if(hurry&&left/Math.max(speed,1.5)<OPENING+.35)gate=Math.min(1,gate+dt/OPENING)
+  push=damp(push,clamp((want-speed)*3,-3,left<6?1.4:2.8),8,dt)
+  speed=Math.max(0,speed+push*dt)
   gone=Math.min(way.length,gone+speed*dt)
   if(!hurry)return
   const near=way.length-gone
-  flash.hidden=false;flash.style.opacity=(1-THREE.MathUtils.smoothstep(near,.25,2.3)).toFixed(3)
+  flash.hidden=false;flash.style.opacity=(1-THREE.MathUtils.smoothstep(near,.25,Math.max(2.3,speed*.7))).toFixed(3)
   if(near<.2&&white){const f=white;white=null;f()}
  }
  // From its own place the camera takes the stairs; from anywhere else it only glides forward.
  function goIn(){
   if(calm)return
   back=null
-  if(Math.abs(place-SPOTS.length)<.3){way=new THREE.CatmullRomCurve3([new THREE.Vector3(pose.x,pose.y,pose.z),...FLIGHT],false,'centripetal');way.length=way.getLength();way.from={...pose};gone=speed=0;hurry=false}
+  if(Math.abs(place-SPOTS.length)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z));way.from={...pose};gone=speed=push=0;hurry=false}
   else to.dive=.3
   wake()
  }
@@ -317,25 +341,48 @@ export default async function entrance(hero){
    back={from:{...pose},t:0,long:home?5:2.6,fresh:covered&&!home}
    if(above(pose)){back.over={x:4.6,y:4.0,z:1.6};back.long=home?5.4:4.4}
   }
+  if(covered)head.fresh=true
   if(covered)gate=0      // unseen; otherwise the door closes by itself
   hurry=false;white=null;unveil()
   way=null
   wake()
  }
  const above=p=>p.x>5.2&&p.z>1.2
- // From the room to the tiles: seen from above the stairs, over the glass and down to them in one curve.
+ // From the room to the tiles (the owner's wish): the picture opens on the door, which closes while the camera
+ // draws back from it along the gallery; over the glass of the stairs it turns and comes down to the tiles.
+ const RETREAT=[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.70,4.6],[4.75,3.28,3.1],[2.6,2.62,1.6],[.2,2.0,.1]].map(p=>new THREE.Vector3(...p))
+ // A soft start, a longer arrival.
+ const retreat=t=>{const p=.32,q=.5,v=1/(1-p/2-q/2);t=clamp(t,0,1);return t<p?v*t*t/(2*p):t<1-q?v*(t-p/2):1-v*(1-t)*(1-t)/(2*q)}
  function descend(){
   if(!back?.fresh||calm)return
-  const f={x:6.6,y:3.75,z:4.6},[x,y,z]=SPOTS[0].to
-  back={from:{...f,yaw:Math.atan2(f.x-x,f.z-z),pitch:Math.atan2(y-f.y,Math.hypot(f.x-x,f.z-z))},over:{x:4.6,y:3.9,z:1.6},aim:stops[1],t:0,long:4.4}
+  const end=stops[1]
+  // It waits a moment on the door while the room fades away (t below 0).
+  back={path:route(new THREE.Vector3(end.x,end.y,end.z),[...RETREAT].reverse(),true),from:{yaw:Math.PI,pitch:-.03},aim:end,t:-.07,long:6}
+  gate=.8;head.fresh=true
   wake()
+ }
+ function operate(dt){
+  head.t+=dt
+  head.alive=damp(head.alive,way||back?1:0,way||back?2.5:1.8,dt);if(head.alive<.004&&!way&&!back)head.alive=0
+  if(head.fresh||!head.alive){head.yaw=pose.yaw;head.pitch=pose.pitch;head.roll=0;head.fresh=false}
+  else{
+   const k=1-Math.exp(-(5+45*(1-head.alive)**2)*dt),turn=round(pose.yaw-head.yaw)*k
+   head.yaw+=turn;head.pitch+=(pose.pitch-head.pitch)*k
+   head.roll=damp(head.roll,dt?clamp(turn/dt*.028,-.028,.028)*head.alive:0,3,dt)
+  }
+  const a=head.alive,t=head.t
+  head.sway=a*(.0042*Math.sin(t*1.13)+.0026*Math.sin(t*2.07+1.3))
+  head.nod=a*(.0034*Math.sin(t*.91+.7)+.0022*Math.sin(t*1.77+2.1))
+  head.lift=a*(.010*Math.sin(t*1.31+.4)+.006*Math.sin(t*2.23))
+  return a>0
  }
  function draw(){
   camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/(now.zoom*(1+.35*now.dive))))
-  follow();hall.gate(gate)
-  camera.rotation.set(pose.pitch,pose.yaw,0)
+  if(!head.alive)follow(),operate(0)
+  hall.gate(gate)
+  camera.rotation.set(head.pitch+head.nod,head.yaw+head.sway,head.roll)
   // A small step to the side with the mouse gives depth.
-  camera.position.set(pose.x+Math.cos(pose.yaw)*now.px*.22,pose.y+now.py*.10,pose.z-Math.sin(pose.yaw)*now.px*.22)
+  camera.position.set(pose.x+Math.cos(pose.yaw)*now.px*.22,pose.y+head.lift+now.py*.10,pose.z-Math.sin(pose.yaw)*now.px*.22)
   // Entering the 3D room (onepage.js): the camera glides forward while the room fades in.
   if(now.dive)camera.position.add(deep.set(0,0,-1.5*now.dive).applyEuler(camera.rotation))
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -393,6 +440,7 @@ export default async function entrance(hero){
    if(shine>=1){shine=-1;gleam.value=-9}
    busy=true
   }
+  follow();if(operate(dt))busy=true
   draw()
   if(busy)wake()
  }
