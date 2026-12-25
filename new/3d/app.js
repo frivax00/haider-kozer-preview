@@ -5,8 +5,8 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=0a45442ec0'
-import {quality} from './../quality.js?v=0a45442ec0'
+import {load} from './../unpack.js?v=ca1c893777'
+import {quality} from './../quality.js?v=ca1c893777'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -15,10 +15,10 @@ const mobile=matchMedia('(max-width:780px),(pointer:coarse)').matches
 const bench=new URLSearchParams(location.search).has('bench')
 const stats=window.__hc3d={mobile}
 
-function fail(message,err){
+function fail(ar,en,err){
  loading.hidden=false
  stats.failed=true
- loading.innerHTML='<b>'+message+'</b><a href="/">رجوع للمعرض</a>'
+ loading.innerHTML='<b'+hcLang.text(ar,en)+'</b><a href="/"'+hcLang.text('رجوع للمعرض','Back to the showroom')+'</a>'
  if(err)console.error(err)
 }
 
@@ -27,7 +27,7 @@ const data=JSON.parse(document.getElementById('hc-data').textContent)
 const category=id=>data.categories.find(c=>c.id===id)
 const slotCats=[category('porcelain'),category('porcelain'),category('ceramic')]
 const slotProducts=slotCats.map(c=>data.products.filter(p=>p.category===c.id))
-const slotName=slot=>slotCats[slot].name+' '+(slot===1?'أرضي':'جداري')
+const slotName=slot=>hcLang.t(slotCats[slot].name+' '+(slot===1?'أرضي':'جداري'),slotCats[slot].en+', '+(slot===1?'floor':'wall'))
 // Defaults are scene settings, checked against the data.
 const defaults=[{code:'TEST-P01',size:[160,80]},{code:'TEST-P02',size:[80,80]},{code:'TEST-C01',size:[90,30]}]
 const hasSize=(slot,[l,w])=>slotCats[slot].groups.some(g=>g.sizes.some(s=>s[0]===l&&s[1]===w))
@@ -89,7 +89,7 @@ let renderer
 try{
  renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile||devicePixelRatio<2,powerPreference:'high-performance'})
 }catch(err){
- fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الغرف ثلاثية الأبعاد.',err)
+ fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الغرف ثلاثية الأبعاد.','Your browser does not support WebGL, so the 3D rooms cannot be shown.',err)
  throw err
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2))
@@ -116,10 +116,10 @@ const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 // Where the visitor stands in each room (three.js axes: Blender (x, y, z) is (x, z, -y); the same points
 // as EYE in the Blender files), the first look, the look at the floor, and where its light comes from.
 const ROOMS={
- salon:{title:'الصالة ثلاثية الأبعاد',short:'الصالة',intro:'اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.',eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
+ salon:{title:['الصالة ثلاثية الأبعاد','The living room in 3D'],short:['الصالة','living room'],intro:['اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.','Choose a tile for the main wall or the floor and see it in the living room at once.'],eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
  // lift: more light where the room is dim (the half away from the window).
- kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[1.15,1.5,2.75],home:{yaw:.5,pitch:-.1,fov:62},floor:{yaw:.42,pitch:-.52,fov:66},lamp:[-.15,2.8,-.9],sun:[-2.8,1.75,-.85],lift:0,furniture:1},
- bath:{title:'الحمّام ثلاثي الأبعاد',short:'الحمّام',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.',eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
+ kitchen:{title:['المطبخ ثلاثي الأبعاد','The kitchen in 3D'],short:['المطبخ','kitchen'],intro:['اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.','Choose a tile for the wall or the floor and see it in the kitchen at once.'],eye:[1.15,1.5,2.75],home:{yaw:.5,pitch:-.1,fov:62},floor:{yaw:.42,pitch:-.52,fov:66},lamp:[-.15,2.8,-.9],sun:[-2.8,1.75,-.85],lift:0,furniture:1},
+ bath:{title:['الحمّام ثلاثي الأبعاد','The bathroom in 3D'],short:['الحمّام','bathroom'],intro:['اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.','Choose a tile for the wall or the floor and see it in the bathroom at once.'],eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
 }
 let room=ROOMS[new URLSearchParams(location.search).get('room')]?new URLSearchParams(location.search).get('room'):'salon'
 const EYE=new THREE.Vector3(...ROOMS[room].eye);let HOME=ROOMS[room].home,FLOOR_VIEW=ROOMS[room].floor
@@ -485,7 +485,7 @@ const veil=document.createElement('canvas'),passing=document.createElement('div'
 veil.className='veil';veil.hidden=true;passing.className='passing';passing.hidden=true;passing.setAttribute('role','status');view.append(veil);view.parentElement.append(passing)
 let label=0,sorry=false
 function leave(name){
- clearTimeout(label);sorry=false;passing.style.left=free.w/2+'px';passing.innerHTML='<span>ننتقل إلى '+ROOMS[name].short+'</span><i></i>'
+ clearTimeout(label);sorry=false;passing.style.left=free.w/2+'px';passing.innerHTML='<span'+hcLang.text('ننتقل إلى '+ROOMS[name].short[0],'Going to the '+ROOMS[name].short[1])+'</span><i></i>'
  label=setTimeout(()=>{passing.hidden=!!rooms[name]},250)
  if(!veil.hidden&&!veil.classList.contains('out'))return
  draw();veil.width=canvas.width;veil.height=canvas.height;veil.getContext('2d').drawImage(canvas,0,0)
@@ -505,9 +505,9 @@ async function arrive(name){
 let wanted=room
 async function enter(name){
  wanted=name;all('#room button').forEach((b,i)=>press(b,Object.keys(ROOMS)[i]===name))
- $('h1').textContent=ROOMS[name].title;$('.intro').textContent=ROOMS[name].intro
+ hcLang.put($('h1'),...ROOMS[name].title);hcLang.put($('.intro'),...ROOMS[name].intro)
  const first=!stats.firstFrameMs
- if(first)loading.textContent='جارٍ تحميل '+ROOMS[name].short+'…';else leave(name)
+ if(first)hcLang.put(loading,'جارٍ تحميل '+ROOMS[name].short[0]+'…','Loading the '+ROOMS[name].short[1]+'…');else leave(name)
  if(!rooms[name]){
   if(!first)await painted()
   loads[name]??=(name==='salon'?loadSalon():loadBaked(name))
@@ -516,7 +516,7 @@ async function enter(name){
    if(first)throw e
    // The connection dropped: stay in the room that is open, say so for a moment.
    console.warn('room not loaded',name);if(wanted!==name)return
-   enter(room);clearTimeout(label);passing.innerHTML='<span>تعذّر تحميل '+ROOMS[name].short+'. جرّب مرة ثانية.</span>';passing.hidden=false
+   enter(room);clearTimeout(label);passing.innerHTML='<span'+hcLang.text('تعذّر تحميل '+ROOMS[name].short[0]+'. جرّب مرة ثانية.','The '+ROOMS[name].short[1]+' could not be loaded. Try again.')+'</span>';passing.hidden=false
    label=setTimeout(()=>{passing.hidden=true},4000);sorry=true;return
   }
  }
@@ -540,14 +540,15 @@ function update(){
  all('#samples button').forEach((b,i)=>press(b,i===tile))
  all('#sizes button').forEach(b=>press(b,b.textContent===size.join(' × ')))
  $('#code').textContent=slotProducts[active][tile]?.code||''
- $('.summary').innerHTML=slotName(active)+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> سم'
+ $('.summary').innerHTML=slotName(active)+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')
 }
+hcLang.on(update)
 function select(i){
  active=i
  $('#sizes').replaceChildren()
- for(const {label,sizes} of slotCats[i].groups){
+ for(const {label,en,sizes} of slotCats[i].groups){
   const div=document.createElement('div')
-  div.innerHTML='<div class="row">'+label+'</div><div class="grid '+(sizes.every(([l,w])=>l!==w)?'':'square')+'"></div>'
+  div.innerHTML='<div class="row"'+hcLang.text(label,en)+'</div><div class="grid '+(sizes.every(([l,w])=>l!==w)?'':'square')+'"></div>'
   for(const size of sizes){
    const b=document.createElement('button')
    b.dir='ltr';b.textContent=size.join(' × ')
@@ -559,7 +560,7 @@ function select(i){
  $('#samples').replaceChildren()
  slotProducts[i].forEach((p,n)=>{
   const b=document.createElement('button')
-  b.innerHTML='<i></i>'+p.name
+  b.innerHTML='<i></i><span'+hcLang.text(p.name,p.en)+'</span>'
   b.querySelector('i').style.backgroundImage='url('+stoneOf(p).url+')'
   b.onclick=()=>{settings[active].tile=n;update()}
   $('#samples').append(b)
@@ -619,7 +620,7 @@ const stage=view.closest('.stage')||view.parentElement,fullBtn=$('#full')
 function setFull(on){
  stage.classList.toggle('full',on)
  fullBtn.setAttribute('aria-pressed',String(on))
- fullBtn.setAttribute('aria-label',on?'الخروج من ملء الشاشة':'ملء الشاشة')
+ hcLang.name(fullBtn,...(on?['الخروج من ملء الشاشة','Leave full screen']:['ملء الشاشة','Full screen']))
  resize()
 }
 fullBtn.onclick=()=>{
@@ -656,7 +657,7 @@ function frame(now){
  draw()
 }
 
-all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.',err))})
+all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.','The room could not be loaded. Reload the page.',err))})
 resize()
 // The stones are drawn one at a time, then the panel is filled.
 const prepared=(async()=>{for(const p of new Set(slotProducts.flat())){await standing();stoneOf(p)}select(0)})()
@@ -674,4 +675,4 @@ enter(room).then(warm).then(async()=>{
  loading.hidden=true
  console.info('3D: room ready in '+stats.firstFrameMs+' ms')
  requestAnimationFrame(frame)
-}).catch(err=>fail('تعذّر تحميل الغرفة ثلاثية الأبعاد. أعد تحميل الصفحة.',err))
+}).catch(err=>fail('تعذّر تحميل الغرفة ثلاثية الأبعاد. أعد تحميل الصفحة.','The 3D room could not be loaded. Reload the page.',err))

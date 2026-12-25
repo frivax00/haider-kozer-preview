@@ -1,7 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {load} from './../unpack.js?v=0a45442ec0'
+import {load} from './../unpack.js?v=ca1c893777'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is

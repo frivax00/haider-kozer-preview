@@ -1,7 +1,8 @@
 /* /3d: the room fills the window; the menu, the choices and the buttons are glass over it, as on
    Home. --bar: the menu's height; --sheet: the choices on phones. app.js reads --bar and the
    panel's place to centre the picture in the free part. */
-:root{--bar:86px;--gold:#f3d59a;--line:#f3d59a66;--glass:#0f2a27b8;--cream:#fff9eb}
+:root{--way:rtl;--bar:86px;--gold:#f3d59a;--line:#f3d59a66;--glass:#0f2a27b8;--cream:#fff9eb}
+:root[lang=en]{--way:ltr}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#0c2220;color:var(--cream);font:16px "Segoe UI",Tahoma,sans-serif}
@@ -22,7 +23,7 @@ main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px
 .view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
 .view:active{cursor:grabbing}
 .view canvas{width:100%;height:100%;display:block}
-.loading{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;direction:rtl;background:#0c2220;color:var(--gold)}
+.loading{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;direction:var(--way);background:#0c2220;color:var(--gold)}
 .loading a{font-weight:600;text-decoration:underline}
 .panel,.summary,.controls{border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 1px #ffffff24,0 10px 34px #0612114d}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.summary,.controls{background:#0f2a27f2}}
@@ -30,9 +31,9 @@ main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px
 .controls{left:20px;bottom:20px;gap:3px;padding:4px}
 .controls button{border:0;background:none;color:var(--gold);font:22px Arial;width:39px;height:39px;padding:0}
 .controls #full{font-size:19px}
-.summary{left:290px;bottom:20px;direction:rtl;min-height:49px}
+.summary{left:290px;bottom:20px;direction:var(--way);min-height:49px}
 /* The choices */
-.panel{position:absolute;right:28px;top:calc(var(--bar) + 20px);width:min(400px,34%);max-height:calc(100% - var(--bar) - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 22px;border-radius:16px;direction:rtl}
+.panel{position:absolute;right:28px;top:calc(var(--bar) + 20px);width:min(400px,34%);max-height:calc(100% - var(--bar) - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 22px;border-radius:16px;direction:var(--way)}
 .panel::-webkit-scrollbar{display:none}
 .heading,.line,.row{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:27px;font-weight:600;color:#f7d99b}
@@ -40,13 +41,14 @@ h2{font-size:17px;font-weight:600;color:#f7d99b}
 .heading b{font:600 12px "Segoe UI";letter-spacing:2px;color:#f7d99b;border:1px solid var(--line);padding:4px 10px;border-radius:14px}
 .switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:9px;padding:4px;border-radius:10px;background:#06171573;font-weight:600}
 #room{grid-template-columns:repeat(3,1fr)}
+:root[lang=en] #room{grid-template-columns:repeat(3,auto)}:root[lang=en] #room button{white-space:nowrap;font-size:15px}
 .switch button{border-color:transparent;background:none;padding:8px 4px}
 .line{margin:14px 0 8px;border-top:1px solid #f3d59a33;padding-top:12px}
 small,p{font-size:13px;color:#e9dfc8}
 p{margin-top:12px}
 .intro{margin:8px 0 4px}
 .row{margin:9px 0 6px;font-size:13px;color:#e9d3a4}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;direction:rtl}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;direction:var(--way)}
 .grid button{font-size:14px;white-space:nowrap;padding:7px 0}
 .grid.square{grid-template-columns:repeat(5,minmax(0,1fr))}
 .grid.square button{font-size:12.5px}
@@ -85,7 +87,7 @@ main:has(.stage.full){z-index:1000}
 .veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform,opacity;transition:transform 16s cubic-bezier(.12,.62,.3,1),opacity .95s ease}
 .veil.closer{transform:scale(1.1)}.veil.out{opacity:0}
 .veil[hidden],.passing[hidden]{display:none}
-.passing{position:absolute;direction:rtl;z-index:3;left:50%;translate:-50% 0;max-width:calc(100% - 32px);white-space:nowrap;top:calc(var(--bar,84px) + 22px);padding:10px 18px 12px;border:1px solid #f1d69a3d;border-radius:12px;background:#0b2220b8;color:#f3e6c4;font-size:14px;overflow:hidden;animation:passing .4s ease both}
+.passing{position:absolute;direction:var(--way);z-index:3;left:50%;translate:-50% 0;max-width:calc(100% - 32px);white-space:nowrap;top:calc(var(--bar,84px) + 22px);padding:10px 18px 12px;border:1px solid #f1d69a3d;border-radius:12px;background:#0b2220b8;color:#f3e6c4;font-size:14px;overflow:hidden;animation:passing .4s ease both}
 .passing i{position:absolute;inset-inline:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:45% 100%;background-repeat:no-repeat;animation:run 1.5s linear infinite}
 @keyframes passing{from{opacity:0;transform:translateY(-6px)}}@keyframes run{from{background-position:-90% 0}to{background-position:190% 0}}
 @media(max-width:780px){.passing{top:calc(var(--bar) + 64px)}}

@@ -4,8 +4,8 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality} from './../quality.js?v=0a45442ec0'
-import {loadShowroom} from './showroom.js?v=0a45442ec0'
+import {quality} from './../quality.js?v=ca1c893777'
+import {loadShowroom} from './showroom.js?v=ca1c893777'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -13,8 +13,8 @@ import {loadShowroom} from './showroom.js?v=0a45442ec0'
 const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
 const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].map(([x,y])=>new THREE.Vector3(x,y,-5.4))
 const SPOTS=[
- {href:'/product/',name:'Product',note:'المقاسات والخامات',point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
- {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1}
+ {href:'/product/',name:['المنتجات','Product'],note:['المقاسات والخامات','Sizes and materials'],point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
+ {href:'/3d',name:['3D','3D'],note:['الصالة ثلاثية الأبعاد','The living room in 3D'],point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1}
 ]
 const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
 
@@ -24,7 +24,7 @@ export default async function entrance(hero){
  const canvas=document.createElement('canvas')
  canvas.tabIndex=0
  canvas.setAttribute('role','img')
- canvas.setAttribute('aria-label','Haider Kozer showroom entrance. Scroll to walk through it; drag or use the left and right arrow keys to look around.')
+ hcLang.name(canvas,'مدخل معرض Haider Kozer. انزل بالصفحة للتنقّل، واسحب أو استخدم السهمين للنظر حولك.','Haider Kozer showroom entrance. Scroll to walk through it; drag or use the left and right arrow keys to look around.')
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2))
  renderer.toneMapping=THREE.ACESFilmicToneMapping
@@ -141,17 +141,17 @@ export default async function entrance(hero){
   const a=document.createElement('a')
   a.href=s.href
   a.tabIndex=-1
-  a.innerHTML='<i></i><span><b>'+s.name+'</b><small lang="ar" dir="rtl">'+s.note+'</small></span>'
+  a.innerHTML='<i></i><span><b'+hcLang.text(...s.name)+'</b><small'+hcLang.text(...s.note)+'</small></span>'
   layer.append(a)
   return {a,point:new THREE.Vector3(...s.point)}
  })
  const chapters=[...hero.querySelectorAll('.chapters hc-place')]
  const tools=document.createElement('div')
  tools.className='look'
- tools.innerHTML='<button type="button" data-go="-1" aria-label="Previous place">‹</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-go="1" aria-label="Next place">›</button>'
+ tools.innerHTML='<button type="button" data-go="-1" '+hcLang.label('المكان السابق','Previous place')+'>‹</button><button type="button" data-zoom="-1" '+hcLang.label('تصغير','Zoom out')+'>−</button><button type="button" data-zoom="1" '+hcLang.label('تكبير','Zoom in')+'>+</button><button type="button" data-go="1" '+hcLang.label('المكان التالي','Next place')+'>›</button>'
  const hint=document.createElement('p')
- hint.className='dragHint';hint.lang='ar';hint.dir='rtl'
- hint.textContent='انزل للتنقّل، واسحب للتجوّل'
+ hint.className='dragHint'
+ hcLang.put(hint,'انزل للتنقّل، واسحب للتجوّل','Scroll to walk, drag to look')
 
  // ---- The camera. Its place comes from the scroll position (0 = the crest, 1 = Product, ...);
  // dragging looks away from there until the next scroll. The view eases towards its target and

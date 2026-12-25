@@ -5,15 +5,16 @@ const hex=rgb=>'#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('')
 const sizeText=([l,w])=>l+' × '+w
 // Each size stays one left-to-right unit inside the Arabic summary and never wraps in the middle.
 const sizeTag=size=>'<bdi dir="ltr">'+sizeText(size)+'</bdi>'
-const surfaceText=cat=>cat.surfaces.includes('floor')?'جداري وأرضي':'جداري فقط'
-const sizeSummary=sizes=>sizes.length===1?'مقاس واحد · '+sizeTag(sizes[0])
+const t=hcLang.t,named=x=>t(x.name,x.en)
+const surfaceText=cat=>cat.surfaces.includes('floor')?t('جداري وأرضي','walls and floors'):t('جداري فقط','walls only')
+const sizeSummary=sizes=>hcLang.now==='en'?sizes.length+(sizes.length===1?' size · ':' sizes · ')+sizeTag(sizes[0])+(sizes.length>1?(sizes.length>2?' to ':' and ')+sizeTag(sizes[sizes.length-1]):''):sizes.length===1?'مقاس واحد · '+sizeTag(sizes[0])
  :sizes.length===2?'مقاسان · '+sizeTag(sizes[0])+' و'+sizeTag(sizes[1])
  :sizes.length+(sizes.length<=10?' مقاسات':' مقاسًا')+' · '+sizeTag(sizes[0])+' إلى '+sizeTag(sizes[sizes.length-1])
-const groups=data.categories.map(cat=>{
+const groups=()=>data.categories.map(cat=>{
  const sizes=cat.groups.flatMap(g=>g.sizes)
- return {title:cat.name+' · '+surfaceText(cat),summary:sizeSummary(sizes),list:sizes.map(sizeText).join('، '),items:data.products.filter(p=>p.category===cat.id)}
+ return {title:named(cat)+' · '+surfaceText(cat),summary:sizeSummary(sizes),list:sizes.map(sizeText).join(t('، ',', ')),items:data.products.filter(p=>p.category===cat.id)}
 })
-const docs=[['Catalogue','catalogue'],['Technical sheet','technical-sheet']]
+const docs=[['كتالوج','Catalogue','catalogue'],['ورقة فنية','Technical sheet','technical-sheet']]
 const marble=(code,base)=>{
  const dark=parseInt(base.slice(1,3),16)<100
  const vein=dark?'#e9d9b8':'#a88a5c'
@@ -22,14 +23,18 @@ const marble=(code,base)=>{
  return "url('data:image/svg+xml,"+encodeURIComponent(svg)+"')"
 }
 const panel=document.querySelector('#hcDlPanel'),tabs=document.querySelectorAll('.hcDlTabs button')
+let open=0
 function show(i){
- const [label,slug]=docs[i]
+ open=i
+ const [ar,en,slug]=docs[i],label=t(ar,en)
  panel.setAttribute('aria-labelledby','hcDlTab'+i)
- panel.innerHTML=groups.map(g=>'<h2><bdi lang="ar">'+g.title+'</bdi></h2><div class="hcDlGrid">'+g.items.map(({code,name,rgb})=>{
-  const text=code+' · '+name+'\n'+g.title+'\n'+g.list+' (cm)\n'+label+' (TEST placeholder, not a real product document)'
-  return '<a class="hcDlCard" download="'+code+'-'+slug+'-TEST.txt" href="data:text/plain;charset=utf-8,'+encodeURIComponent(text)+'"><span class="hcDlSwatch" style="background-image:'+marble(code,hex(rgb))+'"></span><strong>'+code+' · <bdi lang="ar">'+name+'</bdi></strong><span class="hcDlSizes" lang="ar" dir="rtl">'+g.summary+' سم</span><em>Download '+label.toLowerCase()+'</em></a>'
+ panel.innerHTML=groups().map(g=>'<h2>'+g.title+'</h2><div class="hcDlGrid">'+g.items.map(p=>{
+  const {code,rgb}=p,name=named(p)
+  const text=code+' · '+name+'\n'+g.title+'\n'+g.list+t(' (سم)',' (cm)')+'\n'+label+t(' (ملف تجريبي TEST، وليس مستند منتج حقيقي)',' (TEST placeholder, not a real product document)')
+  return '<a class="hcDlCard" download="'+code+'-'+slug+'-TEST.txt" href="data:text/plain;charset=utf-8,'+encodeURIComponent(text)+'"><span class="hcDlSwatch" style="background-image:'+marble(code,hex(rgb))+'"></span><strong>'+code+' · <bdi>'+name+'</bdi></strong><span class="hcDlSizes">'+g.summary+t(' سم',' cm')+'</span><em>'+t('حمّل ال'+ar.replace('ورقة فنية','ورقة الفنية'),'Download '+en.toLowerCase())+'</em></a>'
  }).join('')+'</div>').join('')
  tabs.forEach((b,j)=>{b.setAttribute('aria-selected',String(j===i));b.tabIndex=j===i?0:-1})
 }
 tabs.forEach((b,i)=>{b.onclick=()=>show(i);b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=(i+1)%tabs.length;tabs[n].focus();show(n)}}})
 show(0)
+hcLang.on(()=>show(open))

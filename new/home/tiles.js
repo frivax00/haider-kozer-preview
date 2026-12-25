@@ -3,13 +3,13 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-const KINDS=[{"id":"porcelain","name":"بورسلين","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,surfaces,sizes}] from data/products.json (build.mjs)
+const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
  porcelain:{stone:'cream',first:'120x60',gain:1,rough:.16,coat:.5},
  ceramic:{stone:'emerald',first:'60x30',gain:1.7,rough:.3,coat:1,body:[.50,.27,.16]}      // glaze over fired clay
 }
-const count=n=>n===1?'مقاس واحد':n===2?'مقاسان':n<11?n+' مقاسات':n+' مقاسًا'
-const surfaces=k=>k.surfaces.includes('floor')?'للجدران والأرضيات':'للجدران فقط'
+const count=n=>[n===1?'مقاس واحد':n===2?'مقاسان':n<11?n+' مقاسات':n+' مقاسًا',n===1?'1 size':n+' sizes']
+const on=k=>k.surfaces.includes('floor')?[k.name+' للجدران والأرضيات',k.en+' for walls and floors']:[k.name+' للجدران فقط',k.en+' for walls only']
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),damp=(a,b,s,dt)=>b+(a-b)*Math.exp(-s*dt)
 const text=([l,w])=>'<bdi dir="ltr">'+l+' × '+w+'</bdi>'
 
@@ -17,12 +17,12 @@ export default async function tiles({onclose}){
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
  const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
  const box=document.createElement('section')
- box.className='tileShow';box.lang='ar';box.dir='rtl'
- box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','المقاسات')
- box.innerHTML='<canvas aria-hidden="true"></canvas><h2>اختر خامتك</h2>'
-  +KINDS.map((k,i)=>'<button type="button" class="tileName" data-kind="'+i+'"><b>'+k.name+'</b><small>'+count(k.sizes.length)+'</small></button>').join('')
-  +'<hc-sizes class="tileSizes"><hc-kinds role="group" aria-label="الخامة">'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'">'+k.name+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><a href="/3d">جرّبه داخل الصالة</a></hc-sizes>'
-  +'<button type="button" class="tileClose"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
+ box.className='tileShow'
+ box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');hcLang.name(box,'المقاسات','Sizes')
+ box.innerHTML='<canvas aria-hidden="true"></canvas><h2'+hcLang.text('اختر خامتك','Choose your material')+'</h2>'
+  +KINDS.map((k,i)=>'<button type="button" class="tileName" data-kind="'+i+'"><b'+hcLang.text(k.name,k.en)+'</b><small'+hcLang.text(...count(k.sizes.length))+'</small></button>').join('')
+  +'<hc-sizes class="tileSizes"><hc-kinds role="group"'+hcLang.label('الخامة','Material')+'>'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'"'+hcLang.text(k.name,k.en)+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><a href="/3d"'+hcLang.text('جرّبه داخل الصالة','Try it in the room')+'</a></hc-sizes>'
+  +'<button type="button" class="tileClose"><b aria-hidden="true">×</b> <span'+hcLang.text('رجوع للمعرض','Back to the showroom')+'</span></button>'
  const canvas=box.querySelector('canvas'),names=[...box.querySelectorAll('.tileName')],side=box.querySelector('.tileSizes'),list=box.querySelector('menu')
  // The same dialog with plain pictures: no floating, everything else works.
  function flat(){
@@ -32,14 +32,14 @@ export default async function tiles({onclose}){
   const big=document.createElement('i');big.className='flatBig';box.prepend(big)
   const size=s=>{
    list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===s.join('x'))))
-   box.querySelector('.tileNow').innerHTML=text(s)+' <small>سم</small>';big.style.aspectRatio=s[1]+'/'+s[0]
+   box.querySelector('.tileNow').innerHTML=text(s)+' <small'+hcLang.text('سم','cm')+'</small>';big.style.aspectRatio=s[1]+'/'+s[0]
   }
   const choose=i=>{
    chosen=i;box.classList.toggle('chosen',i>=0);side.inert=i<0;names.forEach(n=>n.inert=i>=0)
    if(i<0)return
    const k=KINDS[i];big.style.backgroundImage=pics[i].style.backgroundImage
    side.querySelectorAll('hc-kinds button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
-   box.querySelector('.tileOn').textContent=k.name+' '+surfaces(k)
+   hcLang.put(box.querySelector('.tileOn'),...on(k))
    list.innerHTML=k.sizes.map(s=>'<button type="button" data-size="'+s.join('x')+'">'+text(s)+'</button>').join('')
    size(LOOK[k.id].first.split('x').map(Number))
   }
@@ -131,7 +131,7 @@ export default async function tiles({onclose}){
  function size(s){
   const t=items[chosen];t.size=s
   list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===s.join('x'))))
-  box.querySelector('.tileNow').innerHTML=text(s)+' <small>سم</small>'
+  box.querySelector('.tileNow').innerHTML=text(s)+' <small'+hcLang.text('سم','cm')+'</small>'
   wake()
  }
  function choose(i){
@@ -140,7 +140,7 @@ export default async function tiles({onclose}){
   if(i<0)return wake()
   const t=items[i]
   side.querySelectorAll('hc-kinds button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
-  box.querySelector('.tileOn').textContent=t.k.name+' '+surfaces(t.k)
+  hcLang.put(box.querySelector('.tileOn'),...on(t.k))
   list.innerHTML=t.k.sizes.map(s=>'<button type="button" data-size="'+s.join('x')+'">'+text(s)+'</button>').join('')
   size(t.size)
  }

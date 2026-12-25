@@ -62,7 +62,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 /* From the menu to the tiles: no title card on the way. */
 .onepage.toTiles .hero .chapters hc-place,.onepage.toTiles .hero .chapters hc-place.on{opacity:0;visibility:hidden}
 .floating body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters,.chapters hc-place){visibility:hidden;opacity:0}
-.tileShow{position:fixed;inset:86px 0 0;z-index:97;margin:0;padding:0;direction:rtl;color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
+.tileShow{position:fixed;inset:86px 0 0;z-index:97;margin:0;padding:0;direction:var(--way);color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
 .tileShow.leaving{animation:hcTilesOut 1.25s ease-in-out both;pointer-events:none}
 @keyframes hcTilesOut{to{opacity:0}}
 /* Back to the showroom: it comes into focus slowly, then its marks return. */
@@ -113,12 +113,12 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
  .tileSizes hc-kinds button{padding:9px}
  .tileSizes .tileNow{display:inline-block;margin:8px 0 6px;font-size:25px}
  .tileNow small{font-size:15px}
- .tileSizes .tileOn{display:inline-block;margin:0 10px 6px 0;font-size:13px}
+ .tileSizes .tileOn{display:inline-block;margin:0 0 6px;margin-inline-start:10px;font-size:13px}
  .tileSizes menu{grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
  .tileSizes menu button{font-size:13px;padding:4px 0;word-spacing:-2px}
  .tileSizes a{padding:9px}
 }
-@media(max-height:560px) and (min-aspect-ratio:9/10){.tileSizes{padding:10px 14px;right:12px;width:52%}.tileSizes .tileNow{margin-top:6px;font-size:24px;display:inline-block}.tileSizes .tileOn{display:inline-block;margin:0 12px 6px}.tileSizes menu{gap:5px;margin-bottom:8px;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.tileSizes menu button{min-height:32px;font-size:13px}.tileSizes hc-kinds button{padding:5px}.tileSizes a{padding:5px}}
+@media(max-height:640px) and (min-aspect-ratio:9/10){.tileSizes{padding:10px 14px;right:12px;width:52%}.tileSizes .tileNow{margin-top:6px;font-size:24px;display:inline-block}.tileSizes .tileOn{display:inline-block;margin:0 12px 6px}.tileSizes menu{gap:5px;margin-bottom:8px;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.tileSizes menu button{min-height:32px;font-size:13px}.tileSizes hc-kinds button{padding:5px}.tileSizes a{padding:5px}}
 @media(prefers-reduced-motion:reduce){.tileShow,.tileShow *,:is(.floating,.settling) .hero.entrance>canvas{animation:none!important;transition:none!important}}
 @keyframes hcPanel{from{opacity:0;transform:translateY(28px)}}
 @keyframes hcPanelOut{to{opacity:0;transform:translateY(16px)}}
@@ -135,16 +135,16 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .hero .spots i{flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#f7d99b 0 6px,#102b29d9 7px 16px,#f3d59a 17px 18px,transparent 19px)}
 .hero .spots span{display:grid;background:#102b29e6;border:1px solid #f3d59a80;border-radius:6px;padding:6px 12px;margin-left:-6px}
 .hero .spots b{font-weight:600;color:#f7d99b}
-.hero .spots small{font-size:12px;font-weight:400;text-align:left}
+.hero .spots small{font-size:12px;font-weight:400}
 .hero .spots a:focus-visible span{background:#173c36;border-color:#f3d59a}
 @media(hover:hover){.hero .spots a:hover span{background:#173c36;border-color:#f3d59a}}
 .hero .spots a:focus-visible{outline:2px solid #f3d59a;outline-offset:4px;border-radius:8px}
 .hero .spots a.here span{display:none}
 /* The places on the walk. Each one shows while the camera stands at it. */
-.home main .chapters{display:block;margin:0;padding:0;font-family:"Segoe UI",Tahoma,sans-serif;direction:rtl}
+.home main .chapters{display:block;margin:0;padding:0;font-family:"Segoe UI",Tahoma,sans-serif;direction:var(--way)}
 .chapters h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 .chapters hc-place{display:block;width:auto;height:auto;margin:0;color:#fff;background:#102b29eb;border:1px solid #f3d59a80;border-radius:10px;padding:22px 26px}
-.chapters h2{margin:0;font:600 34px/1.15 "Segoe UI",Tahoma,sans-serif;color:#f7d99b;direction:ltr;text-align:right}
+.chapters h2{margin:0;font:600 34px/1.15 "Segoe UI",Tahoma,sans-serif;color:#f7d99b}
 .chapters p{margin:8px 0 18px;font:17px/1.6 "Segoe UI",Tahoma,sans-serif;color:#fff}
 .chapters a{display:inline-block;padding:11px 24px;border-radius:6px;background:#f3d59a;color:#102b29;font:600 16px "Segoe UI",Tahoma,sans-serif;text-decoration:none}
 @media(hover:hover){.chapters a:hover{background:#ffe6b5}}
@@ -163,7 +163,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .hero .dragHint{position:absolute;right:20px;bottom:24px;margin:0;padding:9px 14px;border-radius:7px;background:#102b29e6;color:#fff;font:14px "Segoe UI",Tahoma,sans-serif;pointer-events:none;opacity:0;transition:opacity .5s}
 .hero.live .dragHint{opacity:1}
 .hero.live .dragHint.done{opacity:0}
-@media(max-width:560px){.hero .look{left:10px!important;bottom:10px!important}.hero .dragHint{right:10px;bottom:14px;font-size:13px}.hero .spots a{font-size:14px}}
+@media(max-width:560px){.hero .look{left:10px!important;bottom:10px!important}.hero .dragHint{right:10px;bottom:10px;max-width:calc(100% - 204px);box-sizing:border-box;padding:7px 12px;font-size:13px}.hero .spots a{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.hero.entrance *{transition:none!important}}
 /* The number of the update (version.txt), just above the camera buttons. */
 .version{position:fixed;z-index:3;left:24px;bottom:73px;margin:0;color:#f3d59a;font:600 13px/16px "Segoe UI",Tahoma,sans-serif;text-shadow:0 0 3px #000,0 1px 4px #000;pointer-events:none}

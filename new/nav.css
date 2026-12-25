@@ -1,4 +1,7 @@
-#hcTop{display:block;direction:ltr;background:#102b29;color:#fff9eb;font:500 16px/1.4 "Segoe UI",sans-serif;height:auto;padding:0;margin:0;position:relative;border:0;width:100%;box-sizing:border-box}
+:root{--way:rtl}:root[lang=en]{--way:ltr}
+/* Until the words of the chosen language are in (lang.js), the others are not shown. */
+:root[lang=en]:not(.worded) [data-en]{visibility:hidden}
+#hcTop{display:block;direction:var(--way);background:#102b29;color:#fff9eb;font:500 16px/1.4 "Segoe UI",sans-serif;height:auto;padding:0;margin:0;position:relative;border:0;width:100%;box-sizing:border-box}
 #hcTop{position:sticky;top:0;z-index:99;background:#102b29cc;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid #f3d59a4d;box-shadow:inset 0 1px #ffffff24,0 8px 28px #0612111f}
 /* Glass over the showroom: clearer than over the light pages, where the text needs a darker ground. */
 .home #hcTop{background:linear-gradient(#0c2220b3,#0c222073)}
@@ -9,7 +12,7 @@
 #hcTop .hcInner{height:86px}
 .hcBrand{display:inline-flex;align-items:center;gap:13px;font:29px Georgia,serif;color:#fff6dc;white-space:nowrap}
 .hcBrand img{width:56px;height:56px;object-fit:contain}
-#hcLinks{display:flex;flex-direction:row;position:static;align-items:center;justify-content:center;gap:clamp(24px,3.2vw,60px);height:100%;width:auto;margin:0;background:none;padding:0;border:none;direction:ltr}
+#hcLinks{display:flex;flex-direction:row;position:static;align-items:center;justify-content:center;gap:clamp(24px,3.2vw,60px);height:100%;width:auto;margin:0;background:none;padding:0;border:none;direction:var(--way)}
 #hcLinks a{position:relative;display:flex;align-items:center;height:100%;font:500 16px "Segoe UI",sans-serif;letter-spacing:.02em;border:none;padding:0;color:#f8f4e9;white-space:nowrap}
 #hcLinks a[aria-current]{color:#f1cd87}
 @media(hover:hover){#hcLinks a:hover{color:#f1cd87}}
@@ -18,7 +21,13 @@
 @media(hover:hover){#hcLinks a:hover:after{transform:scaleX(1)}}
 .hcDownload{display:flex;align-items:center;gap:9px;border:1px solid #c9a565;border-radius:5px;padding:11px 19px;color:#f2cf88;font-size:15px}
 @media(hover:hover){.hcDownload:hover{background:#e3bf7b;color:#132925}}
+.hcTools{display:flex;align-items:center;gap:10px}
+.hcTools .hcDownload{box-sizing:border-box;height:44px;padding-block:0}
+#hcTop .hcGlobe{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:0;padding:0;border:1px solid #c9a565;border-radius:5px;background:none;color:#f2cf88;cursor:pointer}
+@media(hover:hover){#hcTop .hcGlobe:hover{background:#e3bf7b;color:#132925}}
+#hcTop :is(.hcGlobe,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
 #hcTop .hcMenu{display:none}
+:root[lang=ar] :is(#hcAgency,#hcDownloads) :is(h1,h2){font-family:"Segoe UI",Tahoma,sans-serif}
 body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency{display:grid;grid-template-columns:42% 1fr;gap:6%;width:min(90%,1280px);max-width:none;height:auto;margin:clamp(32px,5vw,76px) auto;padding:0;font:16px/1.45 "Segoe UI",sans-serif}
 #hcAgency aside{display:flex;position:static;width:auto;height:auto;padding:clamp(24px,3vw,52px);align-items:flex-end;background:linear-gradient(0deg,#061c1af7,transparent 80%),url(oliveR4.jpg) center/cover;color:#fff;font:22px Arial}
@@ -38,7 +47,7 @@ body.agency{background:#f6f3ea;color:#14332e}
 @media(max-width:900px){
 #hcTop .hcInner{height:72px;gap:15px}
 .hcBrand{font-size:23px;gap:8px}.hcBrand img{width:44px;height:44px}
-.hcDownload{margin-left:auto;padding:9px}
+.hcTools{margin-inline-start:auto;gap:8px}.hcDownload{padding:0 12px}
 #hcTop .hcMenu{display:block;background:none;color:#f3d59a;border:none;font:26px Arial;padding:0;width:36px;height:44px;min-height:0}
 #hcLinks{display:none;position:absolute;top:100%;left:0;width:100%;background:#102b29f5;height:auto;flex-direction:column;align-items:stretch;gap:0;padding:0 5% 16px}
 #hcTop.expanded #hcLinks{display:flex}
@@ -49,6 +58,7 @@ body.agency{background:#f6f3ea;color:#14332e}
 }
 @media(max-width:560px){
 .hcDownload span{display:none}
+.hcTools .hcDownload{width:42px;height:42px;padding:0;justify-content:center}#hcTop .hcGlobe{width:42px;height:42px}
 #hcTop .hcInner{gap:8px;width:94%}
 .hcBrand{font-size:20px}
 #hcAgency form{grid-template-columns:1fr}
@@ -74,13 +84,12 @@ body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 #hcDownloads .hcDlCard strong{font:600 16px "Segoe UI",sans-serif;color:#102b29}
 #hcDownloads .hcDlCard span:not(.hcDlSwatch){font-size:14px;color:#5b6b66}
 #hcDownloads .hcDlCard bdi[dir=ltr]{white-space:nowrap}
-#hcDownloads .hcDlCard .hcDlSizes{text-align:left}
 #hcDownloads .hcDlCard em{font-style:normal;font-size:14px;font-weight:600;color:#865526;margin-top:4px}
 @media(max-width:560px){#hcDownloads .hcDlGrid{grid-template-columns:1fr 1fr;gap:12px}#hcDownloads .hcDlTabs button{padding:10px 12px;font-size:15px}#hcDownloads .hcDlCard{padding:8px 8px 10px}}
 /* No scroll bar beside the showroom or the sections opened over it; scrolling itself still works. */
 html:has(>body.home),.onepage,.framed{scrollbar-width:none}
 html:has(>body.home)::-webkit-scrollbar,.onepage::-webkit-scrollbar,.framed::-webkit-scrollbar{display:none}
 /* Every button answers the finger: it gives a little while it is held. The scale property leaves each element's own transform alone. */
-:is(#hcTop .hcDownload,#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
-:is(#hcTop .hcDownload,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
-@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
+:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
+:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
+@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
