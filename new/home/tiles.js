@@ -3,8 +3,8 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-import {light} from './../quality.js?v=2410cf5266'
-import {stone,photo} from './../stone.js?v=2410cf5266'
+import {light} from './../quality.js?v=8ee2c86dc1'
+import {stone,photo} from './../stone.js?v=8ee2c86dc1'
 const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
  porcelain:{stone:'cream',first:'120x60',gain:1,rough:.16,coat:.5},
