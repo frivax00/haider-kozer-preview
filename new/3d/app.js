@@ -1,6 +1,7 @@
 // /3d: the living room as a real 3D model (Phase 3 prototype).
-// room1.glb, room1-bake*.webp and room1-lightmap.webp come from 3d/blender/build_room1.py
-// (the owner's model 1.blend, baked in Cycles); the products from
+// Two rooms, loaded when they are asked for: the living room (room1*, from 3d/blender/build_room1.py
+// and fix_room1.py: the owner's model 1.blend) and the kitchen (kitchen*, build_kitchen.py), both
+// baked in Cycles. /3d?room=kitchen opens the kitchen. The products come from
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
@@ -86,7 +87,7 @@ let renderer
 try{
  renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile||devicePixelRatio<2,powerPreference:'high-performance'})
 }catch(err){
- fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الصالة ثلاثية الأبعاد.',err)
+ fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الغرف ثلاثية الأبعاد.',err)
  throw err
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2))
@@ -98,20 +99,27 @@ const scene=new THREE.Scene()
 // Behind the walls stands the colour of the walls, so no seam between two surfaces shows; the
 // bright sky stands outside the window only.
 scene.background=new THREE.Color(0x4a443c)
+let salonSky
 {
  const c=document.createElement('canvas');c.width=4;c.height=256
  const pen=c.getContext('2d'),g=pen.createLinearGradient(0,0,0,256)
  g.addColorStop(0,'#f8f4ea');g.addColorStop(.52,'#f3ecdd');g.addColorStop(.66,'#d9d2c4');g.addColorStop(1,'#b9b1a1')
  pen.fillStyle=g;pen.fillRect(0,0,4,256)
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace
- const sky=new THREE.Mesh(new THREE.PlaneGeometry(9,3.65),new THREE.MeshBasicMaterial({map:t}))
+ const sky=salonSky=new THREE.Mesh(new THREE.PlaneGeometry(9,3.65),new THREE.MeshBasicMaterial({map:t}))
  // No higher than the window needs: above it the sky shone through the corner of the walls.
  t.repeat.y=.73;sky.position.set(-3.6,.925,.9);sky.rotation.y=Math.PI/2;scene.add(sky)
 }
 const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
-// Eye height 1.6 m, mid-room, looking at the wall behind the sofa (three.js z = -0.58).
-// Same point as EYE in build_room1.py (Blender (x, y, z) is three.js (x, z, -y)).
-const EYE=new THREE.Vector3(0,1.6,3.3),HOME={yaw:0,pitch:-0.08,fov:68},FLOOR_VIEW={yaw:0,pitch:-0.7,fov:68}
+// Where the visitor stands in each room (three.js axes: Blender (x, y, z) is (x, z, -y); the same points
+// as EYE in the Blender files), the first look, the look at the floor, and where its light comes from.
+const ROOMS={
+ salon:{title:'الصالة ثلاثية الأبعاد',short:'الصالة',intro:'اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.',eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
+ // lift: more light where the room is dim (the half away from the window).
+ kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[0,1.5,1.75],home:{yaw:0,pitch:-.12,fov:66},floor:{yaw:0,pitch:-.62,fov:68},lamp:[-.32,2.6,-.4],sun:[-2.2,1.7,-.8],lift:0,furniture:1}
+}
+let room=ROOMS[new URLSearchParams(location.search).get('room')]?new URLSearchParams(location.search).get('room'):'salon'
+const EYE=new THREE.Vector3(...ROOMS[room].eye);let HOME=ROOMS[room].home,FLOOR_VIEW=ROOMS[room].floor
 camera.position.copy(EYE)
 let yaw=HOME.yaw,pitch=HOME.pitch,needsRender=true
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
@@ -149,14 +157,15 @@ function tileMaterial(roughness){
   uTile:{value:new THREE.Vector2(80,80)},
   uGrout:{value:0.3},
   uGroutColor:{value:new THREE.Color('#cbc3b3')},
-  uPattern:{value:0}
+  uPattern:{value:0},
+  uLift:{value:0}
  }
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0})
  m.userData.uniforms=uniforms
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader='varying vec2 vTileUv;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvTileUv=vec2(uv.x,1.0-uv.y)*100.0;')
-  shader.fragmentShader='varying vec2 vTileUv;\nuniform sampler2D uTileMap;\nuniform vec2 uTile;\nuniform float uGrout;\nuniform vec3 uGroutColor;\nuniform float uPattern;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec2 vTileUv;\nuniform sampler2D uTileMap;\nuniform vec2 uTile;\nuniform float uGrout;\nuniform vec3 uGroutColor;\nuniform float uPattern,uLift;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`
 	vec2 cm=vTileUv;
 	float row=floor(cm.y/uTile.y);
@@ -187,7 +196,7 @@ function tileMaterial(roughness){
    // Grout lines are matte whatever the tile finish (map_fragment runs first, same scope).
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\troughnessFactor=mix(roughnessFactor,0.9,grout);')
    // Baked lightmap = diffuse light; the environment map only adds reflections.
-   .replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );',''))
+   .replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );','').replace('* lightMapIntensity;','* lightMapIntensity*(1.0+uLift*exp(-8.0*dot(lightMapTexel.rgb,vec3(0.333))));'))
  }
  m.customProgramCacheKey=()=>'hc-tile'
  return m
@@ -220,28 +229,123 @@ function linen(){
  return t
 }
 
-// ---- Load the room
-const surfaces={}
-async function load(){
- const [gltf,lightMap,folds,decor]=await Promise.all([
-  new GLTFLoader().loadAsync('3d/room1.glb?v=7c1b5738cb'),
-  new THREE.TextureLoader().loadAsync('3d/room1-lightmap.webp?v=031f2d8b98'),
-  new THREE.TextureLoader().loadAsync('3d/room1-curtain.webp?v=eee0425f09'),
-  // The furniture of the calm corner, colour and light in one picture.
-  new THREE.TextureLoader().loadAsync(mobile?'3d/room1-decor-s.webp?v=e4c661a6fa':'3d/room1-decor.webp?v=d0df0e65bc'),
- ])
- // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
- const bake=await new THREE.TextureLoader().loadAsync(mobile?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04')
- for(const t of [lightMap,bake,folds,decor]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace}
- lightMap.channel=folds.channel=1
- bake.anisotropy=decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- const missing=[]
+// ---- Furniture. Its picture holds colour and light, too coarse for threads or pores; the structure of
+// each material comes from a small tiling picture (3d/blender/make_detail.py: red light and dark,
+// green and blue relief) laid over it at its real size, and a soft shine of the room on top.
+// size: metres per repeat; tone, relief: strength; along: the axis the grain of the wood follows.
+const DETAIL={boucle:'3d/detail/boucle.webp?v=988fcb08ae',pile:'3d/detail/pile.webp?v=885d539b07',weave:'3d/detail/weave.webp?v=58b173dbfb',plaster:'3d/detail/plaster.webp?v=0f46f00751',oak:'3d/detail/oak.webp?v=201585ecc9',travertine:'3d/detail/travertine.webp?v=7461dc5b91'}
+const KINDS={
+ boucle:{detail:'boucle',size:.46,tone:1,relief:.9,rough:.95,shine:.2},pile:{detail:'pile',size:.62,tone:1,relief:.8,rough:1,shine:0},
+ weave:{detail:'weave',size:.34,tone:.8,relief:.5,rough:.95,shine:.15},travertine:{detail:'travertine',size:.62,tone:1,relief:.6,rough:.32,shine:1},
+ plaster:{detail:'plaster',size:.9,tone:1,relief:1,rough:.9,shine:.2,form:1},ceiling:{detail:'plaster',size:1.7,tone:.35,relief:.18,rough:1,shine:0},
+ oak:{detail:'oak',size:.9,tone:1.3,relief:.5,rough:.42,shine:.35,along:'z'},wood:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:1,along:'x'},
+ // Kitchen: lacquered fronts, walnut with upright grain, stone top, dark steel, black glass.
+ lacquer:{detail:'plaster',size:.5,tone:.10,relief:.05,rough:.42,shine:.9},grain:{detail:'oak',size:.75,tone:1.15,relief:.4,rough:.42,shine:.9,along:'y'},stone:{detail:'plaster',size:.35,tone:.35,relief:.03,rough:.2,shine:1},
+ steel:{rough:.3,shine:1.2},glass:{rough:.07,shine:1.6},flat:{rough:1,shine:0},
+ ceramic:{rough:.45,shine:.6},satin:{rough:.4,shine:1},plain:{rough:.75,shine:.5}
+}
+const SOFA=['i2stay0041','i2stay0042','i2stay0043','i2stay0044','i2stay0046','i2stay0047']
+const real=[],details={}
+const PLANES={x:['q.zy','0.0,dx.b,dx.g','q.xz','dy.g,0.0,dy.b','q.xy','dz.g,dz.b,0.0'],y:['q.yz','0.0,dx.g,dx.b','q.xz','dy.g,0.0,dy.b','q.yx','dz.b,dz.g,0.0'],z:['q.zy','0.0,dx.b,dx.g','q.zx','dy.b,0.0,dy.g','q.xy','dz.g,dz.b,0.0']}      // how the picture lies on faces across x, y and z
+function furnitureMaterial(kind,map,strength,side,place){
+ if(kind==='gap')return new THREE.MeshBasicMaterial({color:0x060505})      // joints and toe-kick
+ const {detail,size=1,tone=0,relief=0,rough,shine,along='x',form=0}=KINDS[kind]||KINDS.plain
+ const m=new THREE.MeshStandardMaterial({color:0,emissive:new THREE.Color(strength,strength,strength),emissiveMap:map,roughness:rough,metalness:0,side})
+ m.userData.shine=shine;real.push(m)
+ if(!detail)return m
+ const uniforms={uDetail:{value:details[detail]},uSize:{value:size},uTone:{value:tone},uRelief:{value:relief},uForm:{value:form},uLamp:{value:new THREE.Vector3(...place.lamp)},uSun:{value:new THREE.Vector3(...place.sun)}},P=PLANES[along]
+ m.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,uniforms)
+  sh.vertexShader='varying vec3 vPlace;varying vec3 vOut;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvPlace=(modelMatrix*vec4(transformed,1.0)).xyz;vOut=mat3(modelMatrix)*objectNormal;')
+  sh.fragmentShader='uniform sampler2D uDetail;uniform float uSize,uTone,uRelief,uForm;uniform vec3 uLamp,uSun;varying vec3 vPlace;varying vec3 vOut;\n'+sh.fragmentShader
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+	vec3 flat_=normalize(vOut)*faceDirection,part=pow(abs(flat_),vec3(6.0));part/=part.x+part.y+part.z;
+	vec3 q=vPlace/uSize;
+	vec3 dx=texture2D(uDetail,${P[0]}).rgb*2.0-1.0,dy=texture2D(uDetail,${P[2]}).rgb*2.0-1.0,dz=texture2D(uDetail,${P[4]}).rgb*2.0-1.0;
+	vec3 bent=normalize(flat_+uRelief*(part.x*vec3(${P[1]})+part.y*vec3(${P[3]})+part.z*vec3(${P[5]})));
+	normal=normalize((viewMatrix*vec4(bent,0.0)).xyz);
+	// Which way the light comes from here: the paper lamp, the window and the bright ceiling.
+	vec3 lamp=uLamp-vPlace,sun=uSun-vPlace;
+	vec3 from=normalize(lamp/(0.4+dot(lamp,lamp))*1.6+normalize(sun)*0.6+vec3(0.0,0.45,0.0));
+	float structure=max(0.0,1.0+uTone*(part.x*dx.r+part.y*dy.r+part.z*dz.r))*clamp((0.6+0.4*dot(bent,from))/(0.6+0.4*dot(flat_,from)),0.3,1.8);
+	// The raked waves of the plaster disc (it looks towards -z) are finer than the baked light.
+	structure*=mix(1.0,(0.45+0.55*dot(flat_,from))/(0.45+0.55*dot(vec3(0.0,0.0,-1.0),from)),uForm*step(0.3,-flat_.z));`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance*=structure;')
+ }
+ m.customProgramCacheKey=()=>'hc-furniture-'+along
+ return m
+}
+
+// ---- Load the rooms. Each one keeps its model, light map and reflections; the two tile materials are shared.
+const rooms={}
+const picture=async url=>{const t=await new THREE.TextureLoader().loadAsync(url);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+const loadDetails=()=>loadDetails.once??=Promise.all(Object.entries(DETAIL).map(async([name,url])=>{const t=details[name]=await new THREE.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?4:8,renderer.capabilities.getMaxAnisotropy())}))
+// Approximate reflections: one cube map of the room from the eye position, blurred by PMREM.
+function reflections(group,surfaces,eye){
+ const target=new THREE.WebGLCubeRenderTarget(mobile?128:256,{type:THREE.HalfFloatType}),cube=new THREE.CubeCamera(0.05,30,target)
+ const others=Object.values(rooms).filter(x=>x.group.visible);for(const x of others)x.group.visible=false
+ cube.position.set(...eye);group.visible=true;surfaces.Floor.visible=false
+ cube.update(renderer,scene)
+ surfaces.Floor.visible=true;for(const x of others)x.group.visible=true
+ const pmrem=new THREE.PMREMGenerator(renderer),env=pmrem.fromCubemap(target.texture).texture
+ pmrem.dispose();target.dispose()
+ for(const m of real.splice(0)){m.envMap=env;m.envMapIntensity=m.userData.shine;m.needsUpdate=true}
+ return env
+}
+function finish(gltf,surfaces,lightMap,name,file){
+ const missing=['Floor','Walls'].filter(n=>!surfaces[n])
+ if(missing.length)throw Error(file+': missing '+missing.join(', '))
+ for(const n of ['Floor','Walls'])surfaces[n].material=n==='Walls'?wallMat:floorMat
+ scene.add(gltf.scene)
+ const light=n=>(surfaces[n].userData.hc_lightmap_intensity||1)*Math.PI*LIGHTMAP_EXPOSURE      // the light map is irradiance; three.js divides by pi
+ rooms[name]={group:gltf.scene,lightMap,wall:light('Walls'),ground:light('Floor'),env:null}
+ dress(name);rooms[name].env=reflections(gltf.scene,surfaces,ROOMS[name].eye);dress(name)
+}
+// Gives the tiles the light and the reflections of one room, and shows only that room.
+function dress(name){
+ const R=rooms[name]
+ for(const [n,x] of Object.entries(rooms))x.group.visible=n===name
+ salonSky.visible=name==='salon'
+ for(const [m,k,shine] of [[wallMat,R.wall,.5],[floorMat,R.ground,1]]){
+  if(!m.lightMap||!m.envMap!==!R.env)m.needsUpdate=true
+  m.userData.uniforms.uLift.value=ROOMS[name].lift;m.lightMap=R.lightMap;m.lightMapIntensity=k;m.envMap=R.env;m.envMapIntensity=shine
+ }
+}
+async function loadKitchen(){
+ const [gltf,lightMap,decor]=await Promise.all([new GLTFLoader().loadAsync('3d/kitchen.glb?v=2f0b073e2e'),picture('3d/kitchen-lightmap.webp?v=da985b9f98'),picture(mobile?'3d/kitchen-decor-s.webp?v=58f52e564e':'3d/kitchen-decor.webp?v=34cb5ff129'),loadDetails()])
+ lightMap.channel=1;decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ const surfaces={}
  gltf.scene.traverse(o=>{
   if(!o.isMesh)return
   surfaces[o.name]=o
-  if(o.name==='Decor'){const k=o.userData.hc_decor_intensity||1;o.material=new THREE.MeshBasicMaterial({map:decor,color:new THREE.Color(k,k,k)});return}
+  const furniture=[o,o.parent].find(n=>n.name==='Decor')
+  if(furniture)o.material=furnitureMaterial(o.material.name.slice(2),decor,furniture.userData.hc_decor_intensity||1,THREE.FrontSide,ROOMS.kitchen)
+ })
+ finish(gltf,surfaces,lightMap,'kitchen','kitchen.glb')
+}
+async function loadSalon(){
+ const surfaces={}
+ const [gltf,lightMap,folds,decor]=await Promise.all([
+  new GLTFLoader().loadAsync('3d/room1.glb?v=7914e0e191'),
+  picture('3d/room1-lightmap.webp?v=ffd924dae2'),
+  picture('3d/room1-curtain.webp?v=40833aa0b3'),
+  // The furniture of the calm corner, colour and light in one picture.
+  picture(mobile?'3d/room1-decor-s.webp?v=68538cdc88':'3d/room1-decor.webp?v=133943c821'),
+  loadDetails()
+ ])
+ // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
+ const bake=await picture(mobile?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04')
+ lightMap.channel=folds.channel=1
+ bake.anisotropy=decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ gltf.scene.traverse(o=>{
+  if(!o.isMesh)return
+  surfaces[o.name]=o
+  // One part for each material (M_boucle, M_wood...).
+  const furniture=[o,o.parent].find(n=>n.name==='Decor')
+  if(furniture){o.material=furnitureMaterial(o.material.name.slice(2),decor,(furniture.userData.hc_decor_intensity||1)*ROOMS.salon.furniture,THREE.FrontSide,ROOMS.salon);return}
   if(o.userData.hc_baked){
    const k=(o.userData.hc_bake_intensity||1)*LIGHTMAP_EXPOSURE
+   if(SOFA.includes(o.name)&&o.geometry.attributes.normal){o.material=furnitureMaterial('weave',bake,k,THREE.DoubleSide,ROOMS.salon);return}
    o.material=new THREE.MeshBasicMaterial({map:bake,color:new THREE.Color(k,k,k),side:THREE.DoubleSide})
    return
   }
@@ -255,29 +359,25 @@ async function load(){
    o.material=new THREE.MeshBasicMaterial({color:new THREE.Color(1.12,1,.82),map:linen(),lightMap:folds,lightMapIntensity:(o.userData.hc_lightmap_intensity||1)*Math.PI,side:THREE.DoubleSide})
    return
   }
-  // The lightmap is irradiance; three.js divides by pi in the diffuse term.
-  o.material=o.name==='Walls'?wallMat:floorMat
-  o.material.lightMap=lightMap
-  o.material.lightMapIntensity=(o.userData.hc_lightmap_intensity||1)*Math.PI*LIGHTMAP_EXPOSURE
  })
- for(const name of ['Floor','Walls'])if(!surfaces[name])missing.push(name)
- if(missing.length)throw Error('room1.glb: missing '+missing.join(', '))
- scene.add(gltf.scene)
-
- // Approximate reflections: one cube map of the room from the eye position, blurred by PMREM.
- const target=new THREE.WebGLCubeRenderTarget(mobile?128:256,{type:THREE.HalfFloatType})
- const cube=new THREE.CubeCamera(0.05,30,target)
- cube.position.copy(EYE)
- surfaces.Floor.visible=false
- cube.update(renderer,scene)
- surfaces.Floor.visible=true
- const pmrem=new THREE.PMREMGenerator(renderer)
- const env=pmrem.fromCubemap(target.texture).texture
- pmrem.dispose();target.dispose()
- floorMat.envMap=env;floorMat.envMapIntensity=1
- wallMat.envMap=env;wallMat.envMapIntensity=0.5
- floorMat.needsUpdate=wallMat.needsUpdate=true
+ finish(gltf,surfaces,lightMap,'salon','room1.glb')
 }
+// Shows a room; the first time its files are fetched, with the loading screen over the picture.
+let wanted=room
+async function enter(name){
+ wanted=name;all('#room button').forEach((b,i)=>press(b,Object.keys(ROOMS)[i]===name))
+ $('h1').textContent=ROOMS[name].title;$('.intro').textContent=ROOMS[name].intro
+ if(!rooms[name]){
+  loading.textContent='جارٍ تحميل '+ROOMS[name].short+'…';loading.hidden=false
+  loads[name]??=(name==='kitchen'?loadKitchen:loadSalon)()
+  try{await loads[name]}catch(e){loads[name]=null;throw e}
+ }
+ if(wanted!==name){dress(rooms[wanted]?wanted:room);return}
+ room=name;stats.room=name;dress(name);tween=null
+ EYE.set(...ROOMS[name].eye);HOME=ROOMS[name].home;FLOOR_VIEW=ROOMS[name].floor
+ camera.position.copy(EYE);({yaw,pitch}=HOME);camera.fov=HOME.fov;aim();loading.hidden=true
+}
+const loads={}
 
 // ---- Panel (mirrors vr/vr.js)
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v))
@@ -404,9 +504,10 @@ function frame(now){
  renderer.render(scene,camera)
 }
 
+all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.',err))})
 select(0)
 resize()
-load().then(()=>{
+enter(room).then(()=>{
  renderer.compile(scene,camera)
  renderer.render(scene,camera)
  stats.firstFrameMs=Math.round(performance.now()-started)
@@ -414,4 +515,4 @@ load().then(()=>{
  loading.hidden=true
  console.info('3D: room ready in '+stats.firstFrameMs+' ms')
  requestAnimationFrame(frame)
-}).catch(err=>fail('تعذّر تحميل الصالة ثلاثية الأبعاد. أعد تحميل الصفحة.',err))
+}).catch(err=>fail('تعذّر تحميل الغرفة ثلاثية الأبعاد. أعد تحميل الصفحة.',err))
