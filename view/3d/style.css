@@ -1,7 +1,8 @@
 /* /3d: the room fills the window; the menu, the choices and the buttons are glass over it, as on
    Home. --bar: the menu's height; --sheet: the choices on phones. app.js reads --bar and the
    panel's place to centre the picture in the free part. */
-:root{--bar:86px;--gold:#f3d59a;--line:#f3d59a66;--glass:#0f2a27b8;--cream:#fff9eb}
+:root{--way:rtl;--gold:#f3d59a;--line:#f3d59a66;--glass:#0f2a27b8;--cream:#fff9eb}
+:root[lang=en]{--way:ltr}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#0c2220;color:var(--cream);font:16px "Segoe UI",Tahoma,sans-serif}
@@ -11,9 +12,10 @@ h1,h2,p{margin:0}
 .room3d #hcTop{position:fixed;inset:0 0 auto;background:linear-gradient(#0c2220b3,#0c222073)}
 .room3d :is(#hcLinks a,.hcBrand){text-shadow:0 1px 6px #06121199}
 main{position:fixed;inset:0;direction:ltr}
-main button{cursor:pointer;color:inherit;font:inherit;border:1px solid #f3d59a4d;background:#ffffff0d;border-radius:7px;padding:7px 4px;transition:background .2s,border-color .2s}
+main button{cursor:pointer;color:inherit;font:inherit;border:1px solid #f3d59a4d;background:#ffffff0d;border-radius:7px;padding:7px 4px;transition:background .2s,border-color .2s,scale .16s cubic-bezier(.23,1,.32,1)}
+main button:active:not(:disabled){scale:.97}
 main button:disabled{opacity:.4;cursor:not-allowed}
-main button:hover:not(:disabled):not([aria-pressed=true]){border-color:var(--gold);background:#ffffff24}
+@media(hover:hover){main button:hover:not(:disabled):not([aria-pressed=true]){border-color:var(--gold);background:#ffffff24}}
 main button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#102b29;font-weight:600}
 main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px}
 .view:focus-visible{outline-offset:-3px}
@@ -21,7 +23,7 @@ main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px
 .view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
 .view:active{cursor:grabbing}
 .view canvas{width:100%;height:100%;display:block}
-.loading{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;direction:rtl;background:#0c2220;color:var(--gold)}
+.loading{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;direction:var(--way);background:#0c2220;color:var(--gold)}
 .loading a{font-weight:600;text-decoration:underline}
 .panel,.summary,.controls{border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 1px #ffffff24,0 10px 34px #0612114d}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.summary,.controls{background:#0f2a27f2}}
@@ -29,9 +31,9 @@ main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px
 .controls{left:20px;bottom:20px;gap:3px;padding:4px}
 .controls button{border:0;background:none;color:var(--gold);font:22px Arial;width:39px;height:39px;padding:0}
 .controls #full{font-size:19px}
-.summary{left:290px;bottom:20px;direction:rtl;min-height:49px}
+.summary{left:290px;bottom:20px;direction:var(--way);min-height:49px}
 /* The choices */
-.panel{position:absolute;right:28px;top:calc(var(--bar) + 20px);width:min(400px,34%);max-height:calc(100% - var(--bar) - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 22px;border-radius:16px;direction:rtl}
+.panel{position:absolute;right:28px;top:calc(var(--bar) + 20px);width:min(400px,34%);max-height:calc(100% - var(--bar) - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 22px;border-radius:16px;direction:var(--way)}
 .panel::-webkit-scrollbar{display:none}
 .heading,.line,.row{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:27px;font-weight:600;color:#f7d99b}
@@ -39,13 +41,14 @@ h2{font-size:17px;font-weight:600;color:#f7d99b}
 .heading b{font:600 12px "Segoe UI";letter-spacing:2px;color:#f7d99b;border:1px solid var(--line);padding:4px 10px;border-radius:14px}
 .switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:9px;padding:4px;border-radius:10px;background:#06171573;font-weight:600}
 #room{grid-template-columns:repeat(3,1fr)}
+:root[lang=en] #room{grid-template-columns:repeat(3,auto)}:root[lang=en] #room button{white-space:nowrap;font-size:15px}
 .switch button{border-color:transparent;background:none;padding:8px 4px}
 .line{margin:14px 0 8px;border-top:1px solid #f3d59a33;padding-top:12px}
 small,p{font-size:13px;color:#e9dfc8}
 p{margin-top:12px}
 .intro{margin:8px 0 4px}
 .row{margin:9px 0 6px;font-size:13px;color:#e9d3a4}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;direction:rtl}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;direction:var(--way)}
 .grid button{font-size:14px;white-space:nowrap;padding:7px 0}
 .grid.square{grid-template-columns:repeat(5,minmax(0,1fr))}
 .grid.square button{font-size:12.5px}
@@ -53,37 +56,64 @@ p{margin-top:12px}
 #samples button{font-size:13px;padding:3px 3px 6px}
 #samples i{display:block;background-size:cover;height:46px;border-radius:5px;margin-bottom:4px}
 /* Inside the home page its own "back" button stands under the menu, at the left. */
-@media(max-width:900px){:root{--bar:72px}}
-@media(min-width:781px) and (max-width:1000px){.summary{left:20px;bottom:80px}}
-@media(min-width:781px) and (max-height:790px){.panel{padding:14px 18px}h1{font-size:23px}.line{margin:9px 0 5px;padding-top:7px}.row{margin:5px 0 4px}.grid button{padding:5px 0}#samples i{height:32px}.switch{margin-top:7px}.switch button{padding:6px 4px}}
+@media(orientation:landscape) and (min-width:781px) and (max-width:1000px){.summary{left:20px;bottom:80px}}
+@media(orientation:landscape) and (min-width:781px) and (max-height:790px){.panel{padding:14px 18px}h1{font-size:23px}.line{margin:9px 0 5px;padding-top:7px}.row{margin:5px 0 4px}.grid button{padding:5px 0}#samples i{height:32px}.switch{margin-top:7px}.switch button{padding:6px 4px}}
 /* Phones: the choices are a glass sheet over the lower part of the room. */
-@media(max-width:780px){
- :root{--sheet:55%}
+@media(max-width:780px),(orientation:portrait) and (max-width:4000px){
+ :root{--sheet:47%}
  .panel{right:0;left:0;top:auto;bottom:0;width:auto;height:var(--sheet);max-height:none;padding:16px 16px 24px;border-width:1px 0 0;border-radius:20px 20px 0 0;box-shadow:inset 0 1px #ffffff24,0 -10px 34px #06121159}
  .panel button{min-height:42px}
  .summary,.controls{font-size:12px;padding:6px 10px;min-height:36px}
- .controls{left:10px;bottom:calc(var(--sheet) + 10px);padding:1px}
- .controls button{width:28px;height:34px;font-size:18px}
- .summary{left:auto;right:10px;bottom:calc(var(--sheet) + 10px);font-size:11px;padding:6px 8px}
+ .controls{left:10px;right:10px;justify-content:space-between;bottom:calc(var(--sheet)/var(--ui) + 10px);padding:1px 4px}
+ .controls button{flex:1;height:44px;font-size:20px}
+ .summary{left:auto;right:10px;top:calc(var(--bar)/var(--ui) + 10px);bottom:auto;min-height:44px;font-size:12px;padding:6px 12px}
  h1{font-size:23px}
   .grid.square button{font-size:12px}
 }
-@media(max-width:375px){.summary{bottom:calc(var(--sheet) + 54px)}}
 /* Phones held sideways */
-@media(max-height:540px) and (min-width:560px){.panel{left:auto;right:10px;top:calc(var(--bar) + 8px);bottom:8px;width:46%;height:auto;border-width:1px;border-radius:14px;padding:12px}.controls{bottom:10px}.summary{bottom:10px;left:10px;right:auto;bottom:62px}}
-@media(prefers-reduced-motion:reduce){main *{transition:none!important}}
+@media(max-height:540px) and (min-width:560px){.panel{left:auto;right:10px;top:calc(var(--bar) + 8px);bottom:8px;width:46%;height:auto;border-width:1px;border-radius:14px;padding:12px}.controls{bottom:10px;right:calc(46% + 20px)}.summary{top:auto;left:10px;right:auto;bottom:66px;min-height:36px}}
+@media(max-width:375px){.summary{padding:6px 8px;font-size:11px;gap:5px}}
+@media(prefers-reduced-motion:reduce){main *{transition:none!important;scale:none!important}}
 /* Full screen: the browser's own where it exists, otherwise (iPhone) the stage covers the page. */
 .stage.full{position:fixed;z-index:1000}
 main:has(.stage.full){z-index:1000}
 .stage.full .controls,.stage.full .summary{bottom:20px}
-@media(min-width:781px) and (max-width:1240px){.grid button,.grid.square button{padding-left:0;padding-right:0;font-size:12px;word-spacing:-2px}}
-@media(min-width:781px) and (max-width:1000px){.grid.square{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:780px),(orientation:portrait) and (max-width:4000px){.stage.full .summary{top:auto;bottom:78px}}
+@media(orientation:landscape) and (min-width:781px) and (max-width:1240px){.grid button,.grid.square button{padding-left:0;padding-right:0;font-size:12px;word-spacing:-2px}}
+@media(orientation:landscape) and (min-width:781px) and (max-width:1000px){.grid.square{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* From room to room: the last view moves closer and melts into the next one. */
 .veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform,opacity;transition:transform 16s cubic-bezier(.12,.62,.3,1),opacity .95s ease}
 .veil.closer{transform:scale(1.1)}.veil.out{opacity:0}
 .veil[hidden],.passing[hidden]{display:none}
-.passing{position:absolute;direction:rtl;z-index:3;left:50%;translate:-50% 0;max-width:calc(100% - 32px);white-space:nowrap;top:calc(var(--bar,84px) + 22px);padding:10px 18px 12px;border:1px solid #f1d69a3d;border-radius:12px;background:#0b2220b8;color:#f3e6c4;font-size:14px;overflow:hidden;animation:passing .4s ease both}
+.passing{position:absolute;direction:var(--way);z-index:3;left:50%;translate:-50% 0;max-width:calc(100% - 32px);white-space:nowrap;top:calc(var(--bar)/var(--ui) + 22px);padding:10px 18px 12px;border:1px solid #f1d69a3d;border-radius:12px;background:#0b2220b8;color:#f3e6c4;font-size:14px;overflow:hidden;animation:passing .4s ease both}
 .passing i{position:absolute;inset-inline:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:45% 100%;background-repeat:no-repeat;animation:run 1.5s linear infinite}
 @keyframes passing{from{opacity:0;transform:translateY(-6px)}}@keyframes run{from{background-position:-90% 0}to{background-position:190% 0}}
+@media(max-width:780px),(orientation:portrait) and (max-width:4000px){.passing{top:calc(var(--bar)/var(--ui) + 64px)}}
 @media(prefers-reduced-motion:reduce){.veil{transition:opacity .3s}.veil.closer{transform:none}.passing,.passing i{animation:none}}
+
+/* Large touch screens (--ui, nav.css) and fingers. */
+:is(.panel>*,.summary,.controls,.passing,.loading>*){zoom:var(--ui)}
+@media(any-pointer:coarse) and (min-width:1600px) and (orientation:landscape){.panel{width:calc(440px*var(--ui))}.summary{left:340px}}
+@media(any-pointer:coarse){
+ .controls button{width:46px;height:46px}.summary{min-height:56px;left:332px}
+ .panel button{min-height:44px}
+ /* Two short choices share one line, so that the taller buttons still fit. */
+ .panel{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start}
+ .panel>*{grid-column:1/-1;min-width:0}#surface{grid-column:1}#material{grid-column:2}
+ .row{margin:6px 0 4px}.line{margin:10px 0 6px;padding-top:8px}
+}
+/* Upright tables and iPads: the sheet below is wide, so it holds everything without scrolling. */
+@media(orientation:portrait) and (min-width:700px){
+ :root{--sheet:calc(372px*var(--ui) + 48px)}
+ /* What to change on one side, the sizes on the other. */
+ .panel{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;column-gap:10px;align-content:start;grid-template-rows:repeat(6,auto) 1fr;padding:24px 28px}
+ .panel>:is(.heading,#room,.intro,#sizes+.line,#samples,p){grid-column:1/3}#surface{grid-column:1}#material{grid-column:2}
+ #material+.line{grid-column:3/5;grid-row:1;border:0;margin:0;padding:0}#sizes{grid-column:3/5;grid-row:2/8}:is(#material+.line,#sizes){margin-inline-start:14px}
+ #samples i{height:60px}.controls{left:auto;right:auto;inset-inline-start:20px;gap:3px;justify-content:start}.controls button{flex:none;width:56px}.summary{font-size:14px;right:20px;left:auto}}
+@media(any-pointer:coarse) and (max-width:1000px) and (orientation:landscape){.summary{left:20px;bottom:86px}}
+@media(any-pointer:coarse) and (max-height:900px) and (orientation:landscape){.intro{display:none}}
+/* Three or four types (control panel): their buttons get a line of their own. */
+.many #material{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+@media(any-pointer:coarse){.many :is(#surface,#material){grid-column:1/-1}}
+@media(orientation:portrait) and (min-width:700px){:root:has(.many){--sheet:calc(430px*var(--ui) + 48px)}.many :is(#surface,#material){grid-column:1/3}.many #sizes{grid-row:2/9}}

@@ -1,3 +1,7 @@
+// Phones and iPads (little memory for pictures) and narrow windows get the light files. Touch tables are
+// computers with a large touch screen: they get everything in full.
+export const light=matchMedia('(max-width:780px)').matches||/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
+
 // Sharpness that follows the device: when the view keeps moving slower than about 38 pictures a second the
 // next steps are drawn a little coarser, and as soon as it rests the picture is drawn once at full
 // sharpness. A device that keeps up never sees a change.

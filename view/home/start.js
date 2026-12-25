@@ -1,10 +1,10 @@
 // Starts Home: the live showroom over its still picture (entrance.js), the sections that open over it
 // (onepage.js), and the flat panorama where the browser has no WebGL or the showroom cannot be loaded.
 const hero=document.querySelector('.hero'),journey=hero.parentElement,chapters=hero.querySelector('.chapters')
-const places=[...chapters.querySelectorAll('hc-place')].map(p=>[p.querySelector('h2').textContent,p.querySelector('a').getAttribute('href')])
+const places=[...chapters.querySelectorAll('hc-place')].map(p=>[[p.querySelector('h2').dataset.ar,p.querySelector('h2').dataset.en],p.dataset.href||p.querySelector('a').getAttribute('href')])
 function flatPanorama(){
  const canvas=document.createElement('canvas')
- canvas.setAttribute('aria-label','Haider Kozer panoramic showroom')
+ hcLang.name(canvas,'معرض Haider Kozer بانوراما','Haider Kozer panoramic showroom')
  hero.replaceChildren(canvas)
  hero.classList.remove('entrance','live')
  journey.classList.remove('walk')
@@ -48,5 +48,5 @@ function flatPanorama(){
 }
 function hasWebGL(){try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}}
 if(!hasWebGL())flatPanorama()
-else import('../home/entrance.js?v=4991629254').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
-import('../home/onepage.js?v=4991629254').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
+else import('../home/entrance.js?v=d24d64fb04').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
+import('../home/onepage.js?v=d24d64fb04').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))

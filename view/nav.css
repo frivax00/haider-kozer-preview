@@ -1,4 +1,14 @@
-#hcTop{display:block;direction:ltr;background:#102b29;color:#fff9eb;font:500 16px/1.4 "Segoe UI",sans-serif;height:auto;padding:0;margin:0;position:relative;border:0;width:100%;box-sizing:border-box}
+:root{--way:rtl}:root[lang=en]{--way:ltr}
+/* --bar: the height of the menu. --ui: how much larger the menu, the cards and the buttons are on the large
+   touch screens of the showroom's tables, which are read from further away and used with a finger. */
+:root{--bar:86px;--ui:1}
+@media(max-width:900px){:root{--bar:72px}}
+@media(any-pointer:coarse) and (min-width:1000px) and (min-height:1700px),(any-pointer:coarse) and (min-width:1600px) and (min-height:850px){:root{--ui:1.3;--bar:112px}}
+@media(any-pointer:coarse) and (min-width:1400px) and (min-height:2400px),(any-pointer:coarse) and (min-width:2400px) and (min-height:1250px){:root{--ui:1.75;--bar:150px}}
+@media(any-pointer:coarse) and (min-width:2000px) and (min-height:3400px),(any-pointer:coarse) and (min-width:3400px) and (min-height:1800px){:root{--ui:2.5;--bar:215px}}
+/* Until the words of the chosen language are in (lang.js), the others are not shown. */
+:root[lang=en]:not(.worded) [data-en]{visibility:hidden}
+#hcTop{display:block;direction:var(--way);background:#102b29;color:#fff9eb;font:500 16px/1.4 "Segoe UI",sans-serif;height:auto;padding:0;margin:0;position:relative;border:0;width:100%;box-sizing:border-box}
 #hcTop{position:sticky;top:0;z-index:99;background:#102b29cc;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid #f3d59a4d;box-shadow:inset 0 1px #ffffff24,0 8px 28px #0612111f}
 /* Glass over the showroom: clearer than over the light pages, where the text needs a darker ground. */
 .home #hcTop{background:linear-gradient(#0c2220b3,#0c222073)}
@@ -6,17 +16,25 @@
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#hcTop,.home #hcTop{background:#102b29}}
 .framed #hcTop{display:none}
 .hcInner{width:min(91%,1440px);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
-#hcTop .hcInner{height:86px}
+#hcTop .hcInner{height:calc(var(--bar)/var(--ui));zoom:var(--ui)}
 .hcBrand{display:inline-flex;align-items:center;gap:13px;font:29px Georgia,serif;color:#fff6dc;white-space:nowrap}
 .hcBrand img{width:56px;height:56px;object-fit:contain}
-#hcLinks{display:flex;flex-direction:row;position:static;align-items:center;justify-content:center;gap:clamp(24px,3.2vw,60px);height:100%;width:auto;margin:0;background:none;padding:0;border:none;direction:ltr}
+#hcLinks{display:flex;flex-direction:row;position:static;align-items:center;justify-content:center;gap:clamp(24px,3.2vw,60px);height:100%;width:auto;margin:0;background:none;padding:0;border:none;direction:var(--way)}
 #hcLinks a{position:relative;display:flex;align-items:center;height:100%;font:500 16px "Segoe UI",sans-serif;letter-spacing:.02em;border:none;padding:0;color:#f8f4e9;white-space:nowrap}
-#hcLinks a[aria-current],#hcLinks a:hover{color:#f1cd87}
+#hcLinks a[aria-current]{color:#f1cd87}
+@media(hover:hover){#hcLinks a:hover{color:#f1cd87}}
 #hcLinks a:after{content:"";position:absolute;bottom:17px;left:0;width:100%;height:2px;background:#e2bc73;transform:scaleX(0);transition:transform .2s}
-#hcLinks a[aria-current]:after,#hcLinks a:hover:after{transform:scaleX(1)}
+#hcLinks a[aria-current]:after{transform:scaleX(1)}
+@media(hover:hover){#hcLinks a:hover:after{transform:scaleX(1)}}
 .hcDownload{display:flex;align-items:center;gap:9px;border:1px solid #c9a565;border-radius:5px;padding:11px 19px;color:#f2cf88;font-size:15px}
-.hcDownload:hover{background:#e3bf7b;color:#132925}
+@media(hover:hover){.hcDownload:hover{background:#e3bf7b;color:#132925}}
+.hcTools{display:flex;align-items:center;gap:10px}
+.hcTools .hcDownload{box-sizing:border-box;height:44px;padding-block:0}
+#hcTop .hcGlobe{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:0;padding:0;border:1px solid #c9a565;border-radius:5px;background:none;color:#f2cf88;cursor:pointer}
+@media(hover:hover){#hcTop .hcGlobe:hover{background:#e3bf7b;color:#132925}}
+#hcTop :is(.hcGlobe,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
 #hcTop .hcMenu{display:none}
+:root[lang=ar] :is(#hcAgency,#hcDownloads) :is(h1,h2){font-family:"Segoe UI",Tahoma,sans-serif}
 body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency{display:grid;grid-template-columns:42% 1fr;gap:6%;width:min(90%,1280px);max-width:none;height:auto;margin:clamp(32px,5vw,76px) auto;padding:0;font:16px/1.45 "Segoe UI",sans-serif}
 #hcAgency aside{display:flex;position:static;width:auto;height:auto;padding:clamp(24px,3vw,52px);align-items:flex-end;background:linear-gradient(0deg,#061c1af7,transparent 80%),url(oliveR4.jpg) center/cover;color:#fff;font:22px Arial}
@@ -31,12 +49,13 @@ body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency input,#hcAgency textarea{width:100%;background:#fffefa;border:1px solid #c3c9bf;border-radius:4px;font:16px "Segoe UI";padding:11px;color:#132925;resize:vertical}
 #hcAgency textarea{min-height:80px;margin-top:5px}
 #hcAgency button{background:#173c36;color:#fff;padding:14px;border-radius:4px;font-weight:600}
-#hcAgency button:hover{background:#28564e}
+@media(hover:hover){#hcAgency button:hover{background:#28564e}}
 #hcAgency form small{color:#506560}
-@media(max-width:900px){
-#hcTop .hcInner{height:72px;gap:15px}
+/* Narrow screens and upright tables (enlarged by --ui, so their row is as short): the links open from a button. */
+@media(max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){
+#hcTop .hcInner{gap:15px}
 .hcBrand{font-size:23px;gap:8px}.hcBrand img{width:44px;height:44px}
-.hcDownload{margin-left:auto;padding:9px}
+.hcTools{margin-inline-start:auto;gap:8px}.hcDownload{padding:0 12px}
 #hcTop .hcMenu{display:block;background:none;color:#f3d59a;border:none;font:26px Arial;padding:0;width:36px;height:44px;min-height:0}
 #hcLinks{display:none;position:absolute;top:100%;left:0;width:100%;background:#102b29f5;height:auto;flex-direction:column;align-items:stretch;gap:0;padding:0 5% 16px}
 #hcTop.expanded #hcLinks{display:flex}
@@ -47,12 +66,14 @@ body.agency{background:#f6f3ea;color:#14332e}
 }
 @media(max-width:560px){
 .hcDownload span{display:none}
+.hcTools .hcDownload{width:42px;height:42px;padding:0;justify-content:center}#hcTop .hcGlobe{width:42px;height:42px}
 #hcTop .hcInner{gap:8px;width:94%}
 .hcBrand{font-size:20px}
 #hcAgency form{grid-template-columns:1fr}
 }
 @media(max-width:360px){.hcBrand img{width:35px;height:35px}.hcBrand{font-size:18px}}
 /* Downloads page (download/) */
+#hcDownloads,#hcAgency{zoom:var(--ui)}
 body.download{background:#f6f3ea;color:#14332e}
 body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 #hcDownloads{width:min(90%,1180px);margin:clamp(28px,5vw,64px) auto clamp(40px,6vw,88px);font:16px/1.45 "Segoe UI",sans-serif;color:#14332e}
@@ -62,19 +83,28 @@ body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 #hcDownloads .hcDlTabs{display:flex;gap:8px;border-bottom:1px solid #d9cfba;margin-bottom:8px}
 #hcDownloads .hcDlTabs button{font:600 16px "Segoe UI",sans-serif;background:none;color:#4c5f5a;border:0;border-bottom:2px solid transparent;padding:12px 18px;margin-bottom:-1px;cursor:pointer;min-height:0;height:auto;width:auto;line-height:1.2}
 #hcDownloads .hcDlTabs button[aria-selected=true]{color:#102b29;border-bottom-color:#c9a565}
-#hcDownloads .hcDlTabs button:hover{color:#865526}
+@media(hover:hover){#hcDownloads .hcDlTabs button:hover{color:#865526}}
 #hcDownloads .hcDlTabs button:focus-visible,#hcDownloads .hcDlCard:focus-visible{outline:2px solid #c9a565;outline-offset:2px}
 #hcDownloads h2{font:400 22px/1.3 Georgia,serif;color:#102b29;margin:30px 0 14px;padding:0;height:auto}
 #hcDownloads .hcDlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
 #hcDownloads .hcDlCard{display:flex;flex-direction:column;gap:4px;background:#fffdf8;border:1px solid #e2d9c6;border-radius:6px;padding:12px 12px 14px;color:#14332e;text-decoration:none;height:auto;min-height:0;font-weight:400;transition:border-color .2s,box-shadow .2s}
-#hcDownloads .hcDlCard:hover{border-color:#c9a565;box-shadow:0 4px 16px #10272114}
+@media(hover:hover){#hcDownloads .hcDlCard:hover{border-color:#c9a565;box-shadow:0 4px 16px #10272114}}
 #hcDownloads .hcDlSwatch{display:block;aspect-ratio:16/10;border-radius:4px;background:#eee center/cover;margin-bottom:8px;box-shadow:inset 0 0 0 1px #0000000f}
 #hcDownloads .hcDlCard strong{font:600 16px "Segoe UI",sans-serif;color:#102b29}
 #hcDownloads .hcDlCard span:not(.hcDlSwatch){font-size:14px;color:#5b6b66}
 #hcDownloads .hcDlCard bdi[dir=ltr]{white-space:nowrap}
-#hcDownloads .hcDlCard .hcDlSizes{text-align:left}
 #hcDownloads .hcDlCard em{font-style:normal;font-size:14px;font-weight:600;color:#865526;margin-top:4px}
 @media(max-width:560px){#hcDownloads .hcDlGrid{grid-template-columns:1fr 1fr;gap:12px}#hcDownloads .hcDlTabs button{padding:10px 12px;font-size:15px}#hcDownloads .hcDlCard{padding:8px 8px 10px}}
 /* No scroll bar beside the showroom or the sections opened over it; scrolling itself still works. */
 html:has(>body.home),.onepage,.framed{scrollbar-width:none}
 html:has(>body.home)::-webkit-scrollbar,.onepage::-webkit-scrollbar,.framed::-webkit-scrollbar{display:none}
+/* Every button answers the finger: it gives a little while it is held. The scale property leaves each element's own transform alone. */
+:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
+:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
+@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
+
+/* Fingers: every target of the menu is at least 44 px, and a long press opens no menu of the browser. */
+@media(any-pointer:coarse){#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop .hcGlobe{min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
+@media(any-pointer:coarse) and (max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){#hcLinks a{justify-content:start}}
+.home,.room3d{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html:has(>:is(.home,.room3d)){overscroll-behavior:none}

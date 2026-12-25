@@ -2,15 +2,17 @@
 // section opens in a panel over it, without leaving the page. Each section is still an ordinary
 // page of its own at its address; the panel shows that page in a frame (nav.js hides the menu
 // inside it). Started by start.js; places: the order of the stops in entrance.js.
+import {light} from './../quality.js?v=d24d64fb04'
 export default function onepage(hero,places){
- const root=document.documentElement,titles={'/download':'Downloads'}
+ const root=document.documentElement,titles={'/download':['التحميلات','Downloads']},{t}=hcLang
  for(const [name,href] of places)titles[href]=name
  const clean=h=>h==='/'?h:h.replace(/\/$/,''),known=Object.fromEntries(Object.keys(titles).map(h=>[clean(h),h]))
  const hash=h=>'#'+clean(h).slice(1),fromHash=()=>Object.values(known).find(h=>hash(h)===location.hash)
  root.classList.add('onepage')
  let panel=null,open=null,back=null,stop=0
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
- const title=document.title
+ const title=()=>{document.title=open?'Haider Kozer | '+t(...titles[open]):t(document.querySelector('title').dataset.ar,document.querySelector('title').dataset.en)}
+ hcLang.on(title)
  function mark(){
   const now=clean(open||(wanted?'/product/':stop?places[stop-1][1]:'/'))
   document.querySelectorAll('#hcLinks a').forEach(a=>{if(clean(a.getAttribute('href'))===now)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
@@ -24,14 +26,14 @@ export default function onepage(hero,places){
   if(mine===spare){spare=null;mine.inert=false;mine.className='onePanel under'}
   root.classList.add('covered')
   if(room){window.__hcEntrance?.goIn();root.classList.add('entering');arrive(mine)}else root.classList.remove('entering')
-  document.title='Haider Kozer | '+titles[href]
+  title()
   mine.querySelector('button').focus({preventScroll:true})
   mark()
  }
  // One section in its panel. The 3D room can be built ahead of time, unseen (spare), and is kept
  // for the next visit on computers: moving a frame in the page would load it again.
  let spare=null
- const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
+ const small=light
  function put(old){
   if(old.dataset.room!==undefined&&!small&&!spare&&old.querySelector('iframe')?.contentWindow?.__hc3d?.firstFrameMs){old.className='spareRoom';old.inert=true;spare=old}
   else old.remove()
@@ -42,10 +44,10 @@ export default function onepage(hero,places){
   // The 3D room runs under the glass menu, like the showroom.
   panel.className=hidden?'spareRoom':'onePanel'+(room?' under':'')
   if(hidden)panel.inert=true
-  panel.setAttribute('role','dialog');panel.setAttribute('aria-label',titles[href])
-  panel.innerHTML='<p role="status" lang="ar" dir="rtl">'+(room?'جارٍ فتح الصالة…':'جارٍ الفتح…')+'</p><button type="button" lang="ar" dir="rtl"><b aria-hidden="true">×</b> رجوع للمعرض</button>'
+  panel.setAttribute('role','dialog');hcLang.name(panel,...titles[href])
+  panel.innerHTML='<p role="status"'+(room?hcLang.text('جارٍ فتح الصالة…','Opening the room…'):hcLang.text('جارٍ الفتح…','Opening…'))+'</p><button type="button"><b aria-hidden="true">×</b> <span'+hcLang.text('رجوع للمعرض','Back to the showroom')+'</span></button>'
   const frame=document.createElement('iframe')
-  frame.title=titles[href];frame.allow='fullscreen'
+  frame.title=t(...titles[href]);frame.allow='fullscreen'
   frame.src=new URL(HC_PAGES[href]||HC_PAGES[href+'/'],document.baseURI).href
   frame.addEventListener('load',()=>{
    panel.classList.add(room?'loaded':'ready')
@@ -57,7 +59,15 @@ export default function onepage(hero,places){
    }catch{}
   })
   // Loading the room holds the page up for a moment: the camera sets off first.
-  if(room&&!hidden&&!calm&&window.__hcEntrance)setTimeout(()=>{if(panel.isConnected)panel.prepend(frame)},450)
+  // It is started when the camera has all but stopped before the door; its files are fetched on the way.
+  if(room&&!hidden&&!calm&&window.__hcEntrance){
+   const since=performance.now(),start=()=>{
+    if(!panel.isConnected)return
+    const t=performance.now()-since
+    if(window.__hcEntrance.moving&&t<9000)setTimeout(start,50);else panel.prepend(frame)
+   }
+   fetchRoom(true);setTimeout(start,450)
+  }
   else panel.prepend(frame)
   panel.querySelector('button').onclick=()=>leave()
   document.body.append(panel)
@@ -78,11 +88,8 @@ export default function onepage(hero,places){
   const look=()=>{
    if(panel!==mine)return
    const inside=mine.querySelector('iframe')?.contentWindow?.__hc3d
-   // Even when the room is ready at once, the camera first walks up the stairs; until the room is ready it
-   // goes on slowly along the gallery.
-   if(!calm&&walk&&!walk.atTop){setTimeout(look,40);return}
-   if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
-   // Then quickly through the door at the end: it opens, white light fills the picture, and the room comes
+   if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<30000){setTimeout(look,80);return}
+   // The camera is on its way up the stairs already and slows down before the door; now it speeds up: the door opens, white light fills the picture, and the room comes
    // out of the light.
    if(!calm&&inside?.firstFrameMs&&walk?.through(()=>{
     if(panel!==mine)return
@@ -96,21 +103,22 @@ export default function onepage(hero,places){
   }
   look()
  }
- // Its files are fetched as soon as the camera stands at its place, so entering is quick.
+ // Its files are fetched as soon as the camera stands at its place, so entering is quick. On computers this
+ // happens anywhere, once the showroom has been quiet for a moment (early).
  let warm=false
- function fetchRoom(){
+ function fetchRoom(now){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/room1.glb?v=2985505364','3d/room1-lightmap.webp?v=d163c54183','3d/room1-curtain.webp?v=f17d978147',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=09b42be1e2':'3d/room1-decor.webp?v=cbe49c316d'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/app.js?v=d24d64fb04','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=786b4396e6','3d/room1-hands.webp?v=b770d53a5f','3d/room1.glb?v=3b778ddd54','3d/room1-lightmap.webp?v=33f0d9ea31','3d/room1-curtain.webp?v=83d1acb005',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
-   if(spare||open||!stop||places[stop-1][1]!=='/3d'){warm=false;return}
+   if(spare)return
    const walk=window.__hcEntrance
-   if(walk&&(walk.going||Math.hypot(walk.now.x-walk.to.x,walk.now.z-walk.to.z,walk.now.yaw-walk.to.yaw)>.002)){setTimeout(ahead,200);return}
+   if(open||wanted||!walk||walk.moving){setTimeout(ahead,200);return}
    spare=build('/3d',true)
   }
-  if(!small)setTimeout(ahead,1200)
+  if(!small&&!now)setTimeout(ahead,600)
  }
  function hide(home){
   if(!open)return
@@ -120,21 +128,24 @@ export default function onepage(hero,places){
   if(home)old.classList.add('home')
   if(room)window.__hcEntrance?.goOut(home,old.classList.contains('ready'))
   setTimeout(()=>put(old),calm?0:room?home?1100:750:260)
-  document.title=title
+  title()
   if(back?.isConnected)back.focus({preventScroll:true})
   mark()
  }
  // Product, from the menu, the card or the address #product: the porcelain and ceramic tiles
  // float over the showroom (tiles.js). From the menu the camera first walks to its place.
- let tiles=null,wanted=false,from=null,trip=0,settled=0
+ let tiles=null,making=null,wanted=false,from=null,trip=0,settled=0
+ // The tiles are made ahead of time, while the camera stands (early), so they appear at once.
+ const make=()=>making??=import('../home/tiles.js?v=d24d64fb04').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=4991629254').then(m=>m.default({onclose:()=>close()}))}
-  catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
+  try{await make()}
+  catch(err){console.warn('Tiles unavailable',err);wanted=false;root.classList.remove('toTiles');return}
   if(!wanted)return
-  if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
-  root.classList.remove('settling');root.classList.add('floating');document.querySelector('main').inert=true
+  // The walk may still be on its last steps: going back must not bring back the scroll of this moment.
+  if(location.hash!=='#product'){history.scrollRestoration='manual';history.pushState({hc:'sizes'},'','#product')}
+  root.classList.remove('settling');root.classList.add('floating');root.classList.remove('toTiles');document.querySelector('main').inert=true
   tiles.show();mark()
  }
  // Opened by a click: that step is undone. Opened by a shared address: only the address changes.
@@ -145,20 +156,21 @@ export default function onepage(hero,places){
   if(wanted){tiles?.back();return}
   const walk=window.__hcEntrance
   if(!menu||!walk||Math.abs(walk.place-1)<.1){sizes();return}
-  walk.goTo(1)
+  // No title card on the way: the tiles themselves are the arrival.
+  root.classList.add('toTiles');walk.goTo(1)
   const turn=++trip;let arrived=0
   const look=()=>{if(turn!==trip)return
    // The visitor took over on the way: stay with them.
-   if(!walk.going&&Math.abs(walk.place-1)>.1)return
-   // The camera follows the scroll with a delay: wait until it stands still, then a moment more.
-   const {now,to}=walk,there=Math.abs(walk.place-1)<.03&&Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)<.03
+   if(!walk.going&&Math.abs(walk.place-1)>.1){root.classList.remove('toTiles');return}
+   // The tiles come while the camera glides the last bit to its place.
    if(!walk.going)arrived||=performance.now()
-   if(there||arrived&&performance.now()-arrived>2500)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
+   if(walk.near||arrived&&performance.now()-arrived>(walk.flying?9000:4000))sizes();else setTimeout(look,60)}
   look()
  }
  function away(){
   if(!wanted)return
   wanted=false;root.classList.remove('floating')
+  setTimeout(()=>{if(!wanted)history.scrollRestoration='auto'},500)
   if(!calm){root.classList.add('settling');clearTimeout(settled);settled=setTimeout(()=>root.classList.remove('settling'),1600)}
   document.querySelector('main').inert=false
   tiles?.hide();mark();if(from?.isConnected)from.focus({preventScroll:true})
@@ -174,7 +186,7 @@ export default function onepage(hero,places){
   if(wanted)history.replaceState({hc:'sizes'},'','#product');else clear()
   hide(home)
  }
- addEventListener('popstate',()=>{const href=fromHash();if(href==='/product/'){hide();sizes()}else if(href)show(href);else{hide();away()}})
+ addEventListener('popstate',()=>{const href=fromHash();if(href==='/product/'){hide();sizes()}else if(href==='/about/'){hide();away();about()}else if(href)show(href);else{hide();away()}})
  addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)leave();else if(wanted&&!tiles?.back())close()})
  addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -187,15 +199,33 @@ export default function onepage(hero,places){
   e.preventDefault();shut()
   if(page==='/product/'){product(menu);return}
   const n=places.findIndex(p=>p[1]===page)+1
+  // "About us" is a place in the showroom, not a page of its own.
+  if(page==='/about/'){if(open){const inside=open==='/3d';leave(inside)}about();return}
   if(menu&&!open&&walk&&n)walk.goTo(n);else enter(page)
  },true)
+ function about(){
+  const n=places.findIndex(p=>p[1]==='/about/')+1,walk=window.__hcEntrance
+  if(walk)walk.goTo(n);else hero.parentElement.querySelectorAll('hc-place')[n-1]?.scrollIntoView({behavior:calm?'auto':'smooth',block:'center'})
+ }
  const shut=()=>{const b=document.querySelector('#hcTop.expanded .hcMenu');if(b)b.click()}
  hero.addEventListener('hc:place',e=>{stop=e.detail;mark();if(stop&&places[stop-1][1]==='/3d')fetchRoom()})
  if(location.hash==='#360-Export')history.replaceState(null,'','#3d')      // the former panorama
+ const early=setInterval(()=>{
+  // Standing in the showroom, or in the open 3D room: a quiet moment either way.
+  if(document.hidden||wanted||!window.__hcEntrance||__hcEntrance.moving||open&&!panel?.classList.contains('ready')){calmSince=0;return}
+  calmSince||=performance.now();if(performance.now()-calmSince<1200)return
+  make().catch(()=>{});if(open)return
+  clearInterval(early);if(!small)fetchRoom()
+ },200)
+ let calmSince=0
  const first=fromHash()
  if(first==='/product/'){
   sizes()
   const wait=setInterval(()=>{if(window.__hcEntrance){clearInterval(wait);if(wanted)__hcEntrance.goTo(1)}},300)
+  setTimeout(()=>clearInterval(wait),30000)
+ }else if(first==='/about/'){
+  // The address opens at the place itself (without WebGL: at its card); from there the address is the home page's again.
+  const wait=setInterval(()=>{if(!window.__hcEntrance&&hero.classList.contains('entrance'))return;clearInterval(wait);about();history.replaceState(null,'',HC_PATH+location.search)},200)
   setTimeout(()=>clearInterval(wait),30000)
  }else if(first)show(first)
 }

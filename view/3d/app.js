@@ -5,72 +5,51 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=4991629254'
-import {quality} from './../quality.js?v=4991629254'
+import {load} from './../unpack.js?v=d24d64fb04'
+import {quality,light} from './../quality.js?v=d24d64fb04'
+import {stone,photo} from './../stone.js?v=d24d64fb04'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
 const view=$('.view'),canvas=$('canvas'),loading=$('.loading')
-const mobile=matchMedia('(max-width:780px),(pointer:coarse)').matches
+const mobile=light
 const bench=new URLSearchParams(location.search).has('bench')
 const stats=window.__hc3d={mobile}
 
-function fail(message,err){
+function fail(ar,en,err){
  loading.hidden=false
  stats.failed=true
- loading.innerHTML='<b>'+message+'</b><a href="/">رجوع للمعرض</a>'
+ loading.innerHTML='<b'+hcLang.text(ar,en)+'</b><a href="/"'+hcLang.text('رجوع للمعرض','Back to the showroom')+'</a>'
  if(err)console.error(err)
 }
 
-// ---- Data and choices (0 porcelain wall, 1 porcelain floor, 2 ceramic wall)
+// ---- Data and choices. A slot is one type on one surface (porcelain on the floor, ceramic on the wall...),
+// with the sizes and colours that may go there.
 const data=JSON.parse(document.getElementById('hc-data').textContent)
-const category=id=>data.categories.find(c=>c.id===id)
-const slotCats=[category('porcelain'),category('porcelain'),category('ceramic')]
-const slotProducts=slotCats.map(c=>data.products.filter(p=>p.category===c.id))
-const slotName=slot=>slotCats[slot].name+' '+(slot===1?'أرضي':'جداري')
-// Defaults are scene settings, checked against the data.
-const defaults=[{code:'TEST-P01',size:[160,80]},{code:'TEST-P02',size:[80,80]},{code:'TEST-C01',size:[90,30]}]
-const hasSize=(slot,[l,w])=>slotCats[slot].groups.some(g=>g.sizes.some(s=>s[0]===l&&s[1]===w))
-const settings=defaults.map(({code,size},slot)=>{
- let tile=slotProducts[slot].findIndex(p=>p.code===code)
- if(tile<0){console.warn('3D: الخامة الافتراضية '+code+' ('+slotName(slot)+') غير موجودة في data/products.json');tile=0}
- if(!hasSize(slot,size)){console.warn('3D: المقاس الافتراضي '+size.join(' × ')+' ('+slotName(slot)+') غير موجود في data/products.json');size=slotCats[slot].groups[0].sizes[0]}
- return {tile,size}
-})
-let active=0,wall=0
+// What the room opens with; a size or colour that is no longer in the data gives way to the middle one.
+const FIRST={'porcelain wall':['TEST-P01','160x80'],'porcelain floor':['TEST-P02','80x80'],'ceramic wall':['TEST-C01','90x30']}
+const slots=data.categories.flatMap(cat=>['wall','floor'].filter(s=>cat.surfaces.includes(s)).map(surface=>{
+ const groups=cat.groups.map(g=>({...g,sizes:g.sizes.filter(s=>(cat.only?.[s.join('x')]||surface)===surface)})).filter(g=>g.sizes.length)
+ const products=data.products.filter(p=>p.category===cat.id&&(p.only||surface)===surface),sizes=groups.flatMap(g=>g.sizes),[code,size]=FIRST[cat.id+' '+surface]||[]
+ return {cat,surface,groups,products,tile:Math.max(0,products.findIndex(p=>p.code===code)),size:sizes.find(s=>s.join('x')===size)||sizes[Math.floor(sizes.length/2)]}
+})).filter(s=>s.size&&s.products.length)
+const slotName=s=>hcLang.t(s.cat.name+' '+(s.surface==='floor'?'أرضي':'جداري'),s.cat.en+', '+s.surface)
+let wall=slots.findIndex(s=>s.surface==='wall'),ground=slots.findIndex(s=>s.surface==='floor'),active=wall
 
-// ---- Marble texture from rgb + seed. Copied from stone() in vr/vr.js (same algorithm, so
-// TEST-P01 here is the same stone as in the former VR 360, _archive/vr-360); keep the two in step. size > 512 draws the
-// same pattern at a higher resolution (coordinates are scaled back to the 512 grid), so the
-// stone stays sharp up close.
+// ---- The stones (stone.js), drawn or from a picture.
 const STONE_SIZE=mobile?512:1024
-function stone(rgb,seed,size=512){
- const c=document.createElement('canvas');c.width=c.height=size
- const ctx=c.getContext('2d'),im=ctx.createImageData(size,size),step=512/size
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const g=Array.from({length:65536},()=>rand()-.5)
- const at=(x,y)=>g[(x&255)+256*(y&255)]
- function noise(x,y){
-  const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b
-  return ((1-u)*at(a,b)+u*at(a+1,b))*(1-v)+((1-u)*at(a,b+1)+u*at(a+1,b+1))*v
- }
- for(let i=0;i<size*size;i++){
-  const x=(i%size)*step,y=Math.floor(i/size)*step
-  let n=0
-  for(let k=1;k<160;k*=2)n+=noise(x*k/125,y*k/125)/Math.pow(k,.72)
-  const vein=Math.abs(Math.sin(x*.015+y*.023+n*2.2))
-  const tone=n*34+(rgb[0]>130?-1:1)*(42*Math.exp(-vein*33)+17*Math.exp(-vein*5))+(rand()-.5)*8
-  for(let j=0;j<3;j++)im.data[i*4+j]=rgb[j]+tone
-  im.data[i*4+3]=255
- }
- ctx.putImageData(im,0,0)
- return c
+// Colours with a picture of the real stone (added in the control panel) are fetched first.
+const shots=new Map()
+const fetchStone=async p=>{
+ if(!p.image||shots.has(p.image))return
+ const img=new Image();img.src=new URL('../stones/'+p.image,import.meta.url).href
+ try{await img.decode();shots.set(p.image,img)}catch(err){console.warn('picture missing',p.image);shots.set(p.image,null)}
 }
 const stones=new Map()
 function stoneOf(p){
- const key=p.rgb.join()+'/'+p.seed
+ const img=shots.get(p.image),key=img?p.image+'/'+p.imageWidth:p.rgb.join()+'/'+p.seed
  if(!stones.has(key)){
-  const c=stone(p.rgb,p.seed,STONE_SIZE),texture=new THREE.CanvasTexture(c)
+  const c=img?photo(img,p.imageWidth,mobile?1024:2048):stone(p.rgb,p.seed,STONE_SIZE),texture=new THREE.CanvasTexture(c)
   // Small copy for the sample buttons.
   const thumb=document.createElement('canvas');thumb.width=thumb.height=128
   thumb.getContext('2d').drawImage(c,0,0,128,128)
@@ -89,7 +68,7 @@ let renderer
 try{
  renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile||devicePixelRatio<2,powerPreference:'high-performance'})
 }catch(err){
- fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الغرف ثلاثية الأبعاد.',err)
+ fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الغرف ثلاثية الأبعاد.','Your browser does not support WebGL, so the 3D rooms cannot be shown.',err)
  throw err
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2))
@@ -116,10 +95,10 @@ const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 // Where the visitor stands in each room (three.js axes: Blender (x, y, z) is (x, z, -y); the same points
 // as EYE in the Blender files), the first look, the look at the floor, and where its light comes from.
 const ROOMS={
- salon:{title:'الصالة ثلاثية الأبعاد',short:'الصالة',intro:'اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.',eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
+ salon:{title:['الصالة ثلاثية الأبعاد','The living room in 3D'],short:['الصالة','living room'],intro:['اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.','Choose a tile for the main wall or the floor and see it in the living room at once.'],eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
  // lift: more light where the room is dim (the half away from the window).
- kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[1.15,1.5,2.75],home:{yaw:.5,pitch:-.1,fov:62},floor:{yaw:.42,pitch:-.52,fov:66},lamp:[-.15,2.8,-.9],sun:[-2.8,1.75,-.85],lift:0,furniture:1},
- bath:{title:'الحمّام ثلاثي الأبعاد',short:'الحمّام',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.',eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
+ kitchen:{title:['المطبخ ثلاثي الأبعاد','The kitchen in 3D'],short:['المطبخ','kitchen'],intro:['اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.','Choose a tile for the wall or the floor and see it in the kitchen at once.'],eye:[1.15,1.5,2.75],home:{yaw:.5,pitch:-.1,fov:62},floor:{yaw:.42,pitch:-.52,fov:66},lamp:[-.15,2.8,-.9],sun:[-2.8,1.75,-.85],lift:0,furniture:1},
+ bath:{title:['الحمّام ثلاثي الأبعاد','The bathroom in 3D'],short:['الحمّام','bathroom'],intro:['اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.','Choose a tile for the wall or the floor and see it in the bathroom at once.'],eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
 }
 let room=ROOMS[new URLSearchParams(location.search).get('room')]?new URLSearchParams(location.search).get('room'):'salon'
 const EYE=new THREE.Vector3(...ROOMS[room].eye);let HOME=ROOMS[room].home,FLOOR_VIEW=ROOMS[room].floor
@@ -214,13 +193,12 @@ function tileMaterial(roughness,polished){
 }
 const wallMat=tileMaterial(0.42),floorMat=tileMaterial(0.12,!mobile)
 
-function applyTiles(material,slot){
- const {tile,size}=settings[slot]
+function applyTiles(material,{products,tile,size}){
  const u=material.userData.uniforms
- u.uTileMap.value=stoneOf(slotProducts[slot][tile]).texture
+ u.uTileMap.value=stoneOf(products[tile]).texture
  u.uTile.value.set(size[0],size[1])
  // Joints in a deeper tone of the stone (lighter on dark stones), so the chosen size reads clearly.
- const rgb=slotProducts[slot][tile].rgb,k=rgb[0]>110?.62:1.7
+ const rgb=products[tile].rgb,k=rgb[0]>110?.62:1.7
  u.uGroutColor.value.setRGB(...rgb.map(c=>Math.min(1,c/255*k)),THREE.SRGBColorSpace)
  needsRender=true
 }
@@ -249,7 +227,7 @@ const KINDS={
  boucle:{detail:'boucle',size:.46,tone:1,relief:.9,rough:.95,shine:.2},pile:{detail:'pile',size:.62,tone:1,relief:.8,rough:1,shine:0},
  weave:{detail:'weave',size:.34,tone:.8,relief:.5,rough:.95,shine:.15},travertine:{detail:'travertine',size:.62,tone:1,relief:.6,rough:.32,shine:1},
  plaster:{detail:'plaster',size:.9,tone:1,relief:1,rough:.9,shine:.2,form:1},ceiling:{detail:'plaster',size:1.7,tone:.35,relief:.18,rough:1,shine:0},
- oak:{detail:'oak',size:.9,tone:1.3,relief:.5,rough:.42,shine:.35,along:'z'},wood:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:1,along:'x'},
+ oak:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:.9,along:'z'},wood:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:1,along:'x'},
  // Kitchen: lacquered fronts, walnut with upright grain, stone top, dark steel, black glass.
  lacquer:{detail:'plaster',size:.5,tone:.10,relief:.05,rough:.42,shine:.9},grain:{detail:'oak',size:.75,tone:1.15,relief:.4,rough:.42,shine:.45,along:'y'},stone:{detail:'plaster',size:.35,tone:.35,relief:.03,rough:.2,shine:1},
  steel:{rough:.3,shine:.7},glass:{rough:.07,shine:1},flat:{rough:1,shine:0},
@@ -289,9 +267,27 @@ function furnitureMaterial(kind,map,strength,side,place){
 
 // ---- Load the rooms. Each one keeps its model, light map and reflections; the two tile materials are shared.
 const rooms={}
-const model=async url=>new GLTFLoader().parseAsync(await load(url),'')
-const picture=async url=>{const t=await new THREE.TextureLoader().loadAsync(url);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;return t}
-const loadDetails=()=>loadDetails.once??=Promise.all(Object.entries(DETAIL).map(async([name,url])=>{const t=details[name]=await new THREE.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?4:8,renderer.capabilities.getMaxAnisotropy())}))
+// Behind the showroom this page prepares itself while the visitor looks at the showroom. Every step that holds
+// the browser up for a moment first waits until the showroom's camera stands (standing), so no walk ever stutters.
+const nextFrame=()=>new Promise(go=>{const late=setTimeout(go,60);requestAnimationFrame(()=>{clearTimeout(late);go()})})
+canvas.addEventListener('webglcontextrestored',()=>location.reload())      // the pictures were let go (bitmap)
+const walking=()=>{try{return parent!==window&&!!parent.__hcEntrance?.moving}catch{return false}}
+const awaited=()=>{try{return parent.document.documentElement.classList.contains('covered')}catch{return true}}
+let patience=12000      // in all, once the visitor waits for the room, so it always arrives
+async function standing(){
+ if(!walking()&&(parent===window||awaited()))return new Promise(go=>setTimeout(go))      // the visitor waits: no pauses
+ await nextFrame();while(walking()&&patience>0){const at=performance.now();await nextFrame();if(awaited())patience-=performance.now()-at}}
+const model=async url=>{const file=await load(url,standing);await standing();return new GLTFLoader().parseAsync(file,'')}
+// Pictures are unpacked outside the script (ImageBitmap), and let go once the graphics card has them.
+const bitmap=async(url,flip)=>{
+ if(!self.createImageBitmap){const t=await new THREE.TextureLoader().loadAsync(url);t.flipY=flip;return t}
+ const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status)
+ const b=await createImageBitmap(await r.blob(),{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none'})
+ const t=new THREE.Texture(b);t.flipY=false;t.onUpdate=()=>{t.onUpdate=null;b.close()};t.needsUpdate=true
+ return t
+}
+const picture=async url=>{const t=await bitmap(url,false);t.colorSpace=THREE.SRGBColorSpace;return t}
+const loadDetails=()=>loadDetails.once??=Promise.all(Object.entries(DETAIL).map(async([name,url])=>{const t=details[name]=await bitmap(url,true);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?4:8,renderer.capabilities.getMaxAnisotropy())}))
 // Approximate reflections: one cube map of the room from the eye position, blurred by PMREM.
 function reflections(group,surfaces,eye){
  const target=new THREE.WebGLCubeRenderTarget(mobile?128:256,{type:THREE.HalfFloatType}),cube=new THREE.CubeCamera(0.05,30,target)
@@ -304,15 +300,27 @@ function reflections(group,surfaces,eye){
  for(const m of real.splice(0)){m.envMap=env;m.envMapIntensity=m.userData.shine;m.needsUpdate=true}
  return env
 }
-function finish(gltf,surfaces,lightMap,name,file){
+async function finish(gltf,surfaces,lightMap,name,file){
  const missing=['Floor','Walls'].filter(n=>!surfaces[n])
  if(missing.length)throw Error(file+': missing '+missing.join(', '))
  for(const n of ['Floor','Walls'])surfaces[n].material=n==='Walls'?wallMat:floorMat
  scene.add(gltf.scene)
  const light=n=>(surfaces[n].userData.hc_lightmap_intensity||1)*Math.PI*LIGHTMAP_EXPOSURE      // the light map is irradiance; three.js divides by pi
  rooms[name]={group:gltf.scene,floor:surfaces.Floor,lightMap,wall:light('Walls'),ground:light('Floor'),env:null}
+ // The pictures go to the graphics card and the shaders are built first, so taking the reflections is light work.
+ dress(name);await upload(gltf.scene)
+ const probe=new THREE.WebGLCubeRenderTarget(1,{type:THREE.HalfFloatType});renderer.setRenderTarget(probe);const built=build(gltf.scene);renderer.setRenderTarget(null)
+ await built;probe.dispose();await standing()
  dress(name);rooms[name].env=reflections(gltf.scene,surfaces,ROOMS[name].eye);dress(name)
 }
+// One picture in each frame.
+const sent=new WeakSet()
+async function upload(group){
+ const seen=new Set(Object.values(details))
+ group.traverse(o=>{for(const m of [o.material].flat())if(m)for(const v of [...Object.values(m),...Object.values(m.userData?.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)seen.add(v)})
+ for(const t of seen)if(!sent.has(t)){await standing();sent.add(t);renderer.initTexture(t)}
+}
+const build=what=>renderer.extensions.has('KHR_parallel_shader_compile')?renderer.compileAsync(what,camera,scene):Promise.resolve(renderer.compile(what,camera,scene))
 // Gives the tiles the light and the reflections of one room, and shows only that room.
 function dress(name){
  const R=rooms[name]
@@ -370,7 +378,7 @@ const pane=()=>{const m=new THREE.MeshStandardMaterial({color:0xdfeeea,transpare
 // and what stands outside the window.
 const FILES={
  kitchen:['3d/kitchen.glb?v=829f59b7a9','3d/kitchen-lightmap.webp?v=741861aea7','3d/kitchen-decor.webp?v=adad178051','3d/kitchen-decor-s.webp?v=ad6941d242','3d/kitchen-garden.webp?v=18d72976a2','3d/kitchen-garden-s.webp?v=3702a32ae8'],
- bath:['3d/bath.glb?v=667ad10e8e','3d/bath-lightmap.webp?v=a346f3501d','3d/bath-decor.webp?v=66c8b3fb01','3d/bath-decor-s.webp?v=b210f88e6e']
+ bath:['3d/bath.glb?v=6454c710c7','3d/bath-lightmap.webp?v=0718cf50c3','3d/bath-decor.webp?v=f208dae4a9','3d/bath-decor-s.webp?v=600d1aa63d']
 }
 async function loadBaked(name){
  const [glb,light,large,small,garden,garden2]=FILES[name]
@@ -387,7 +395,7 @@ async function loadBaked(name){
   else if(o.name==='Glass')o.material=pane()
   else if(o.name==='Mirror')silver(o,new THREE.Vector3(...ROOMS[name].eye))
  })
- finish(gltf,surfaces,lightMap,name,name+'.glb')
+ await prepared;await finish(gltf,surfaces,lightMap,name,name+'.glb')
 }
 // The clock high on the wall across from the visitor: a photograph of it from exactly this spot, with its
 // shadow on the marble (3d/blender/clock.py), and over it two hands that show the real time.
@@ -411,12 +419,12 @@ function clock(face,strip,light){
 async function loadSalon(){
  const surfaces={}
  const [gltf,lightMap,folds,decor,dial,hands]=await Promise.all([
-  model('3d/room1.glb?v=2985505364'),
-  picture('3d/room1-lightmap.webp?v=d163c54183'),
-  picture('3d/room1-curtain.webp?v=f17d978147'),
+  model('3d/room1.glb?v=3b778ddd54'),
+  picture('3d/room1-lightmap.webp?v=33f0d9ea31'),
+  picture('3d/room1-curtain.webp?v=83d1acb005'),
   // The furniture of the calm corner, colour and light in one picture.
-  picture(mobile?'3d/room1-decor-s.webp?v=09b42be1e2':'3d/room1-decor.webp?v=cbe49c316d'),
-  picture('3d/room1-clock.webp?v=dfdee54d28'),picture('3d/room1-hands.webp?v=3898ac7c45'),
+  picture(mobile?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'),
+  picture('3d/room1-clock.webp?v=786b4396e6'),picture('3d/room1-hands.webp?v=b770d53a5f'),
   loadDetails()
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
@@ -447,7 +455,7 @@ async function loadSalon(){
   }
  })
  gltf.scene.add(clock(dial,hands,(surfaces.Walls.userData.hc_clock_intensity||.08)*ROOMS.salon.furniture*2.2))
- finish(gltf,surfaces,lightMap,'salon','room1.glb')
+ await prepared;await finish(gltf,surfaces,lightMap,'salon','room1.glb')
 }
 // From room to room: the last view stays as a picture that slowly moves closer while the next room is
 // fetched and prepared (it runs outside the script, so it never stutters), then melts into the new room.
@@ -455,15 +463,18 @@ const veil=document.createElement('canvas'),passing=document.createElement('div'
 veil.className='veil';veil.hidden=true;passing.className='passing';passing.hidden=true;passing.setAttribute('role','status');view.append(veil);view.parentElement.append(passing)
 let label=0,sorry=false
 function leave(name){
- clearTimeout(label);sorry=false;passing.style.left=free.w/2+'px';passing.innerHTML='<span>ننتقل إلى '+ROOMS[name].short+'</span><i></i>'
+ clearTimeout(label);sorry=false;passing.style.left=free.w/2+'px';passing.innerHTML='<span'+hcLang.text('ننتقل إلى '+ROOMS[name].short[0],'Going to the '+ROOMS[name].short[1])+'</span><i></i>'
  label=setTimeout(()=>{passing.hidden=!!rooms[name]},250)
  if(!veil.hidden&&!veil.classList.contains('out'))return
  draw();veil.width=canvas.width;veil.height=canvas.height;veil.getContext('2d').drawImage(canvas,0,0)
  veil.className='veil';veil.hidden=false;veil.style.transformOrigin=free.w/2+'px 50%';veil.getBoundingClientRect();veil.classList.add('closer')
 }
+// Gets a room ready before it is shown: its pictures go to the graphics card one in each frame, then its
+// shaders are built, so that nothing stands still meanwhile (the showroom may be walking behind this page).
+async function warm(){await upload(rooms[room].group);await standing();await build(scene);await standing()}
 const painted=()=>new Promise(go=>{setTimeout(go,120);requestAnimationFrame(()=>requestAnimationFrame(go))})
 async function arrive(name){
- camera.fov=HOME.fov+9;aim();renderer.compile(scene,camera);draw();await painted()
+ camera.fov=HOME.fov+9;aim();await warm();draw();await painted()
  if(sorry)sorry=false;else{clearTimeout(label);passing.hidden=true}
  if(wanted!==name)return
  veil.classList.add('out');look(HOME,1700);setTimeout(()=>{if(veil.classList.contains('out'))veil.hidden=true},1000)
@@ -472,9 +483,9 @@ async function arrive(name){
 let wanted=room
 async function enter(name){
  wanted=name;all('#room button').forEach((b,i)=>press(b,Object.keys(ROOMS)[i]===name))
- $('h1').textContent=ROOMS[name].title;$('.intro').textContent=ROOMS[name].intro
+ hcLang.put($('h1'),...ROOMS[name].title);hcLang.put($('.intro'),...ROOMS[name].intro)
  const first=!stats.firstFrameMs
- if(first)loading.textContent='جارٍ تحميل '+ROOMS[name].short+'…';else leave(name)
+ if(first)hcLang.put(loading,'جارٍ تحميل '+ROOMS[name].short[0]+'…','Loading the '+ROOMS[name].short[1]+'…');else leave(name)
  if(!rooms[name]){
   if(!first)await painted()
   loads[name]??=(name==='salon'?loadSalon():loadBaked(name))
@@ -483,7 +494,7 @@ async function enter(name){
    if(first)throw e
    // The connection dropped: stay in the room that is open, say so for a moment.
    console.warn('room not loaded',name);if(wanted!==name)return
-   enter(room);clearTimeout(label);passing.innerHTML='<span>تعذّر تحميل '+ROOMS[name].short+'. جرّب مرة ثانية.</span>';passing.hidden=false
+   enter(room);clearTimeout(label);passing.innerHTML='<span'+hcLang.text('تعذّر تحميل '+ROOMS[name].short[0]+'. جرّب مرة ثانية.','The '+ROOMS[name].short[1]+' could not be loaded. Try again.')+'</span>';passing.hidden=false
    label=setTimeout(()=>{passing.hidden=true},4000);sorry=true;return
   }
  }
@@ -497,38 +508,45 @@ const loads={}
 
 // ---- Panel (mirrors vr/vr.js)
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v))
+// One button for each type; with more than two they get a line of their own.
+$('#material').innerHTML=data.categories.map(c=>'<button type="button"'+hcLang.text(c.name,c.en)+'</button>').join('')
+$('.panel').classList.toggle('many',data.categories.length>2)
+// Real products only: nothing says TEST or sample any more.
+if(!data.products.some(p=>/^TEST-/i.test(p.code))){$('.heading b').hidden=true;hcLang.put($('#materials'),'الخامات','Materials');hcLang.put($('#note'),'مقاسات الغرفة تقديرية.','The size of the room is approximate.')}
+// The slot of a type on the surface that is open now.
+const slotOf=cat=>slots.findIndex(s=>s.cat===cat&&s.surface===slots[active].surface)
 function update(){
- const {size,tile}=settings[active]
- if(active!==1)wall=active
- applyTiles(wallMat,wall)
- applyTiles(floorMat,1)
- all('#material button').forEach((b,i)=>{press(b,i===Number(active===2));b.disabled=active===1&&!slotCats[i?2:0].surfaces.includes('floor')})
- all('#surface button').forEach((b,i)=>press(b,i===Number(active===1)))
+ const {size,tile,cat,surface,products}=slots[active]
+ applyTiles(wallMat,slots[wall])
+ applyTiles(floorMat,slots[ground])
+ all('#material button').forEach((b,i)=>{press(b,data.categories[i]===cat);b.disabled=slotOf(data.categories[i])<0})
+ all('#surface button').forEach((b,i)=>press(b,i===Number(surface==='floor')))
  all('#samples button').forEach((b,i)=>press(b,i===tile))
  all('#sizes button').forEach(b=>press(b,b.textContent===size.join(' × ')))
- $('#code').textContent=slotProducts[active][tile]?.code||''
- $('.summary').innerHTML=slotName(active)+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> سم'
+ $('#code').textContent=products[tile].code
+ $('.summary').innerHTML=slotName(slots[active])+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')
 }
+hcLang.on(update)
 function select(i){
- active=i
+ active=i;if(slots[i].surface==='wall')wall=i;else ground=i
  $('#sizes').replaceChildren()
- for(const {label,sizes} of slotCats[i].groups){
+ for(const {label,en,sizes} of slots[i].groups){
   const div=document.createElement('div')
-  div.innerHTML='<div class="row">'+label+'</div><div class="grid '+(sizes.every(([l,w])=>l!==w)?'':'square')+'"></div>'
+  div.innerHTML='<div class="row"'+hcLang.text(label,en)+'</div><div class="grid '+(sizes.every(([l,w])=>l!==w)?'':'square')+'"></div>'
   for(const size of sizes){
    const b=document.createElement('button')
    b.dir='ltr';b.textContent=size.join(' × ')
-   b.onclick=()=>{settings[active].size=size;update()}
+   b.onclick=()=>{slots[active].size=size;update()}
    div.lastChild.append(b)
   }
   $('#sizes').append(div)
  }
  $('#samples').replaceChildren()
- slotProducts[i].forEach((p,n)=>{
+ slots[i].products.forEach((p,n)=>{
   const b=document.createElement('button')
-  b.innerHTML='<i></i>'+p.name
+  b.innerHTML='<i></i><span'+hcLang.text(p.name,p.en)+'</span>'
   b.querySelector('i').style.backgroundImage='url('+stoneOf(p).url+')'
-  b.onclick=()=>{settings[active].tile=n;update()}
+  b.onclick=()=>{slots[active].tile=n;update()}
   $('#samples').append(b)
  })
  update()
@@ -546,9 +564,9 @@ function look(to,ms=450){
 }
 // Called by the showroom as it fades into this room: the camera comes to rest from a step back.
 stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=82;aim();draw();look(HOME,2200)}
-const focus=()=>look(active===1?FLOOR_VIEW:HOME)
-all('#material button').forEach((b,i)=>b.onclick=()=>{if(b.disabled)return;if((active===2)!==Boolean(i)){select(i?2:0);focus()}})
-all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i===1?1:wall);focus()})
+const focus=()=>look(slots[active].surface==='floor'?FLOOR_VIEW:HOME)
+all('#material button').forEach((b,i)=>b.onclick=()=>{const to=slotOf(data.categories[i]);if(to>=0&&to!==active){select(to);focus()}})
+all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i?ground:wall);focus()})
 
 // ---- Looking around: drag to turn, wheel or pinch to zoom (field of view). The camera
 // stays at the eye position, so it can never leave the room.
@@ -586,7 +604,7 @@ const stage=view.closest('.stage')||view.parentElement,fullBtn=$('#full')
 function setFull(on){
  stage.classList.toggle('full',on)
  fullBtn.setAttribute('aria-pressed',String(on))
- fullBtn.setAttribute('aria-label',on?'الخروج من ملء الشاشة':'ملء الشاشة')
+ hcLang.name(fullBtn,...(on?['الخروج من ملء الشاشة','Leave full screen']:['ملء الشاشة','Full screen']))
  resize()
 }
 fullBtn.onclick=()=>{
@@ -623,15 +641,22 @@ function frame(now){
  draw()
 }
 
-all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.',err))})
-select(0)
+all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.','The room could not be loaded. Reload the page.',err))})
 resize()
-enter(room).then(()=>{
- renderer.compile(scene,camera)
- draw()
+// The stones are drawn one at a time, then the panel is filled.
+const prepared=(async()=>{for(const p of new Set(slots.flatMap(s=>s.products))){await fetchStone(p);await standing();stoneOf(p)}select(active)})()
+// The graphics card finishes its first pictures after the script is done with them: the camera of the showroom
+// must not set off again before that.
+async function drawnBy(){
+ const gl=renderer.getContext(),mark=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),since=performance.now();gl.flush()
+ while(gl.clientWaitSync(mark,0,0)===gl.TIMEOUT_EXPIRED&&performance.now()-since<4000)await new Promise(go=>setTimeout(go,8))
+ gl.deleteSync(mark)
+}
+enter(room).then(warm).then(async()=>{
+ draw();await drawnBy();draw();await drawnBy()
  stats.firstFrameMs=Math.round(performance.now()-started)
  stats.pixelRatio=renderer.getPixelRatio()
  loading.hidden=true
  console.info('3D: room ready in '+stats.firstFrameMs+' ms')
  requestAnimationFrame(frame)
-}).catch(err=>fail('تعذّر تحميل الغرفة ثلاثية الأبعاد. أعد تحميل الصفحة.',err))
+}).catch(err=>fail('تعذّر تحميل الغرفة ثلاثية الأبعاد. أعد تحميل الصفحة.','The 3D room could not be loaded. Reload the page.',err))
