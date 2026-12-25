@@ -1,0 +1,164 @@
+/* Haider Kozer: what every page starts from, then the showroom (Home). The menu, Downloads and Agency
+   are in nav.css, the 3D rooms in 3d/style.css. The styles of the first site are in _archive/site-shell-v1. */
+*{box-sizing:border-box}
+body{--gold:#e0b588;margin:0;background:#162e2c;color:#faf6ed;font:20px/1.2 "Segoe UI",Tahoma,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;border:0}
+button{cursor:pointer;background:none;color:inherit}
+h1,p{margin:0}h2{font-size:20px}
+.skip{position:fixed;top:-70px;z-index:100;background:#162e2c;color:#faf6ed;padding:10px}.skip:focus{top:0}
+.hero{position:relative;overflow:hidden;background:#192e2b}
+.hero canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}.hero canvas:active{cursor:grabbing}
+/* The flat panorama, without WebGL. */
+.hero:not(.entrance){height:clamp(500px,calc(100svh - 86px),910px)}
+@media(max-width:900px){.hero:not(.entrance){height:74svh}}
+
+/* Home entrance in 3D (home/entrance.js): a still first, the live scene fades in over it. */
+/* The hero runs under the glass menu, so it starts at the very top of the window. */
+.journey{position:relative;margin-top:-86px}
+.journey.walk{height:calc(100svh + (var(--stops) - 1)*95svh)}
+body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;border:0;direction:ltr;isolation:isolate}
+@media(max-width:900px){.journey{margin-top:-72px}}
+/* A section opened over the showroom (home/onepage.js). */
+.onepage.covered{overflow:hidden}
+.onePanel{position:fixed;inset:86px 0 0;z-index:98;background:#0c2220;animation:hcPanel .35s cubic-bezier(.2,.7,.2,1)}
+@media(max-width:900px){.onePanel{inset:72px 0 0}}
+.onePanel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}
+.onePanel.ready iframe{opacity:1}
+.onePanel p{position:absolute;inset:0;margin:auto;height:1.5em;text-align:center;color:#f3d59a;font:18px "Segoe UI",Tahoma,sans-serif}
+.onePanel.ready p{display:none}
+.onePanel button{position:absolute;left:20px;bottom:20px;height:auto;width:auto;min-height:44px;padding:8px 18px;display:flex;align-items:center;gap:8px;border:1px solid #f3d59a80;border-radius:24px;background:#0c2220c7;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f7d99b;font:600 15px/1.2 "Segoe UI",Tahoma,sans-serif;cursor:pointer;box-shadow:0 6px 24px #0006}
+.onePanel button b{font-size:22px;line-height:1}
+.onePanel button:hover{background:#173c36}
+.onePanel button:focus-visible{outline:2px solid #f3d59a;outline-offset:3px}
+.onePanel.under{inset:0;background:none;animation:none}
+.spareRoom{position:fixed;inset:0;z-index:-1;opacity:0;pointer-events:none}
+.spareRoom iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}
+.onePanel.under iframe{transition:opacity 1.1s cubic-bezier(.4,0,.3,1)}
+.onePanel.under.lit:not(.leaving) iframe{transition:none}
+/* The light behind the door upstairs, on the way into the 3D room (home/entrance.js). */
+.flash{position:fixed;inset:0;z-index:98;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 48%,#fffefa 30%,#fff6e2)}
+.flash[hidden]{display:none}
+.onePanel.door>p{opacity:0;transition:opacity .3s}
+.flash.gone{opacity:0!important;transition:opacity .9s cubic-bezier(.3,0,.3,1)}
+.onePanel.under>button{opacity:0;transition:opacity .5s .7s}
+.onePanel.under.ready>button{opacity:1}
+.onePanel.under p{inset:auto 0 40px;width:max-content;height:auto;margin:auto;padding:11px 22px;display:flex;align-items:center;gap:12px;font-size:16px;border:1px solid #f3d59a66;border-radius:24px;background:#0c2220b3;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:hcWait .4s .25s both}
+.onePanel.under p:before{content:"";width:16px;height:16px;border:2px solid #f3d59a40;border-top-color:#f3d59a;border-radius:50%;animation:hcTurn .9s linear infinite}
+.onePanel.under.ready p{display:flex;animation:none;opacity:0;transition:opacity .4s;pointer-events:none}
+.onePanel.under.leaving{animation:none;pointer-events:none}
+.onePanel.under.leaving :is(iframe,button,p){opacity:0;transition:opacity .7s ease}
+.onePanel.under.leaving.home :is(iframe,button,p){transition:opacity 1.05s ease-in-out}
+.onepage.entering .hero.live :is(.spots,.look,.dragHint,.chapters){opacity:0;transition:opacity .5s ease;pointer-events:none}
+@keyframes hcWait{from{opacity:0;transform:translateY(8px)}}
+@keyframes hcTurn{to{transform:rotate(1turn)}}
+.onePanel.under>button{top:106px;bottom:auto}
+@media(max-width:900px){.onePanel.under>button{top:82px;left:10px}}
+.onePanel.leaving{animation:hcPanel .26s reverse forwards}
+/* The porcelain and ceramic tiles floating over the showroom (home/tiles.js). */
+.onepage.floating{overflow:hidden}
+.hero.entrance>canvas{transform-origin:50% 45%}
+.floating .hero.entrance>canvas{filter:blur(9px) brightness(.5) saturate(.9);transform:scale(1.04);transition:filter .5s,transform .6s}
+.floating body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters,.chapters hc-place){visibility:hidden;opacity:0}
+.tileShow{position:fixed;inset:86px 0 0;z-index:97;margin:0;padding:0;direction:rtl;color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
+.tileShow.leaving{animation:hcTilesOut 1.25s ease-in-out both;pointer-events:none}
+@keyframes hcTilesOut{to{opacity:0}}
+/* Back to the showroom: it comes into focus slowly, then its marks return. */
+.settling .hero.entrance>canvas{transition:filter 1.4s ease-in-out,transform 1.5s ease-in-out}
+.settling body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters){animation:hcSettle .8s .75s ease-out backwards}
+@keyframes hcSettle{from{opacity:0}}
+@keyframes hcTiles{from{opacity:0}}
+.tileShow canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tileShow h2{position:absolute;inset:clamp(14px,4vh,40px) 0 auto;margin:0;text-align:center;font:600 clamp(24px,3vw,38px)/1.3 "Segoe UI",Tahoma,sans-serif;color:#f7d99b;pointer-events:none;transition:opacity .3s}
+.tileShow button{font:600 16px/1.3 "Segoe UI",Tahoma,sans-serif;color:#f7d99b;cursor:pointer;height:auto;width:auto}
+.tileShow :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:3px}
+.tileName{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:2px;min-width:132px;padding:9px 20px 11px;border:1px solid #f3d59a80;border-radius:10px;background:#102b29cc;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .3s,background .2s}
+.tileName:hover{background:#1d4a42}
+.tileName b{font-size:21px;font-weight:600}
+.tileName small{font-size:14px;font-weight:400;color:#fff9eb}
+.chosen .tileName,.chosen h2{opacity:0;pointer-events:none}
+.tileSizes{display:block;position:absolute;right:7%;top:50%;width:min(420px,40%);box-sizing:border-box;padding:24px 26px;border:1px solid #f3d59a80;border-radius:14px;background:#0f2a27d9;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transform:translate(28px,-50%);opacity:0;visibility:hidden;transition:opacity .3s,transform .4s,visibility 0s .4s}
+.chosen .tileSizes{opacity:1;visibility:visible;transform:translate(0,-50%);transition:opacity .4s .1s,transform .5s .1s}
+.tileSizes hc-kinds{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:9px;background:#06171580;position:static;height:auto;width:auto;margin:0}
+.tileSizes hc-kinds button{border:0;border-radius:6px;padding:10px;background:none}
+.tileSizes hc-kinds button[aria-pressed=true]{background:#f3d59a;color:#102b29}
+.tileSizes p{margin:0;font-family:inherit;color:inherit}
+.tileSizes .tileNow{margin-top:16px;font-size:40px;line-height:1.2;font-weight:600;color:#fff6dc}
+.tileNow small{font-size:18px;font-weight:400}
+.tileSizes .tileOn{margin:2px 0 16px;color:#e9dfc8}
+.tileSizes menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.tileSizes menu button{min-height:44px;padding:6px;border:1px solid #f3d59a59;border-radius:7px;background:none;color:#fff9eb;font-weight:500}
+.tileSizes menu button:hover{border-color:#f3d59a;background:#ffffff14}
+.tileSizes menu button[aria-pressed=true]{background:#f3d59a;border-color:#f3d59a;color:#102b29;font-weight:600}
+.tileSizes a{display:block;padding:12px;border-radius:7px;text-align:center;border:1px solid #f3d59a;color:#f7d99b;font-weight:600;text-decoration:none}
+.tileSizes a:hover{background:#f3d59a;color:#102b29}
+.tileShow .tileClose{position:absolute;left:20px;bottom:20px;min-height:44px;padding:8px 18px;display:flex;align-items:center;gap:8px;border:1px solid #f3d59a80;border-radius:24px;background:#0c2220c7;font-size:15px}
+.tileClose b{font-size:22px;line-height:1}
+.tileShow .tileClose:hover{background:#173c36}
+/* Without WebGL: flat pictures of the tiles. */
+.tileShow.flat{background:#0c2220f2}
+.flat .tileName{top:50%;left:auto;right:calc(50% + 24px);transform:translateY(-50%)}
+.flat .tileName:nth-of-type(1){right:auto;left:calc(50% + 24px)}
+.flat .tileName i{display:block;width:min(30vw,200px);aspect-ratio:1/2;margin-bottom:10px;background:center/cover;border-radius:2px}
+.flatBig{position:absolute;left:33%;top:50%;height:60%;max-width:36%;transform:translate(-50%,-50%);background:center/cover;border-radius:2px;opacity:0}
+.flat.chosen .flatBig{opacity:1}
+@media(max-aspect-ratio:9/10){.flatBig{left:50%;top:18%;height:30%;max-width:70%}}
+@media(max-width:900px){.tileShow{inset:72px 0 0}}
+@media(max-aspect-ratio:9/10){
+ .tileName{min-width:0;padding:7px 18px 9px}
+ .tileSizes{right:10px;left:10px;width:auto;top:auto;bottom:74px;padding:12px 14px;transform:translateY(28px)}
+ .chosen .tileSizes{transform:none}
+ .tileSizes .tileNow{display:inline-block;margin:10px 0 0;font-size:28px}
+ .tileSizes .tileOn{display:inline-block;margin:0 12px 10px;font-size:15px}
+ .tileSizes menu{grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+ .tileSizes menu button{font-size:14px;padding:4px 2px}
+ .tileSizes a{padding:9px}
+}
+@media(max-height:560px) and (min-aspect-ratio:9/10){.tileSizes{padding:10px 14px;right:12px;width:52%}.tileSizes .tileNow{margin-top:6px;font-size:24px;display:inline-block}.tileSizes .tileOn{display:inline-block;margin:0 12px 6px}.tileSizes menu{gap:5px;margin-bottom:8px;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.tileSizes menu button{min-height:32px;font-size:13px}.tileSizes hc-kinds button{padding:5px}.tileSizes a{padding:5px}}
+@media(prefers-reduced-motion:reduce){.tileShow,.tileShow *,:is(.floating,.settling) .hero.entrance>canvas{animation:none!important;transition:none!important}}
+@keyframes hcPanel{from{opacity:0;transform:translateY(28px)}}
+@media(prefers-reduced-motion:reduce){.onePanel,.onePanel.leaving,.onePanel.under p{animation:none}.onePanel.under :is(iframe,button,p){transition:none!important}}
+.hero.entrance>picture{display:contents}
+.hero.entrance .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero.entrance>canvas{position:absolute;inset:0;opacity:0;transition:opacity .7s}
+.hero.entrance.live>canvas{opacity:1}
+.hero.entrance>canvas:focus-visible{outline:3px solid #f3d59a;outline-offset:-3px}
+.home main .hero .spots{display:block;position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;background:none;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .7s .3s}
+.home main .hero.live .spots{opacity:1}
+.hero .spots a{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;margin:-22px 0 0 -22px;height:44px;padding:0;color:#fff;text-decoration:none;pointer-events:auto;white-space:nowrap;font:600 15px/1.25 "Segoe UI",Tahoma,sans-serif;transition:opacity .25s}
+.hero .spots a.off{opacity:0;pointer-events:none}
+.hero .spots i{flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#f7d99b 0 6px,#102b29d9 7px 16px,#f3d59a 17px 18px,transparent 19px)}
+.hero .spots span{display:grid;background:#102b29e6;border:1px solid #f3d59a80;border-radius:6px;padding:6px 12px;margin-left:-6px}
+.hero .spots b{font-weight:600;color:#f7d99b}
+.hero .spots small{font-size:12px;font-weight:400;text-align:left}
+.hero .spots a:hover span,.hero .spots a:focus-visible span{background:#173c36;border-color:#f3d59a}
+.hero .spots a:focus-visible{outline:2px solid #f3d59a;outline-offset:4px;border-radius:8px}
+.hero .spots a.here span{display:none}
+/* The places on the walk. Each one shows while the camera stands at it. */
+.home main .chapters{display:block;margin:0;padding:0;font-family:"Segoe UI",Tahoma,sans-serif;direction:rtl}
+.chapters h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.chapters hc-place{display:block;width:auto;height:auto;margin:0;color:#fff;background:#102b29eb;border:1px solid #f3d59a80;border-radius:10px;padding:22px 26px}
+.chapters h2{margin:0;font:600 34px/1.15 "Segoe UI",Tahoma,sans-serif;color:#f7d99b;direction:ltr;text-align:right}
+.chapters p{margin:8px 0 18px;font:17px/1.6 "Segoe UI",Tahoma,sans-serif;color:#fff}
+.chapters a{display:inline-block;padding:11px 24px;border-radius:6px;background:#f3d59a;color:#102b29;font:600 16px "Segoe UI",Tahoma,sans-serif;text-decoration:none}
+.chapters a:hover{background:#ffe6b5}
+.chapters a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero .chapters{position:static}
+.hero .chapters hc-place{position:absolute;z-index:2;right:5%;top:50%;width:min(360px,36%);transform:translateY(calc(-50% + 26px));opacity:0;visibility:hidden;transition:opacity .35s,transform .45s,visibility 0s .45s}
+.hero .chapters hc-place.on{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .35s,transform .45s}
+.home main .journey:not(.walk) .chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:32px 5%}
+@media(max-width:780px){.hero .chapters hc-place{right:12px;left:12px;width:auto;top:auto;bottom:74px;padding:14px 18px;transform:translateY(20px)}.hero .chapters hc-place.on{transform:none}.chapters h2{font-size:25px}.chapters p{font-size:15px;margin:3px 0 11px}}
+@media(max-height:480px){.hero .chapters hc-place{padding:10px 16px}.chapters p{margin:2px 0 8px;font-size:14px}.chapters h2{font-size:22px}}
+.hero .look{position:absolute!important;left:20px!important;top:auto!important;bottom:20px!important;width:auto!important;height:auto!important;transform:none!important;display:flex;gap:2px;padding:4px!important;border:0!important;border-radius:7px!important;background:#102b29e6!important;box-shadow:none!important;opacity:0;transition:opacity .7s .3s}
+.hero.live .look{opacity:1}
+.hero .look button{width:40px;height:40px;border:0;border-radius:5px;padding:0;background:none;color:#f3d59a;font:24px/1 Arial;cursor:pointer}
+.hero .look button:hover{background:#ffffff29}
+.hero .look button:focus-visible{outline:2px solid #f3d59a}
+.hero .dragHint{position:absolute;right:20px;bottom:24px;margin:0;padding:9px 14px;border-radius:7px;background:#102b29e6;color:#fff;font:14px "Segoe UI",Tahoma,sans-serif;pointer-events:none;opacity:0;transition:opacity .5s}
+.hero.live .dragHint{opacity:1}
+.hero.live .dragHint.done{opacity:0}
+@media(max-width:560px){.hero .look{left:10px!important;bottom:10px!important}.hero .dragHint{right:10px;bottom:14px;font-size:13px}.hero .spots a{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.hero.entrance *{transition:none!important}}
+/* The number of the update (version.txt), just above the camera buttons. */
+.version{position:fixed;z-index:3;left:24px;bottom:73px;margin:0;color:#f3d59a;font:600 13px/16px "Segoe UI",Tahoma,sans-serif;text-shadow:0 0 3px #000,0 1px 4px #000;pointer-events:none}
+@media(max-width:560px){.version{left:14px;bottom:59px;font-size:11px;line-height:14px}}

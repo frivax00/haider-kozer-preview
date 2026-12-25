@@ -1,0 +1,450 @@
+// Home entrance: a walk through the Haider Kozer showroom, a real 3D room built in Blender
+// (home/source/build_showroom.py, loaded by showroom.js), with the gold crest on its marble wall.
+// Scrolling the page walks the camera from place to place, from the crest round to the stairs, and each
+// place opens a section of the site. crest.json and crest-normal.webp come from
+// home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
+import * as THREE from './../3d/vendor/three/build/three.module.js'
+import {quality} from './../quality.js?v=4991629254'
+import {loadShowroom} from './showroom.js?v=4991629254'
+
+// Metres; x right, y up, the logo wall is at z = -5.5.
+// The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
+// looks at; turn: full turns added so that the walk keeps going the same way round.
+const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
+const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].map(([x,y])=>new THREE.Vector3(x,y,-5.4))
+const SPOTS=[
+ {href:'/product/',name:'Product',note:'المقاسات والخامات',point:[-5.35,1.72,-2.15],from:[-2.0,1.65,-1.2],to:[-6.2,1.85,-2.35],turn:0},
+ {href:'/3d',name:'3D',note:'الصالة ثلاثية الأبعاد',point:[6.6,1.05,3.1],from:[2.6,1.65,-1.6],to:[6.5,1.62,4.2],turn:1}
+]
+const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
+
+export default async function entrance(hero){
+ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
+ const canvas=document.createElement('canvas')
+ canvas.tabIndex=0
+ canvas.setAttribute('role','img')
+ canvas.setAttribute('aria-label','Haider Kozer showroom entrance. Scroll to walk through it; drag or use the left and right arrow keys to look around.')
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
+ renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2))
+ renderer.toneMapping=THREE.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.15
+ let hall,relief,nameRelief,outline
+ try{
+  [hall,relief,nameRelief,outline]=await Promise.all([
+   loadShowroom(renderer,small),
+   new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=d508853e8f'),
+   fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
+  ])
+ }catch(err){renderer.dispose();throw err}
+
+ const scene=new THREE.Scene()
+ scene.background=new THREE.Color('#0b0806')
+ scene.add(hall.room)
+ const camera=new THREE.PerspectiveCamera(62,1,0.08,40)
+ camera.rotation.order='YXZ'
+
+ // ---- Gold and crystal reflect the showroom itself, taken once from the middle of it.
+ function takeReflections(){
+  const pmrem=new THREE.PMREMGenerator(renderer)
+  scene.environment=pmrem.fromScene(scene,0,.1,40,{size:256,position:new THREE.Vector3(0,2,-.5)}).texture
+  // The ribbons are close to the floor and the light lines: they get their own, from right before them.
+  const bars=hall.room.getObjectByName('Ribbons');bars.visible=false
+  bars.material.envMap=pmrem.fromScene(scene,0,.1,40,{size:small?256:512,position:new THREE.Vector3(.6,.95,-3.7)}).texture
+  bars.visible=true
+  pmrem.dispose()
+ }
+
+ const [x0,y0,x1,y1]=outline.box,CREST=hall.crest,unit=CREST.width/(x1-x0),cx=(x0+x1)/2,cy=(y0+y1)/2
+ const path=(pts,P)=>new P(pts.map(([x,y])=>new THREE.Vector2(x-cx,cy-y)))
+ const shapes=outline.shapes.map(s=>{const shape=path(s.outline,THREE.Shape);shape.holes=s.holes.map(h=>path(h,THREE.Path));return shape})
+ const depth=CREST.depth/unit,bevel=2.2
+ // The relief picture has a 6 px margin around the outline's box (make_assets.py).
+ const rx=Math.floor(x0)-6,ry=Math.floor(y0)-6,rw=Math.ceil(x1)+6-rx,rh=Math.ceil(y1)+6-ry
+ const crestShape=new THREE.ExtrudeGeometry(shapes,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:2,curveSegments:1})
+ const pos=crestShape.attributes.position,uv=crestShape.attributes.uv
+ for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+cx-rx)/rw,1-(cy-pos.getY(i)-ry)/rh)
+ crestShape.translate(0,0,-depth/2)
+ // The sides follow curves cut into short straight pieces: they shine as one round surface, and only
+ // real edges (more than 37 degrees) stay edges.
+ {
+  const n=crestShape.attributes.normal,sides=crestShape.groups.filter(g=>g.materialIndex===1),near=new Map(),from=n.array.slice()
+  const key=i=>Math.round(pos.getX(i)*20)+','+Math.round(pos.getY(i)*20)+','+Math.round(pos.getZ(i)*20)
+  for(const {start,count} of sides)for(let i=start;i<start+count;i++){const k=key(i),l=near.get(k);if(l)l.push(i);else near.set(k,[i])}
+  for(const l of near.values())for(const i of l){
+   const x=from[i*3],y=from[i*3+1],z=from[i*3+2];let a=0,b=0,c=0
+   for(const j of l){const u=from[j*3],v=from[j*3+1],w=from[j*3+2];if(x*u+y*v+z*w>.8){a+=u;b+=v;c+=w}}
+   const r=Math.hypot(a,b,c)||1;n.setXYZ(i,a/r,b/r,c/r)
+  }
+ }
+ const crest=new THREE.Mesh(crestShape,[
+  hall.gold({normalMap:relief,envMapIntensity:1.7}),
+  hall.gold({roughness:.34})
+ ])
+ crest.scale.setScalar(unit)
+ crest.position.set(CREST.x,CREST.z,-CREST.y+.06+CREST.depth/2)
+ scene.add(crest)
+ // The name in the same gold with the same rounded relief (make_name.py; 2 cm margin).
+ {
+  const letters=hall.room.getObjectByName('Name'),g=letters.geometry,p=g.attributes.position,m=.02
+  g.computeBoundingBox()
+  const {min,max}=g.boundingBox,uv=new Float32Array(p.count*2)
+  for(let i=0;i<p.count;i++){uv[i*2]=(p.getX(i)-min.x+m)/(max.x-min.x+2*m);uv[i*2+1]=(p.getY(i)-min.y+m)/(max.y-min.y+2*m)}
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2))
+  nameRelief.anisotropy=relief.anisotropy=8
+  letters.material=hall.gold({normalMap:nameRelief,envMapIntensity:1.7})
+ }
+ // Now and then a soft gleam passes over the gold, and only over the gold: it comes from outside the
+ // letters and leaves them, so nothing lights up or goes out on the wall.
+ const gleam={value:-9}
+ for(const m of [...crest.material,hall.room.getObjectByName('Name').material])m.onBeforeCompile=sh=>{
+  sh.uniforms.gleam=gleam
+  sh.vertexShader='varying float vGleam;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvec3 gp=(modelMatrix*vec4(transformed,1.0)).xyz;vGleam=gp.x+0.35*gp.y;')
+  sh.fragmentShader='uniform float gleam;varying float vGleam;\n'+sh.fragmentShader.replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n\tfloat pass=(vGleam-gleam)/0.42;radiance*=1.0+1.1*exp(-pass*pass);')
+ }
+ // The crest's shadow on the marble: its shape thrown on the wall by the lamps above and in front of
+ // it, softer, wider and lighter the further it stands from the wall. Drawn again when it moves.
+ const cast=(()=>{
+  const W=4.4,box=hall.shadow.box.value.set(CREST.x-W/2,CREST.z-W/2-.35,W,W),size=small?256:512
+  const target=(n,mip)=>new THREE.WebGLRenderTarget(n,n,{depthBuffer:false,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter})
+  const shape=target(size,true),half=target(size/2,true),soft=target(size,false),flat=new THREE.Scene(),blur=new THREE.Scene(),eye=new THREE.Camera()
+  const copy=new THREE.Mesh(crestShape,new THREE.ShaderMaterial({uniforms:{box:{value:box},wall:{value:-CREST.y},axis:{value:new THREE.Vector2(CREST.x,CREST.z)}},side:THREE.DoubleSide,depthTest:false,depthWrite:false,
+   vertexShader:'uniform vec4 box;uniform float wall;uniform vec2 axis;void main(){vec3 p=(modelMatrix*vec4(position,1.0)).xyz;float gap=p.z-wall;vec2 q=axis+(p.xy-axis)*(1.0+0.10*gap);q.y-=0.40*gap;gl_Position=vec4((q-box.xy)/box.zw*2.0-1.0,0.0,1.0);}',
+   fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'}))
+  copy.matrixAutoUpdate=false;copy.frustumCulled=false;flat.add(copy)
+  const pass=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{map:{value:null},step:{value:new THREE.Vector2()},level:{value:0}},depthTest:false,depthWrite:false,
+   vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+   fragmentShader:'uniform sampler2D map;uniform vec2 step;uniform float level;varying vec2 at;void main(){float sum=0.0,all=0.0;for(int i=-4;i<=4;i++){float x=float(i)*0.62,w=exp(-0.5*x*x);sum+=w*textureLod(map,at+step*x,level).r;all+=w;}gl_FragColor=vec4(vec3(sum/all),1.0);}'}))
+  pass.frustumCulled=false;blur.add(pass);hall.shadow.map.value=soft.texture
+  let last=''
+  const run=(from,to,x,y,level)=>{const u=pass.material.uniforms;u.map.value=from.texture;u.step.value.set(x,y);u.level.value=level;renderer.setRenderTarget(to);renderer.render(blur,eye)}
+  return force=>{
+   const key=[crest.rotation.x,crest.rotation.y,crest.position.z].map(n=>n.toFixed(4)).join()
+   if(key===last&&!force)return
+   last=key;crest.updateMatrixWorld();copy.matrix.copy(crest.matrixWorld);copy.matrixWorld.copy(crest.matrixWorld)
+   const gap=crest.position.z+CREST.y,wide=(.012+.055*gap)/W
+   hall.shadow.depth.value=.76/(1+.45*gap)
+   renderer.setRenderTarget(shape);renderer.clear();renderer.render(flat,eye)
+   const level=n=>Math.max(0,Math.log2(wide*.62*n))
+   run(shape,half,wide,0,level(size));run(half,soft,0,wide,level(size/2));renderer.setRenderTarget(null)
+  }
+ })()
+ crest.visible=false;takeReflections();crest.visible=true
+ canvas.addEventListener('webglcontextrestored',()=>{takeReflections();cast(true);wake()})
+
+ // ---- Points in the room. The same links are in .chapters for keyboards and screen readers.
+ const layer=document.createElement('nav')
+ layer.className='spots'
+ layer.setAttribute('aria-hidden','true')
+ const spots=SPOTS.map(s=>{
+  const a=document.createElement('a')
+  a.href=s.href
+  a.tabIndex=-1
+  a.innerHTML='<i></i><span><b>'+s.name+'</b><small lang="ar" dir="rtl">'+s.note+'</small></span>'
+  layer.append(a)
+  return {a,point:new THREE.Vector3(...s.point)}
+ })
+ const chapters=[...hero.querySelectorAll('.chapters hc-place')]
+ const tools=document.createElement('div')
+ tools.className='look'
+ tools.innerHTML='<button type="button" data-go="-1" aria-label="Previous place">‹</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-go="1" aria-label="Next place">›</button>'
+ const hint=document.createElement('p')
+ hint.className='dragHint';hint.lang='ar';hint.dir='rtl'
+ hint.textContent='انزل للتنقّل، واسحب للتجوّل'
+
+ // ---- The camera. Its place comes from the scroll position (0 = the crest, 1 = Product, ...);
+ // dragging looks away from there until the next scroll. The view eases towards its target and
+ // nothing is drawn while it rests.
+ const journey=hero.parentElement,end=SPOTS.length
+ // Every place as camera position and direction.
+ const stand=({from,to,turn})=>{
+  const [x,y,z]=from,dx=to[0]-x,dy=to[1]-y,dz=to[2]-z
+  return {x,y,z,yaw:Math.atan2(-dx,-dz)+turn*2*Math.PI,pitch:Math.atan2(dy,Math.hypot(dx,dz))}
+ }
+ const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
+ const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=4
+ let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
+ let resting=false,mark=0,before=0
+ const sharp=quality(renderer,()=>hall.resize(width*renderer.getPixelRatio(),height*renderer.getPixelRatio()),()=>{resting=true;wake()})
+ function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
+ function aim(){
+  // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
+  const i=Math.min(Math.floor(place),end-1),f=calm?Math.round(place-i):THREE.MathUtils.smootherstep(place-i,REST,1-REST)
+  const mix=k=>stops[i][k]+(stops[i+1][k]-stops[i][k])*f
+  for(const k of moves)to[k]=mix(k)
+  to.yaw+=look.yaw
+  to.pitch=clamp(to.pitch+look.pitch,-limit,limit)
+  const at=Math.round(place),there=Math.abs(place-at)<.3
+  if(at!==told){told=at;hero.dispatchEvent(new CustomEvent('hc:place',{detail:at}))}
+  chapters.forEach((c,n)=>c.classList.toggle('on',there&&n===at-1))
+  spots.forEach((s,n)=>s.a.classList.toggle('here',n===at-1))
+  wake()
+ }
+ const span=()=>(journey.offsetHeight-hero.offsetHeight)/end
+ function walk(){
+  const before=place
+  place=clamp((hero.getBoundingClientRect().top-journey.getBoundingClientRect().top)/span(),0,end)
+  if(place===before)return
+  if(Math.abs(place-before)*span()>2){look.yaw=look.pitch=0;to.zoom=1}
+  if(place>.15)hint.classList.add('done')
+  aim()
+ }
+ // Every movement that answers a click: under way at once, even in the middle, a long soft arrival.
+ const stride=t=>{const p=.07,q=.5,v=1/(1-p/2-q/2);return t<p?v*t*t/(2*p):t<1-q?v*(t-p/2):1-v*(1-t)*(1-t)/(2*q)}
+ // Where the camera stands between the places (aim), and the scroll position that puts it there.
+ const REST=.12,rise=u=>THREE.MathUtils.smootherstep(u,0,1)
+ const along=n=>{const i=Math.min(Math.floor(n),end-1);return i+THREE.MathUtils.smootherstep(n-i,REST,1-REST)}
+ const scrollFor=c=>{
+  const i=Math.min(Math.floor(c),end-1),f=c-i
+  if(f<=0||f>=1)return c
+  let lo=0,hi=1
+  for(let k=0;k<24;k++){const m=(lo+hi)/2;if(rise(m)<f)lo=m;else hi=m}
+  return i+REST+(1-2*REST)*lo
+ }
+ // Menu, marks and arrows walk at the showroom's own calm pace (the browser's smooth scroll is too
+ // quick): three and a half seconds to the next place. The walk moves the camera itself, so the rest that
+ // scrolling has at each place adds no wait. Any touch, wheel or key hands over to the visitor.
+ let trip=null
+ const jump=n=>scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+n*span(),behavior:'instant'})
+ function goTo(n){
+  n=clamp(n,0,end)
+  if(calm||Math.abs(n-place)<.02){trip=null;jump(n);walk();return}
+  if(trip?.n===n)return
+  const mine=trip={n},a=along(place),long=1.9+1.6*Math.abs(n-a)
+  // Counted frame by frame, so a slow moment lengthens the walk instead of making it jump.
+  let t=0,before=performance.now()
+  const step=()=>{
+   if(trip!==mine)return
+   const at=performance.now();t=Math.min(1,t+Math.min(.25,(at-before)/1000)/long);before=at
+   const c=a+(n-a)*stride(t)
+   jump(t<1?scrollFor(c):n);walk()      // at once: whoever waits for the arrival reads the place
+   if(t<1)requestAnimationFrame(step);else trip=null
+  }
+  step()
+ }
+ for(const k of ['wheel','touchstart','pointerdown','keydown'])addEventListener(k,()=>{trip=null},{passive:true,capture:true})
+ function home(){look.yaw=look.pitch=0;to.zoom=1;aim()}
+ function resize(){
+  const w=hero.clientWidth,h=hero.clientHeight
+  if(!w||!h||w===width&&h===height)return
+  width=w;height=h
+  renderer.setSize(w,h,false)
+  camera.aspect=w/h
+  hall.resize(w*renderer.getPixelRatio(),h*renderer.getPixelRatio())
+  // Tall screens see higher and lower; the first place stands far enough back for the whole name.
+  baseFov=w<h?78:62
+  const back=clamp(2.75/(Math.tan(THREE.MathUtils.degToRad(baseFov/2))*w/h),6.6,9.5)
+  stops[0].z=back-5.5
+  aim();for(const k of moves)now[k]=to[k]
+  draw();wake()
+ }
+ const v=new THREE.Vector3(),view=new THREE.Vector3()
+ const deep=new THREE.Vector3()
+ // The way into the 3D room: from the foot of the hall to the stairs, up them and slowly along the
+ // gallery until the room is ready; then through the door at its end (through) into white light (the line of the
+ // steps, build_showroom.py: first riser at z 1.5, 17 steps of 31 x 16.7 cm). climb runs 0..1.
+ const STEPS=[[4.35,1.62,-.35],[6.0,1.62,.45],[6.75,1.70,1.35],[6.85,2.22,2.25],[6.85,2.96,3.62],[6.85,3.70,5.0],[6.85,3.72,6.6],[6.85,3.72,8.2]].map(p=>new THREE.Vector3(...p))
+ const pose={x:0,y:0,z:0,yaw:0,pitch:0},CLIMB=8
+ let climb=0,climbing=0,way=null,back=null,rush=null,gate=0,pace=0
+ const flash=document.createElement('div');flash.className='flash';flash.hidden=true
+ const round=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
+ function follow(){
+  if(back){
+   // One movement from where it stood to its place, which may itself still be moving.
+   const f=back.from,e=stride(back.t)
+   for(const k of ['x','y','z','pitch'])pose[k]=f[k]+(now[k]-f[k])*e
+   pose.yaw=f.yaw+round(now.yaw-f.yaw)*e
+   return
+  }
+  if(rush){
+   // Quickly to the door, faster and faster; it opens at a calm pace and stands open when the camera gets there.
+   const {t,from:f,first}=rush,e=first*t+(1-first)*Math.pow(t,2.6),w=THREE.MathUtils.smoothstep(t,0,.55)
+   pose.z=f.z+(11.75-f.z)*e;pose.x=f.x+(6.85-f.x)*w;pose.y=f.y+(3.70-f.y)*w
+   pose.yaw=f.yaw+round(Math.PI-f.yaw)*w;pose.pitch=f.pitch+(-.03-f.pitch)*w
+   return
+  }
+  if(!way){Object.assign(pose,{x:now.x,y:now.y,z:now.z,yaw:now.yaw,pitch:now.pitch});return}
+  // Sets off at once, walks evenly, slows down at the end.
+  const c=climb,s=.05,a=.16,k=1-a,u=(c<s?c*c/(2*s):c<k?c-s/2:1-a/2-s/2-(1-c)*(1-c)/(2*a))/(1-a/2-s/2)
+  way.getPointAt(clamp(u,0,1),v)
+  pose.x=v.x;pose.y=v.y;pose.z=v.z
+  // Looks a little ahead on the way; the last view stays level with the gallery.
+  way.getPointAt(clamp(u+.16,0,1),deep)
+  if(u>.84)deep.addScaledVector(way.getTangentAt(1),(u-.84)*way.getLength())
+  const w=THREE.MathUtils.smoothstep(c,0,.3),yaw=Math.atan2(v.x-deep.x,v.z-deep.z)
+  pose.yaw=way.from.yaw+round(yaw-way.from.yaw)*w
+  pose.pitch=way.from.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.45-.03-way.from.pitch)*w
+ }
+ // From its own place the camera takes the stairs; from anywhere else it only glides forward.
+ function goIn(){
+  if(calm)return
+  back=null
+  if(Math.abs(place-SPOTS.length)<.3){way=new THREE.CatmullRomCurve3([new THREE.Vector3(pose.x,pose.y,pose.z),...STEPS],false,'centripetal');way.from={...pose};climb=0;climbing=1}
+  else to.dive=.3
+  wake()
+ }
+ // Through the door; white() is called when the light fills the picture, unveil lets it fade.
+ function through(white){
+  if(!way||rush)return false
+  const far=11.75-pose.z,long=1.55+.14*far
+  rush={t:0,long,white,from:{...pose},first:clamp(pace*long/far,.1,.75)};climbing=0;wake();return true
+ }
+ function unveil(){if(flash.hidden)return;flash.classList.add('gone');setTimeout(()=>{if(flash.classList.contains('gone')){flash.hidden=true;flash.classList.remove('gone');flash.style.opacity=0}},1000)}
+ // Out of the room again. While the room still covers the picture the camera may start where it
+ // likes: near the foot of the stairs for its own place, turned to the name for the way home.
+ function goOut(home,covered){
+  to.dive=0
+  if(covered){
+   now.dive=0
+   if(home)Object.assign(pose,{x:4.2,y:1.62,z:-.3,yaw:.74,pitch:0})
+   else if(way){climb=.26;follow()}
+  }
+  if(home){jump(0);walk();trip=null;look.yaw=look.pitch=0;to.zoom=1;aim();for(const k of moves)now[k]=to[k];now.zoom=1}
+  if(!calm&&(home||way))back={from:{...pose},t:0,long:home?5:2.6}
+  if(covered)gate=0      // unseen; otherwise the door closes by itself
+  rush=null;unveil()
+  way=null;climbing=0
+  wake()
+ }
+ function draw(){
+  camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/(now.zoom*(1+.35*now.dive))))
+  follow();hall.gate(gate)
+  camera.rotation.set(pose.pitch,pose.yaw,0)
+  // A small step to the side with the mouse gives depth.
+  camera.position.set(pose.x+Math.cos(pose.yaw)*now.px*.22,pose.y+now.py*.10,pose.z-Math.sin(pose.yaw)*now.px*.22)
+  // Entering the 3D room (onepage.js): the camera glides forward while the room fades in.
+  if(now.dive)camera.position.add(deep.set(0,0,-1.5*now.dive).applyEuler(camera.rotation))
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  crest.rotation.set(-now.py*.1,now.px*.22+spin,0)
+  // Turning, it comes forward by as much as its edge swings back, so it never touches the wall; it
+  // stays out for the back half of a full turn and returns once, in one calm movement.
+  const facing=Math.cos(crest.rotation.y)<0?1:Math.abs(Math.sin(crest.rotation.y))
+  const swing=unit*((x1-x0)/2*facing+(y1-y0)/2*Math.abs(Math.sin(crest.rotation.x)))
+  crest.position.z=-CREST.y+.06+CREST.depth/2+Math.sqrt(swing*swing+.0016)-.04
+  camera.getWorldDirection(view)
+  // The crest, the name and the wave stay clear: no mark over their part of the screen.
+  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
+  for(const p of NAMEWALL){
+   if(v.copy(p).sub(camera.position).dot(view)<.1)continue
+   v.copy(p).project(camera)
+   const x=(v.x+1)/2*width,y=(1-v.y)/2*height
+   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+  }
+  for(const s of spots){
+   v.copy(s.point).sub(camera.position)
+   const ahead=v.dot(view)>0
+   v.copy(s.point).project(camera)
+   const x=(v.x+1)/2*width,y=(1-v.y)/2*height
+   const shown=ahead&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95&&!(x>l-260&&x<r+260&&y>t-60&&y<b+60)
+   s.a.classList.toggle('off',!shown)
+   if(shown)s.a.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'
+  }
+  cast()
+  hall.drawMirror(scene,camera)
+  renderer.render(scene,camera)
+ }
+ function tick(time){
+  frame=0
+  const dt=clamp((time-last)/1000,0,.1);last=time
+  // Only while the camera itself moves; the shine passing over the gold is always drawn sharp.
+  const spot=pose.x+pose.y+pose.z+pose.yaw+pose.pitch+now.zoom;if(resting)resting=false;else if(Math.abs(spot-mark)>1e-4)sharp.moving(time-before);mark=spot;before=time
+  let busy=false
+  for(const [k,speed] of [['x',5],['y',5],['z',5],['yaw',5],['pitch',5],['zoom',7],['px',3.5],['py',3.5],['dive',2.4]]){
+   now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
+   if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
+  }
+  if(back){back.t+=dt/back.long;if(back.t>=1)back=null;busy=true}
+  if(climbing){
+   climb=clamp(climb+climbing*dt/CLIMB*(climbing>0&&climb>.76?.4:1),0,1)
+   if(climb===1||climb===0){if(!climb)way=null;climbing=0}
+   busy=true
+  }
+  if(rush&&rush.t<1){
+   rush.t=Math.min(1,rush.t+dt/rush.long);gate=THREE.MathUtils.smootherstep(rush.t,.02,.80)
+   flash.hidden=false;flash.style.opacity=THREE.MathUtils.smoothstep(rush.t,.70,.96).toFixed(3)
+   if(rush.t>.97&&rush.white){const f=rush.white;rush.white=null;f()}
+   busy=true
+  }else if(!rush&&gate>0){gate=Math.max(0,gate-dt*.9);busy=true}
+  if(turning>=0){
+   // One slow turn: sets off gently, comes to rest gently.
+   turning=Math.min(1,turning+dt/TURN);spin=-2*Math.PI*(1-THREE.MathUtils.smootherstep(turning,0,1))
+   if(turning===1){turning=-1;spin=0}
+   busy=true
+  }
+  if(shine>=0){
+   shine+=dt/3.2
+   gleam.value=-3.4+8.6*Math.min(shine,1)
+   if(shine>=1){shine=-1;gleam.value=-9}
+   busy=true
+  }
+  const z=pose.z;draw();if(dt)pace+=(Math.abs(pose.z-z)/dt-pace)*.2
+  if(busy)wake()
+ }
+
+ const crestHit=new THREE.Raycaster(),ndc=new THREE.Vector2()
+ const onCrest=e=>{
+  const r=canvas.getBoundingClientRect()
+  ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)
+  crestHit.setFromCamera(ndc,camera)
+  const q=crestHit.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),-crest.position.z),v)
+  return !!q&&Math.abs(q.x-CREST.x)<CREST.width/2&&Math.abs(q.y-CREST.z)<CREST.width/2
+ }
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button)return
+  dragging={x:e.clientX,y:e.clientY};moved=0
+  canvas.setPointerCapture(e.pointerId)
+ })
+ canvas.addEventListener('pointermove',e=>{
+  if(!dragging)return
+  const k=THREE.MathUtils.degToRad(camera.fov)/height,dx=e.clientX-dragging.x,dy=e.clientY-dragging.y
+  moved+=Math.abs(dx)+Math.abs(dy)
+  look.yaw+=dx*k*1.2
+  // On touch, up and down scrolls the page.
+  if(e.pointerType==='mouse')look.pitch=clamp(look.pitch+dy*k*1.2,-limit,limit)
+  dragging={x:e.clientX,y:e.clientY}
+  if(moved>12)hint.classList.add('done')
+  aim()
+ })
+ canvas.addEventListener('pointerup',e=>{
+  if(dragging&&moved<6&&!calm&&turning<0&&onCrest(e)){turning=0;wake()}
+ })
+ canvas.addEventListener('lostpointercapture',()=>dragging=null)
+ canvas.addEventListener('dblclick',e=>{if(!onCrest(e))home()})
+ canvas.addEventListener('keydown',e=>{
+  // Up and down keep scrolling the page, which is the walk.
+  const turn={ArrowLeft:.3,ArrowRight:-.3}[e.key]
+  if(!turn)return
+  look.yaw+=turn
+  e.preventDefault();hint.classList.add('done');aim()
+ })
+ if(!calm)hero.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return
+  const r=hero.getBoundingClientRect()
+  to.px=(e.clientX-r.left)/r.width*2-1
+  to.py=1-(e.clientY-r.top)/r.height*2
+  wake()
+ })
+ if(!calm)hero.addEventListener('pointerleave',()=>{to.px=to.py=0;wake()})
+ tools.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return
+  hint.classList.add('done')
+  if(b.dataset.zoom)to.zoom=clamp(to.zoom*(b.dataset.zoom>0?1.25:.8),.8,2)
+  else goTo((b.dataset.go>0?Math.floor(place+.05):Math.ceil(place-.05))+ +b.dataset.go)
+  wake()
+ })
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake()}).observe(hero)
+
+ addEventListener('scroll',walk,{passive:true})
+
+ hero.append(canvas,layer,tools,hint);document.body.append(flash)
+ resize();walk();aim();Object.assign(now,to);draw()
+ new ResizeObserver(resize).observe(hero)
+ await new Promise(requestAnimationFrame)
+ hero.classList.add('live')
+ if(!calm){
+  shine=0;wake()
+  setInterval(()=>{if(visible&&!document.hidden&&shine<0&&turning<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
+ }
+ window.__hcEntrance={goIn,goOut,through,unveil,get atTop(){return !way||pose.z>4.5},get gate(){return gate},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
+}

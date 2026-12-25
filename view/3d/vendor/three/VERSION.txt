@@ -1,0 +1,9 @@
+three.js 0.187.0 (MIT, see LICENSE)
+Only the files the site needs, at their package paths:
+  build/three.module.js, build/three.core.js
+      the package's own files without comments and spaces, as jsDelivr serves them:
+      https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js (and three.core.min.js)
+  examples/jsm/loaders/GLTFLoader.js
+      https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.min.js
+  examples/jsm/utils/BufferGeometryUtils.js, examples/jsm/utils/SkeletonUtils.js
+      copied unchanged from https://registry.npmjs.org/three/-/three-0.187.0.tgz
