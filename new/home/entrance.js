@@ -4,8 +4,8 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality} from './../quality.js?v=ca1c893777'
-import {loadShowroom} from './showroom.js?v=ca1c893777'
+import {quality,light} from './../quality.js?v=cdae854ec0'
+import {loadShowroom} from './showroom.js?v=cdae854ec0'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -20,7 +20,7 @@ const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
 
 export default async function entrance(hero){
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
- const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
+ const small=light
  const canvas=document.createElement('canvas')
  canvas.tabIndex=0
  canvas.setAttribute('role','img')

@@ -5,13 +5,13 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=ca1c893777'
-import {quality} from './../quality.js?v=ca1c893777'
+import {load} from './../unpack.js?v=cdae854ec0'
+import {quality,light} from './../quality.js?v=cdae854ec0'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
 const view=$('.view'),canvas=$('canvas'),loading=$('.loading')
-const mobile=matchMedia('(max-width:780px),(pointer:coarse)').matches
+const mobile=light
 const bench=new URLSearchParams(location.search).has('bench')
 const stats=window.__hc3d={mobile}
 

@@ -3,6 +3,7 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
+import {light} from './../quality.js?v=cdae854ec0'
 const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
  porcelain:{stone:'cream',first:'120x60',gain:1,rough:.16,coat:.5},
@@ -15,7 +16,7 @@ const text=([l,w])=>'<bdi dir="ltr">'+l+' × '+w+'</bdi>'
 
 export default async function tiles({onclose}){
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
- const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
+ const small=light
  const box=document.createElement('section')
  box.className='tileShow'
  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');hcLang.name(box,'المقاسات','Sizes')
@@ -76,7 +77,7 @@ export default async function tiles({onclose}){
   mesh.userData.i=i;scene.add(mesh)
   return {k,mesh,size,l:size[0],w:size[1],shape:'',x:0,y:0,scale:.001,yaw:i?1.6:-1.6,drag:0,phase:i*2.1}
  }))
- let chosen=-1,open=false,going=false,frame=0,last=0,time=0,W=0,H=0,px=0,py=0,mx=0,my=0,grab=null
+ let chosen=-1,open=false,going=false,frame=0,last=0,time=0,W=0,ui=1,H=0,px=0,py=0,mx=0,my=0,grab=null
 
  // The tile as a slab with softened edges, in metres (portrait: length upright).
  function form(t,k){
@@ -92,7 +93,7 @@ export default async function tiles({onclose}){
   if(chosen<0){const x=(tall?.235:Math.min(.17,.62/wide*1.0+.03))*wide;return {x:i?-x:x,y:.03*high,bw:tall?wide*.36:Math.min(wide*.3,1.25),bh:high*(tall?.42:.68)}}
   if(i!==chosen)return {x:(i?-1:1)*wide*.8,y:0,bw:.3,bh:.3,away:true}
   // Phones: centred in the space left above the sizes.
-  const free=side.offsetTop/H
+  const free=(side.getBoundingClientRect().top-box.getBoundingClientRect().top)/H
   return tall?{x:0,y:high*(.5-free/2),bw:wide*.62,bh:high*free*.86}:{x:-wide*.17,y:.01*high,bw:wide*.34,bh:high*.70}
  }
  function draw(dt){
@@ -113,7 +114,7 @@ export default async function tiles({onclose}){
    m.rotation.set(-.05-py*.12+f*Math.sin(time*.8+t.phase)*.035,(i&&chosen<0?.30:-.30)+px*.22+t.yaw+t.drag+f*Math.sin(time*.6+t.phase)*.09,f*Math.sin(time*.7+t.phase)*.012)
    if(chosen<0){
     const v=new THREE.Vector3(t.x,t.y-g.bh/2-.08,0).project(camera)
-    names[i].style.transform='translate(-50%,0) translate('+((v.x+1)/2*W).toFixed(1)+'px,'+((1-v.y)/2*H).toFixed(1)+'px)'
+    names[i].style.transform='translate(-50%,0) translate('+((v.x+1)/2*W/ui).toFixed(1)+'px,'+((1-v.y)/2*H/ui).toFixed(1)+'px)'
    }
   })
   renderer.render(scene,camera)
@@ -127,7 +128,7 @@ export default async function tiles({onclose}){
   if(draw(dt))wake()
  }
  function wake(){if(!frame&&(open||going)){if(performance.now()-last>200)last=performance.now();frame=requestAnimationFrame(tick)}}
- function resize(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h||w===W&&h===H)return;W=w;H=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();wake()}
+ function resize(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h||w===W&&h===H)return;W=w;H=h;ui=+getComputedStyle(names[0]).zoom||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();wake()}
  function size(s){
   const t=items[chosen];t.size=s
   list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===s.join('x'))))

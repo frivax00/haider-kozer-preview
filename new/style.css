@@ -10,19 +10,17 @@ h1,p{margin:0}h2{font-size:20px}
 .hero{position:relative;overflow:hidden;background:#192e2b}
 .hero canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}.hero canvas:active{cursor:grabbing}
 /* The flat panorama, without WebGL. */
-.hero:not(.entrance){height:clamp(500px,calc(100svh - 86px),910px)}
+.hero:not(.entrance){height:clamp(500px,calc(100svh - var(--bar)),910px)}
 @media(max-width:900px){.hero:not(.entrance){height:74svh}}
 
 /* Home entrance in 3D (home/entrance.js): a still first, the live scene fades in over it. */
 /* The hero runs under the glass menu, so it starts at the very top of the window. */
-.journey{position:relative;margin-top:-86px}
+.journey{position:relative;margin-top:calc(var(--bar)*-1)}
 .journey.walk{height:calc(100svh + (var(--stops) - 1)*95svh)}
 body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;border:0;direction:ltr;isolation:isolate}
-@media(max-width:900px){.journey{margin-top:-72px}}
 /* A section opened over the showroom (home/onepage.js). */
 .onepage.covered{overflow:hidden}
-.onePanel{position:fixed;inset:86px 0 0;z-index:98;background:#0c2220;animation:hcPanel .35s cubic-bezier(.2,.7,.2,1)}
-@media(max-width:900px){.onePanel{inset:72px 0 0}}
+.onePanel{position:fixed;inset:var(--bar) 0 0;z-index:98;background:#0c2220;animation:hcPanel .35s cubic-bezier(.2,.7,.2,1)}
 .onePanel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}
 .onePanel.ready iframe{opacity:1}
 .onePanel p{position:absolute;inset:0;margin:auto;height:1.5em;text-align:center;color:#f3d59a;font:18px "Segoe UI",Tahoma,sans-serif}
@@ -52,8 +50,8 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .onepage.entering .hero.live :is(.spots,.look,.dragHint,.chapters){opacity:0;transition:opacity .5s ease;pointer-events:none}
 @keyframes hcWait{from{opacity:0;transform:translateY(8px)}}
 @keyframes hcTurn{to{transform:rotate(1turn)}}
-.onePanel.under>button{top:106px;bottom:auto}
-@media(max-width:900px){.onePanel.under>button{top:82px;left:10px}}
+.onePanel.under>button{top:calc(var(--bar)/var(--ui) + 20px);bottom:auto}
+@media(max-width:900px){.onePanel.under>button{top:calc(var(--bar) + 10px);left:10px}}
 .onePanel.leaving{animation:hcPanelOut .22s cubic-bezier(.23,1,.32,1) forwards}
 /* The porcelain and ceramic tiles floating over the showroom (home/tiles.js). */
 .onepage.floating{overflow:hidden}
@@ -62,7 +60,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 /* From the menu to the tiles: no title card on the way. */
 .onepage.toTiles .hero .chapters hc-place,.onepage.toTiles .hero .chapters hc-place.on{opacity:0;visibility:hidden}
 .floating body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters,.chapters hc-place){visibility:hidden;opacity:0}
-.tileShow{position:fixed;inset:86px 0 0;z-index:97;margin:0;padding:0;direction:var(--way);color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
+.tileShow{position:fixed;inset:var(--bar) 0 0;z-index:97;margin:0;padding:0;direction:var(--way);color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
 .tileShow.leaving{animation:hcTilesOut 1.25s ease-in-out both;pointer-events:none}
 @keyframes hcTilesOut{to{opacity:0}}
 /* Back to the showroom: it comes into focus slowly, then its marks return. */
@@ -105,7 +103,6 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .flatBig{position:absolute;left:33%;top:50%;height:60%;max-width:36%;transform:translate(-50%,-50%);background:center/cover;border-radius:2px;opacity:0}
 .flat.chosen .flatBig{opacity:1}
 @media(max-aspect-ratio:9/10){.flatBig{left:50%;top:18%;height:30%;max-width:70%}}
-@media(max-width:900px){.tileShow{inset:72px 0 0}}
 @media(max-aspect-ratio:9/10){
  .tileName{min-width:0;padding:7px 18px 9px}
  .tileSizes{right:10px;left:10px;width:auto;top:auto;bottom:74px;padding:12px 14px;transform:translateY(28px)}
@@ -175,3 +172,8 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 :is(.onePanel>button,.tileSizes button,.tileSizes a,.tileClose,.chapters a,.hero .look button,.tileName):active{scale:.97}
 .hero .spots a:active i{scale:.92}
 @media(prefers-reduced-motion:reduce){:is(.onePanel>button,.tileShow button,.tileShow a,.chapters a,.hero .look button,.hero .spots a i):active{scale:none!important}}
+
+/* Large touch screens (--ui, nav.css) and fingers. */
+:is(.onePanel>button,.onePanel>p,.chapters hc-place,.hero .look,.hero .dragHint,.version,.tileName,.tileSizes,.tileShow h2,.tileShow .tileClose,.hero .spots a>*){zoom:var(--ui)}
+@media(any-pointer:coarse){.hero .look button{width:46px;height:46px}.version{bottom:80px}.chapters a,.tileSizes a{box-sizing:border-box;min-height:46px}.tileSizes hc-kinds button{min-height:46px}.tileSizes menu button{min-height:46px}}
+@media(any-pointer:coarse) and (max-width:560px){.version{bottom:66px}}
