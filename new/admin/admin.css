@@ -94,6 +94,8 @@ input[type=color]{width:64px;height:46px;padding:3px;border:1px solid #b9ae97;bo
 .file{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:1px dashed #a99a78;border-radius:8px;cursor:pointer;flex:1}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .end{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.contacts{display:grid;gap:18px;max-width:560px;margin-top:8px}
+.contacts a{color:#1d5f55;display:inline-block;padding:12px 0;overflow-wrap:anywhere}
 .versions{list-style:none;margin:0;padding:0}
 .versions li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:12px 0;border-bottom:1px solid var(--line)}
 .versions small{display:block;color:var(--soft);font-size:15px}

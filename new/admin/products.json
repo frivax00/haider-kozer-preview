@@ -1,5 +1,6 @@
 {
   "note": "TEST data only. Replace with real products when supplied.",
+  "contact": {"phone": "TEST", "instagram": "TEST", "facebook": "TEST", "tiktok": "TEST"},
   "categories": [
     {
       "id": "porcelain", "name": "بورسلين", "en": "Porcelain", "surfaces": ["wall", "floor"],

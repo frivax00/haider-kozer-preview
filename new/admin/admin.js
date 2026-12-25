@@ -1,7 +1,7 @@
 // The control panel in the browser. draft: the data as the owner is changing it; every change is one step of
 // undo. Nothing reaches the file before "save" (admin.mjs), and the rules are those of the build (catalog.mjs).
 // Opened from a web address instead of admin.mjs (products.json beside it) it is a trial: saving hands over a file.
-import {LIMITS,check,groupSizes,isCeramic,key,sizesOf,write} from './catalog.mjs'
+import {CONTACT,LIMITS,check,contactRows,groupSizes,isCeramic,key,readContact,sizesOf,write} from './catalog.mjs'
 import {stone,photo} from './stone.js'
 
 const $=s=>document.querySelector(s),{t}=hcLang,page=$('#page'),detail=$('#detail')
@@ -17,7 +17,9 @@ const pictures=new Map(),dirty=()=>draft&&JSON.stringify(draft)!==saved
 const hasPicture=()=>true      // uploaded by this page or already in the data; the server looks for the file itself
 
 // ---- Changes
+const STAND_IN=Object.fromEntries(CONTACT.map(c=>[c.id,'TEST']))
 function tidy(d){
+ d.contact??={...STAND_IN}      // a version from before the contact place
  for(const c of d.categories){
   c.surfaces=['wall','floor'].filter(s=>c.surfaces.includes(s))
   const sizes=sizesOf(c);c.groups=groupSizes(sizes,c.surfaces)
@@ -128,6 +130,14 @@ function colourDetail(){
   +'<div class="pair">'+draft.categories.filter(x=>x.id!==p.category).map(x=>'<button type="button" data-do="copyColour" data-v="'+x.id+'">'+t('انسخه إلى ','Copy to ')+safe(named(x))+'</button>').join('')+'</div>'
   +'<div class="end"><button type="button" class="danger" data-do="dropColour">'+t('احذف اللون','Delete this colour')+'</button></div>'
 }
+// The phone and the accounts of the "Contact" place, each with the address it will open.
+const HINTS={phone:['مثلًا: 0770 123 4567','e.g. 0770 123 4567'],instagram:['اسم الحساب أو رابطه','Account name or its address'],facebook:['اسم الصفحة أو رابطها','Page name or its address'],tiktok:['اسم الحساب أو رابطه','Account name or its address']}
+function contactPage(){
+ const rows=contactRows(draft.contact)
+ return '<div class="head"><h2>'+t('تواصل معنا','Contact')+'</h2><p>'+t('تظهر بمكان الجلوس بعد «من نحن». الخانة الفارغة ما تظهر، وكلمة TEST تعني مؤقت.','Shown at the sofa, after “About us”. An empty box is not shown; TEST means a stand-in.')+'</p></div><div class="contacts">'
+  +CONTACT.map(c=>{const r=rows.find(r=>r.id===c.id),bad=wrong('contact:'+c.id);return '<div class="field"><label for="c-'+c.id+'">'+t(c.ar,c.en)+'</label><input id="c-'+c.id+'" data-contact="'+c.id+'" value="'+safe(draft.contact?.[c.id])+'" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" inputmode="'+(c.id==='phone'?'tel':'text')+'" placeholder="'+t(...HINTS[c.id])+'" aria-describedby="w-'+c.id+'"'+(bad?' aria-invalid="true"':'')+'><small id="w-'+c.id+'">'
+   +(bad?t('يحتاج تصليح.','Needs a fix.'):!r?t('فارغ: ما يظهر بالموقع.','Empty: not shown on the site.'):!r.href?t('مؤقت: يظهر TEST بدون رابط.','Stand-in: shows TEST, opens nothing.'):t('يفتح: ','Opens: ')+(c.id==='phone'?'<bdi>'+safe(r.href.slice(4))+'</bdi>':'<a href="'+safe(r.href)+'" target="_blank" rel="noopener noreferrer"><bdi>'+safe(r.href.replace('https://www.',''))+'</bdi></a>'))+'</small></div>'}).join('')+'</div>'
+}
 let list=null
 function backupsPage(){
  if(trial)return '<p class="empty">'+t('النسخ السابقة تشتغل لمّا تفتح اللوحة من حاسبتك: كل حفظ ياخذ نسخة تلقائيًا.','Earlier versions work when the panel is opened on your computer: every save keeps one.')+'</p>'
@@ -147,7 +157,7 @@ function render(){
  const f=document.activeElement?.id,at=document.activeElement?.dataset?.do&&[document.activeElement.dataset.do,document.activeElement.dataset.v],scroll=detail.scrollTop
  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1})
  page.setAttribute('aria-labelledby','tab-'+tab)
- page.innerHTML=tab==='sizes'?sizesPage():tab==='colours'?coloursPage():backupsPage()
+ page.innerHTML=tab==='sizes'?sizesPage():tab==='colours'?coloursPage():tab==='contact'?contactPage():backupsPage()
  const d=tab==='sizes'?sizeDetail():tab==='colours'&&colour!==null?colourDetail():'';detail.innerHTML=d;detail.hidden=!d;detail.scrollTop=scroll
  bar();paint()
  const back=f&&document.getElementById(f)||at&&[...document.querySelectorAll('[data-do="'+at[0]+'"]')].find(b=>b.dataset.v===at[1]);back?.focus({preventScroll:true})
@@ -191,6 +201,7 @@ const DO={
  goto(v){
   const [what,id,k]=errors[v].at.split(':');adding=false
   if(what==='product'){tab='colours';colour=+id;type=Math.max(0,draft.categories.findIndex(c=>c.id===draft.products[id]?.category))}
+  else if(what==='contact'){tab='contact';render();$('#c-'+id)?.focus();return}
   else{tab='sizes';if(id)type=Math.max(0,draft.categories.findIndex(c=>c.id===id));size=what==='size'?k:null}
   render()
  },
@@ -229,6 +240,7 @@ document.addEventListener('change',async e=>{
  const f=e.target,v=typeof f.value==='string'?f.value.trim():''
  if(f.dataset.type)change(d=>{d.categories[type][f.dataset.type]=v})
  else if(f.dataset.product)change(d=>{const k=f.dataset.product;d.products[colour][k]=k==='imageWidth'?Number(digits(v)):v})
+ else if(f.dataset.contact)change(d=>{d.contact[f.dataset.contact]=readContact(f.dataset.contact,v)})||(f.value=draft.contact[f.dataset.contact])
  else if(f.id==='tryOn'){size=v;paint()}
  else if(f.id==='pColour'){const p=draft.products[colour];if(live){p.rgb=live;live=null}change(d=>{d.products[colour].rgb=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16))})}
  else if(f.id==='picture'&&f.files[0])picture(f.files[0])
@@ -281,7 +293,7 @@ async function tryIt(){
  if(errors.length){toast(t('صلّح الملاحظات أولًا.','Fix the notes first.'));return}
  const w=open('about:blank');if(w){w.document.title='Haider Kozer';w.document.body.style.cssText='background:#102b29;color:#f3d59a;font:20px Segoe UI,Tahoma,sans-serif;display:grid;place-items:center;height:100vh;margin:0';w.document.body.textContent=t('نجهّز الموقع بتغييراتك…','Preparing the site with your changes…')}
  busy=t('نجهّز المعاينة…','Preparing the trial…');bar()
- try{const r=await post('try',JSON.stringify(draft)),d=await r.json();if(!r.ok)throw 0;const url=location.protocol+'//'+location.hostname+':'+d.port+'/#product';if(w)w.location=url;else location.assign(url)}
+ try{const r=await post('try',JSON.stringify(draft)),d=await r.json();if(!r.ok)throw 0;const url=location.protocol+'//'+location.hostname+':'+d.port+(tab==='contact'?'/#contact':'/#product');if(w)w.location=url;else location.assign(url)}
  catch{w?.close();toast(t('ما كدرنا نجهّز المعاينة.','The trial could not be prepared.'))}
  busy=false;bar()
 }
@@ -300,7 +312,7 @@ addEventListener('beforeunload',e=>{if(dirty()&&!trial)e.preventDefault()})
 async function load(){
  let r=await fetch('data',{cache:'no-store'}).catch(()=>null),d=r?.ok&&/json/.test(r.headers.get('content-type')||'')?await r.json():null
  if(!d){const text=await(await fetch('products.json',{cache:'no-store'})).text();trial=true;d={data:JSON.parse(text),version:'trial'}}
- draft=d.data;version=d.version;saved=JSON.stringify(draft)
+ draft=d.data;draft.contact??={...STAND_IN};version=d.version;saved=JSON.stringify(draft)
 }
 hcLang.dress()
 load().then(()=>{

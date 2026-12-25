@@ -22,6 +22,39 @@ export function groupSizes(sizes,surfaces){
  return groups
 }
 
+// ---- How to reach the showroom (contact in products.json): a phone number and three account names, or the full
+// address where an account has no name. TEST is a stand-in and shows as plain text; empty shows nothing.
+const HOSTS={instagram:/^(www\.)?instagram\.com$/,facebook:/^((www|m|web)\.)?(facebook|fb)\.com$/,tiktok:/^((www|m|vm|vt)\.)?tiktok\.com$/}
+const NAMES={instagram:/^[A-Za-z0-9._]{1,30}$/,facebook:/^[A-Za-z0-9.-]{2,80}$/,tiktok:/^[A-Za-z0-9._]{2,24}$/}
+export const CONTACT=[
+ {id:'phone',ar:'الهاتف',en:'Phone'},{id:'instagram',ar:'إنستغرام',en:'Instagram'},{id:'facebook',ar:'فيسبوك',en:'Facebook'},{id:'tiktok',ar:'تيك توك',en:'TikTok'}
+]
+const isTest=v=>/^test$/i.test(v),address=v=>{try{return new URL(v)}catch{return null}}
+// What was typed or pasted, made tidy: Arabic digits, a leading @, a whole address copied from the browser.
+export function readContact(id,typed){
+ const v=String(typed??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim()
+ if(!v)return ''
+ if(isTest(v))return 'TEST'
+ if(id==='phone')return v.replace(/[-().\s]+/g,' ').trim().replace(/^00/,'+')
+ const url=/^https?:\/\//i.test(v)?address(v):/^[a-z.]*\.com\//i.test(v)?address('https://'+v):null
+ if(!url)return v.replace(/^@/,'')
+ if(!HOSTS[id].test(url.hostname))return v
+ const parts=url.pathname.split('/').filter(Boolean),name=(parts[0]||'').replace(/^@/,'')
+ if(parts.length===1&&NAMES[id].test(name)&&!/^(profile\.php|share|p|reel)$/.test(name)&&!/^v[mt]\./.test(url.hostname))return name
+ const who=url.searchParams.get('id')
+ return 'https://'+url.hostname+url.pathname+(id==='facebook'&&/^\d+$/.test(who||'')?'?id='+who:'')
+}
+// The rows the pages show: {id, ar, en, text, href}; no href for a stand-in.
+export function contactRows(contact){
+ return CONTACT.flatMap(c=>{
+  const v=contact?.[c.id];if(!v)return []
+  if(isTest(v))return [{...c,text:'TEST'}]
+  if(c.id==='phone'){const n=v.replace(/ /g,'');return [{...c,text:v,href:'tel:'+(/^07\d{9}$/.test(n)?'+964'+n.slice(1):n)}]}      // an Iraqi mobile number also works from abroad
+  if(/^https:/.test(v))return [{...c,text:c.en,href:v}]
+  return [{...c,text:(c.id==='facebook'?'':'@')+v,href:{instagram:'https://www.instagram.com/'+v+'/',facebook:'https://www.facebook.com/'+v,tiktok:'https://www.tiktok.com/@'+v}[c.id]}]
+ })
+}
+
 // Every mistake as {ar, en, at}: at names the thing, e.g. "type:porcelain", "size:porcelain:120x60", "product:3".
 export function check(data,hasPicture=()=>true){
  const errors=[],bad=(at,ar,en)=>errors.push({at,ar,en})
@@ -84,6 +117,14 @@ export function check(data,hasPicture=()=>true){
    if(!Number.isInteger(p.imageWidth)||p.imageWidth<10||p.imageWidth>400)bad(at,'اكتب عرض الجزء الظاهر بصورة '+name+' بالسنتيمتر (من 10 إلى 400).','Give the real width shown in the picture of '+named+' in centimetres (10 to 400).')
   }
  })
+ for(const c of CONTACT){
+  const v=data.contact?.[c.id],at='contact:'+c.id
+  if(v===undefined||v===''||v==='TEST')continue
+  if(typeof v!=='string'||v!==readContact(c.id,v)){bad(at,c.ar+': القيمة غير صالحة.',c.en+': the value is not valid.');continue}
+  if(c.id==='phone'){if(!/^\+?[\d ]+$/.test(v)||!/^\d{7,15}$/.test(v.replace(/[+ ]/g,'')))bad(at,'رقم الهاتف غير صالح: من 7 إلى 15 رقمًا، وممكن يبدأ بـ +.','The phone number is not valid: 7 to 15 digits, and it may start with +.')}
+  else if(/^https:/.test(v)?!HOSTS[c.id].test(address(v)?.hostname||'')||/[\s<>"'&\\]/.test(v):!NAMES[c.id].test(v))bad(at,c.ar+': اكتب اسم الحساب بالإنكليزي، أو الصق رابطه من '+c.en+'.',c.en+': type the account name, or paste its '+c.en+' address.')
+ }
+ if(data.contact&&!CONTACT.some(c=>data.contact[c.id]))bad('contact:phone','أضف وسيلة تواصل واحدة على الأقل.','Add at least one way to get in touch.')
  return errors
 }
 
@@ -95,5 +136,5 @@ export function write(data){
   const only=c.only&&Object.keys(c.only).length?',\n      "only": '+line(c.only):''
   return '    {\n      '+head.join(', ')+only+',\n      "groups": [\n'+c.groups.map(g=>'        '+line(g)).join(',\n')+'\n      ]\n    }'
  })
- return '{\n'+(data.note?'  "note": '+JSON.stringify(data.note)+',\n':'')+'  "categories": [\n'+cats.join(',\n')+'\n  ],\n  "products": [\n'+data.products.map(p=>'    '+line(p)).join(',\n')+'\n  ]\n}\n'
+ return '{\n'+(data.note?'  "note": '+JSON.stringify(data.note)+',\n':'')+(data.contact?'  "contact": '+line(data.contact)+',\n':'')+'  "categories": [\n'+cats.join(',\n')+'\n  ],\n  "products": [\n'+data.products.map(p=>'    '+line(p)).join(',\n')+'\n  ]\n}\n'
 }
