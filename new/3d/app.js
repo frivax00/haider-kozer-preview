@@ -5,8 +5,8 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=f52df46f57'
-import {quality} from './../quality.js?v=f52df46f57'
+import {load} from './../unpack.js?v=0a45442ec0'
+import {quality} from './../quality.js?v=0a45442ec0'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -296,7 +296,9 @@ canvas.addEventListener('webglcontextrestored',()=>location.reload())      // th
 const walking=()=>{try{return parent!==window&&!!parent.__hcEntrance?.moving}catch{return false}}
 const awaited=()=>{try{return parent.document.documentElement.classList.contains('covered')}catch{return true}}
 let patience=12000      // in all, once the visitor waits for the room, so it always arrives
-async function standing(){await nextFrame();while(walking()&&patience>0){const at=performance.now();await nextFrame();if(awaited())patience-=performance.now()-at}}
+async function standing(){
+ if(!walking()&&(parent===window||awaited()))return new Promise(go=>setTimeout(go))      // the visitor waits: no pauses
+ await nextFrame();while(walking()&&patience>0){const at=performance.now();await nextFrame();if(awaited())patience-=performance.now()-at}}
 const model=async url=>{const file=await load(url,standing);await standing();return new GLTFLoader().parseAsync(file,'')}
 // Pictures are unpacked outside the script (ImageBitmap), and let go once the graphics card has them.
 const bitmap=async(url,flip)=>{
@@ -658,8 +660,15 @@ all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[
 resize()
 // The stones are drawn one at a time, then the panel is filled.
 const prepared=(async()=>{for(const p of new Set(slotProducts.flat())){await standing();stoneOf(p)}select(0)})()
-enter(room).then(warm).then(()=>{
- draw()
+// The graphics card finishes its first pictures after the script is done with them: the camera of the showroom
+// must not set off again before that.
+async function drawnBy(){
+ const gl=renderer.getContext(),mark=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),since=performance.now();gl.flush()
+ while(gl.clientWaitSync(mark,0,0)===gl.TIMEOUT_EXPIRED&&performance.now()-since<4000)await new Promise(go=>setTimeout(go,8))
+ gl.deleteSync(mark)
+}
+enter(room).then(warm).then(async()=>{
+ draw();await drawnBy();draw();await drawnBy()
  stats.firstFrameMs=Math.round(performance.now()-started)
  stats.pixelRatio=renderer.getPixelRatio()
  loading.hidden=true
