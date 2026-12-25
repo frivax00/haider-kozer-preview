@@ -120,7 +120,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=319cce22d6').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=a801b8b18d').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')

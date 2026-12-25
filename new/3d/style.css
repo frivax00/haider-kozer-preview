@@ -13,7 +13,7 @@ h1,h2,p{margin:0}
 main{position:fixed;inset:0;direction:ltr}
 main button{cursor:pointer;color:inherit;font:inherit;border:1px solid #f3d59a4d;background:#ffffff0d;border-radius:7px;padding:7px 4px;transition:background .2s,border-color .2s}
 main button:disabled{opacity:.4;cursor:not-allowed}
-main button:hover:not(:disabled){border-color:var(--gold);background:#ffffff24}
+main button:hover:not(:disabled):not([aria-pressed=true]){border-color:var(--gold);background:#ffffff24}
 main button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#102b29;font-weight:600}
 main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px}
 .view:focus-visible{outline-offset:-3px}
@@ -38,6 +38,7 @@ h1{font-size:27px;font-weight:600;color:#f7d99b}
 h2{font-size:17px;font-weight:600;color:#f7d99b}
 .heading b{font:600 12px "Segoe UI";letter-spacing:2px;color:#f7d99b;border:1px solid var(--line);padding:4px 10px;border-radius:14px}
 .switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:9px;padding:4px;border-radius:10px;background:#06171573;font-weight:600}
+#room{grid-template-columns:repeat(3,1fr)}
 .switch button{border-color:transparent;background:none;padding:8px 4px}
 .line{margin:14px 0 8px;border-top:1px solid #f3d59a33;padding-top:12px}
 small,p{font-size:13px;color:#e9dfc8}

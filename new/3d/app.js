@@ -1,7 +1,7 @@
 // /3d: the living room as a real 3D model (Phase 3 prototype).
-// Two rooms, loaded when they are asked for: the living room (room1*, from 3d/blender/build_room1.py
-// and fix_room1.py: the owner's model 1.blend) and the kitchen (kitchen*, build_kitchen.py), both
-// baked in Cycles. /3d?room=kitchen opens the kitchen. The products come from
+// Three rooms, loaded when they are asked for: the living room (room1*, from 3d/blender/build_room1.py
+// and fix_room1.py: the owner's model 1.blend) the kitchen (kitchen*, build_kitchen.py) and the
+// bathroom (bath*, build_bath.py), all baked in Cycles. /3d?room=kitchen or ?room=bath opens one. The products come from
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
@@ -116,7 +116,8 @@ const camera=new THREE.PerspectiveCamera(68,1,0.05,30)
 const ROOMS={
  salon:{title:'الصالة ثلاثية الأبعاد',short:'الصالة',intro:'اختر بلاط الجدار الرئيسي أو الأرضية، وشوفه بالصالة مباشرة.',eye:[0,1.6,3.3],home:{yaw:0,pitch:-.08,fov:68},floor:{yaw:0,pitch:-.7,fov:68},lamp:[5.02,1.55,5.18],sun:[-2.6,1.6,1],lift:.5,furniture:1.3},
  // lift: more light where the room is dim (the half away from the window).
- kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[0,1.5,1.75],home:{yaw:0,pitch:-.12,fov:66},floor:{yaw:0,pitch:-.62,fov:68},lamp:[-.32,2.6,-.4],sun:[-2.2,1.7,-.8],lift:0,furniture:1}
+ kitchen:{title:'المطبخ ثلاثي الأبعاد',short:'المطبخ',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالمطبخ مباشرة.',eye:[0,1.5,1.75],home:{yaw:0,pitch:-.12,fov:66},floor:{yaw:0,pitch:-.62,fov:68},lamp:[-.32,2.6,-.4],sun:[-2.2,1.7,-.8],lift:0,furniture:1},
+ bath:{title:'الحمّام ثلاثي الأبعاد',short:'الحمّام',intro:'اختر بلاط الجدار أو الأرضية، وشوفه بالحمّام مباشرة.',eye:[.42,1.5,1.75],home:{yaw:.2,pitch:-.13,fov:70},floor:{yaw:.1,pitch:-.6,fov:70},lamp:[.1,2.45,-.4],sun:[.37,1.9,-2.3],lift:0,furniture:1}
 }
 let room=ROOMS[new URLSearchParams(location.search).get('room')]?new URLSearchParams(location.search).get('room'):'salon'
 const EYE=new THREE.Vector3(...ROOMS[room].eye);let HOME=ROOMS[room].home,FLOOR_VIEW=ROOMS[room].floor
@@ -311,17 +312,54 @@ function dress(name){
   m.userData.uniforms.uLift.value=ROOMS[name].lift;m.lightMap=R.lightMap;m.lightMapIntensity=k;m.envMap=R.env;m.envMapIntensity=shine
  }
 }
-async function loadKitchen(){
- const [gltf,lightMap,decor]=await Promise.all([new GLTFLoader().loadAsync('3d/kitchen.glb?v=2f0b073e2e'),picture('3d/kitchen-lightmap.webp?v=da985b9f98'),picture(mobile?'3d/kitchen-decor-s.webp?v=58f52e564e':'3d/kitchen-decor.webp?v=34cb5ff129'),loadDetails()])
+// A mirror: the room seen from the spot behind it, drawn just before it comes into view.
+function silver(mesh,room3){
+ const size=mobile?512:1024,target=new THREE.WebGLRenderTarget(size,size,{type:THREE.HalfFloatType,samples:mobile?2:4})
+ const eye=new THREE.PerspectiveCamera(),at=new THREE.Vector3(),normal=new THREE.Vector3(),matrix=new THREE.Matrix4(),plane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4()
+ mesh.geometry.computeBoundingBox();mesh.geometry.boundingBox.getCenter(at);mesh.localToWorld(at)
+ const corner=i=>mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i))
+ normal.crossVectors(corner(1).sub(corner(0)),corner(2).sub(corner(0))).normalize();if(normal.dot(room3)<normal.dot(at))normal.negate()
+ mesh.material=new THREE.ShaderMaterial({
+  uniforms:{uView:{value:target.texture},uPlace:{value:matrix}},
+  vertexShader:'uniform mat4 uPlace;varying vec4 vAt;void main(){vec4 w=modelMatrix*vec4(position,1.0);vAt=uPlace*w;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform sampler2D uView;varying vec4 vAt;\nvoid main(){gl_FragColor=vec4(texture2DProj(uView,vAt).rgb*vec3(.93,.95,.94),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'})
+ const back=p=>p.addScaledVector(normal,-2*(p.dot(normal)-at.dot(normal))),turn=v=>v.addScaledVector(normal,-2*v.dot(normal))
+ mesh.onBeforeRender=(renderer,scene,camera)=>{
+  if(renderer.getRenderTarget()||camera===eye)return
+  const m=camera.matrixWorld,p=new THREE.Vector3().setFromMatrixPosition(m),look=new THREE.Vector3(0,0,-1).transformDirection(m)
+  if(p.dot(normal)<=at.dot(normal))return
+  eye.position.copy(back(p.clone()));eye.up.copy(turn(new THREE.Vector3(0,1,0).transformDirection(m)));eye.lookAt(back(p.clone().add(look)))
+  eye.near=camera.near;eye.far=camera.far;eye.updateMatrixWorld();eye.projectionMatrix.copy(camera.projectionMatrix);eye.projectionMatrix.elements[8]*=-1      // the picture's centre is moved beside the panel: mirrored, to the other side
+  matrix.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse)
+  // The near plane lies in the mirror, so nothing behind the glass gets into the picture.
+  plane.setFromNormalAndCoplanarPoint(normal,at).applyMatrix4(eye.matrixWorldInverse);clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
+  const e=eye.projectionMatrix.elements;q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);clip.multiplyScalar(2/clip.dot(q))
+  e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1-.001;e[14]=clip.w
+  mesh.visible=false;renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,eye);renderer.setRenderTarget(null);mesh.visible=true
+ }
+}
+// Shower glass: nearly nothing but the shine of the room.
+const pane=()=>{const m=new THREE.MeshStandardMaterial({color:0xdfeeea,transparent:true,opacity:.07,roughness:.03,metalness:0,side:THREE.DoubleSide,depthWrite:false});m.userData.shine=1.3;real.push(m);return m}
+// Kitchen and bathroom: a glb, the light of the tiles, the furniture in one picture (small for phones).
+const FILES={
+ kitchen:['3d/kitchen.glb?v=2f0b073e2e','3d/kitchen-lightmap.webp?v=da985b9f98','3d/kitchen-decor.webp?v=34cb5ff129','3d/kitchen-decor-s.webp?v=58f52e564e'],
+ bath:['3d/bath.glb?v=02ae096da2','3d/bath-lightmap.webp?v=a346f3501d','3d/bath-decor.webp?v=66c8b3fb01','3d/bath-decor-s.webp?v=b210f88e6e']
+}
+async function loadBaked(name){
+ const [model,light,large,small]=FILES[name]
+ const [gltf,lightMap,decor]=await Promise.all([new GLTFLoader().loadAsync(model),picture(light),picture(mobile?small:large),loadDetails()])
  lightMap.channel=1;decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  const surfaces={}
+ gltf.scene.updateMatrixWorld(true)
  gltf.scene.traverse(o=>{
   if(!o.isMesh)return
   surfaces[o.name]=o
   const furniture=[o,o.parent].find(n=>n.name==='Decor')
-  if(furniture)o.material=furnitureMaterial(o.material.name.slice(2),decor,furniture.userData.hc_decor_intensity||1,THREE.FrontSide,ROOMS.kitchen)
+  if(furniture)o.material=furnitureMaterial(o.material.name.slice(2),decor,furniture.userData.hc_decor_intensity||1,THREE.FrontSide,ROOMS[name])
+  else if(o.name==='Glass')o.material=pane()
+  else if(o.name==='Mirror')silver(o,new THREE.Vector3(...ROOMS[name].eye))
  })
- finish(gltf,surfaces,lightMap,'kitchen','kitchen.glb')
+ finish(gltf,surfaces,lightMap,name,name+'.glb')
 }
 async function loadSalon(){
  const surfaces={}
@@ -369,7 +407,7 @@ async function enter(name){
  $('h1').textContent=ROOMS[name].title;$('.intro').textContent=ROOMS[name].intro
  if(!rooms[name]){
   loading.textContent='جارٍ تحميل '+ROOMS[name].short+'…';loading.hidden=false
-  loads[name]??=(name==='kitchen'?loadKitchen:loadSalon)()
+  loads[name]??=(name==='salon'?loadSalon():loadBaked(name))
   try{await loads[name]}catch(e){loads[name]=null;throw e}
  }
  if(wanted!==name){dress(rooms[wanted]?wanted:room);return}
