@@ -5,8 +5,8 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=958debc919'
-import {quality} from './../quality.js?v=958debc919'
+import {load} from './../unpack.js?v=f52df46f57'
+import {quality} from './../quality.js?v=f52df46f57'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -289,9 +289,25 @@ function furnitureMaterial(kind,map,strength,side,place){
 
 // ---- Load the rooms. Each one keeps its model, light map and reflections; the two tile materials are shared.
 const rooms={}
-const model=async url=>new GLTFLoader().parseAsync(await load(url),'')
-const picture=async url=>{const t=await new THREE.TextureLoader().loadAsync(url);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;return t}
-const loadDetails=()=>loadDetails.once??=Promise.all(Object.entries(DETAIL).map(async([name,url])=>{const t=details[name]=await new THREE.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?4:8,renderer.capabilities.getMaxAnisotropy())}))
+// Behind the showroom this page prepares itself while the visitor looks at the showroom. Every step that holds
+// the browser up for a moment first waits until the showroom's camera stands (standing), so no walk ever stutters.
+const nextFrame=()=>new Promise(go=>{const late=setTimeout(go,60);requestAnimationFrame(()=>{clearTimeout(late);go()})})
+canvas.addEventListener('webglcontextrestored',()=>location.reload())      // the pictures were let go (bitmap)
+const walking=()=>{try{return parent!==window&&!!parent.__hcEntrance?.moving}catch{return false}}
+const awaited=()=>{try{return parent.document.documentElement.classList.contains('covered')}catch{return true}}
+let patience=12000      // in all, once the visitor waits for the room, so it always arrives
+async function standing(){await nextFrame();while(walking()&&patience>0){const at=performance.now();await nextFrame();if(awaited())patience-=performance.now()-at}}
+const model=async url=>{const file=await load(url,standing);await standing();return new GLTFLoader().parseAsync(file,'')}
+// Pictures are unpacked outside the script (ImageBitmap), and let go once the graphics card has them.
+const bitmap=async(url,flip)=>{
+ if(!self.createImageBitmap){const t=await new THREE.TextureLoader().loadAsync(url);t.flipY=flip;return t}
+ const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status)
+ const b=await createImageBitmap(await r.blob(),{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none'})
+ const t=new THREE.Texture(b);t.flipY=false;t.onUpdate=()=>{t.onUpdate=null;b.close()};t.needsUpdate=true
+ return t
+}
+const picture=async url=>{const t=await bitmap(url,false);t.colorSpace=THREE.SRGBColorSpace;return t}
+const loadDetails=()=>loadDetails.once??=Promise.all(Object.entries(DETAIL).map(async([name,url])=>{const t=details[name]=await bitmap(url,true);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?4:8,renderer.capabilities.getMaxAnisotropy())}))
 // Approximate reflections: one cube map of the room from the eye position, blurred by PMREM.
 function reflections(group,surfaces,eye){
  const target=new THREE.WebGLCubeRenderTarget(mobile?128:256,{type:THREE.HalfFloatType}),cube=new THREE.CubeCamera(0.05,30,target)
@@ -304,15 +320,27 @@ function reflections(group,surfaces,eye){
  for(const m of real.splice(0)){m.envMap=env;m.envMapIntensity=m.userData.shine;m.needsUpdate=true}
  return env
 }
-function finish(gltf,surfaces,lightMap,name,file){
+async function finish(gltf,surfaces,lightMap,name,file){
  const missing=['Floor','Walls'].filter(n=>!surfaces[n])
  if(missing.length)throw Error(file+': missing '+missing.join(', '))
  for(const n of ['Floor','Walls'])surfaces[n].material=n==='Walls'?wallMat:floorMat
  scene.add(gltf.scene)
  const light=n=>(surfaces[n].userData.hc_lightmap_intensity||1)*Math.PI*LIGHTMAP_EXPOSURE      // the light map is irradiance; three.js divides by pi
  rooms[name]={group:gltf.scene,floor:surfaces.Floor,lightMap,wall:light('Walls'),ground:light('Floor'),env:null}
+ // The pictures go to the graphics card and the shaders are built first, so taking the reflections is light work.
+ dress(name);await upload(gltf.scene)
+ const probe=new THREE.WebGLCubeRenderTarget(1,{type:THREE.HalfFloatType});renderer.setRenderTarget(probe);const built=build(gltf.scene);renderer.setRenderTarget(null)
+ await built;probe.dispose();await standing()
  dress(name);rooms[name].env=reflections(gltf.scene,surfaces,ROOMS[name].eye);dress(name)
 }
+// One picture in each frame.
+const sent=new WeakSet()
+async function upload(group){
+ const seen=new Set(Object.values(details))
+ group.traverse(o=>{for(const m of [o.material].flat())if(m)for(const v of [...Object.values(m),...Object.values(m.userData?.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)seen.add(v)})
+ for(const t of seen)if(!sent.has(t)){await standing();sent.add(t);renderer.initTexture(t)}
+}
+const build=what=>renderer.extensions.has('KHR_parallel_shader_compile')?renderer.compileAsync(what,camera,scene):Promise.resolve(renderer.compile(what,camera,scene))
 // Gives the tiles the light and the reflections of one room, and shows only that room.
 function dress(name){
  const R=rooms[name]
@@ -387,7 +415,7 @@ async function loadBaked(name){
   else if(o.name==='Glass')o.material=pane()
   else if(o.name==='Mirror')silver(o,new THREE.Vector3(...ROOMS[name].eye))
  })
- finish(gltf,surfaces,lightMap,name,name+'.glb')
+ await prepared;await finish(gltf,surfaces,lightMap,name,name+'.glb')
 }
 // The clock high on the wall across from the visitor: a photograph of it from exactly this spot, with its
 // shadow on the marble (3d/blender/clock.py), and over it two hands that show the real time.
@@ -447,7 +475,7 @@ async function loadSalon(){
   }
  })
  gltf.scene.add(clock(dial,hands,(surfaces.Walls.userData.hc_clock_intensity||.08)*ROOMS.salon.furniture*2.2))
- finish(gltf,surfaces,lightMap,'salon','room1.glb')
+ await prepared;await finish(gltf,surfaces,lightMap,'salon','room1.glb')
 }
 // From room to room: the last view stays as a picture that slowly moves closer while the next room is
 // fetched and prepared (it runs outside the script, so it never stutters), then melts into the new room.
@@ -463,13 +491,7 @@ function leave(name){
 }
 // Gets a room ready before it is shown: its pictures go to the graphics card one in each frame, then its
 // shaders are built, so that nothing stands still meanwhile (the showroom may be walking behind this page).
-async function warm(){
- const seen=new Set()
- rooms[room].group.traverse(o=>{for(const m of [o.material].flat())if(m)for(const v of [...Object.values(m),...Object.values(m.userData?.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)seen.add(v)})
- for(const t of Object.values(details))seen.add(t)
- for(const t of seen){renderer.initTexture(t);await new Promise(go=>{const late=setTimeout(go,60);requestAnimationFrame(()=>{clearTimeout(late);go()})})}
- if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera)
-}
+async function warm(){await upload(rooms[room].group);await standing();await build(scene);await standing()}
 const painted=()=>new Promise(go=>{setTimeout(go,120);requestAnimationFrame(()=>requestAnimationFrame(go))})
 async function arrive(name){
  camera.fov=HOME.fov+9;aim();await warm();draw();await painted()
@@ -633,8 +655,9 @@ function frame(now){
 }
 
 all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.',err))})
-select(0)
 resize()
+// The stones are drawn one at a time, then the panel is filled.
+const prepared=(async()=>{for(const p of new Set(slotProducts.flat())){await standing();stoneOf(p)}select(0)})()
 enter(room).then(warm).then(()=>{
  draw()
  stats.firstFrameMs=Math.round(performance.now()-started)

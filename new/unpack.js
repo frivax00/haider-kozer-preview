@@ -32,4 +32,5 @@ export function unpack(buffer){
  }
  return out
 }
-export async function load(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return unpack(await r.arrayBuffer())}
+// free(): waited for before the unpacking, which holds the page up for a moment.
+export async function load(url,free){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const b=await r.arrayBuffer();await free?.();return unpack(b)}

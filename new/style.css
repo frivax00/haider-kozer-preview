@@ -59,6 +59,8 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 .onepage.floating{overflow:hidden}
 .hero.entrance>canvas{transform-origin:50% 45%}
 .floating .hero.entrance>canvas{filter:blur(9px) brightness(.5) saturate(.9);transform:scale(1.04);transition:filter .5s,transform .6s}
+/* From the menu to the tiles: no title card on the way. */
+.onepage.toTiles .hero .chapters hc-place,.onepage.toTiles .hero .chapters hc-place.on{opacity:0;visibility:hidden}
 .floating body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters,.chapters hc-place){visibility:hidden;opacity:0}
 .tileShow{position:fixed;inset:86px 0 0;z-index:97;margin:0;padding:0;direction:rtl;color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
 .tileShow.leaving{animation:hcTilesOut 1.25s ease-in-out both;pointer-events:none}

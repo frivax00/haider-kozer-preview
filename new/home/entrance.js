@@ -4,8 +4,8 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality} from './../quality.js?v=958debc919'
-import {loadShowroom} from './showroom.js?v=958debc919'
+import {quality} from './../quality.js?v=f52df46f57'
+import {loadShowroom} from './showroom.js?v=f52df46f57'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -34,7 +34,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=d508853e8f'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=dcdf5a0861'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -224,7 +224,7 @@ export default async function entrance(hero){
   }
   step()
  }
- for(const k of ['wheel','touchstart','pointerdown','keydown'])addEventListener(k,()=>{trip=null},{passive:true,capture:true})
+ for(const k of ['wheel','touchstart','pointerdown','keydown'])addEventListener(k,()=>{if(!document.documentElement.classList.contains('floating'))trip=null},{passive:true,capture:true})
  function home(){look.yaw=look.pitch=0;to.zoom=1;aim()}
  function resize(){
   const w=hero.clientWidth,h=hero.clientHeight
@@ -248,7 +248,7 @@ export default async function entrance(hero){
  // (the owner's wish: never a drop, never slower at the door). While the room loads it slows down before the
  // door (LINGER); as soon as the room is ready (through) it speeds up, the door opens and white light takes over. The steps: build_showroom.py, first riser at z 1.5, 17 of 31 x 16.7 cm, glass at x 5.2.
  const FLIGHT=[[4.55,1.95,-.75],[5.80,2.62,.45],[6.62,3.32,1.85],[6.93,3.76,3.2],[6.99,3.94,4.5],[6.94,3.97,5.7],[6.83,3.90,7.1],[6.76,3.78,8.7],[6.79,3.64,10.3],[6.85,3.54,11.75]].map(p=>new THREE.Vector3(...p))
- const pose={x:0,y:0,z:0,yaw:0,pitch:0},GLIDE=2.7,HURRY=3.7,TOP=3.1,DOOR=4.2,LINGER=2.6,OPENING=1.5
+ const pose={x:0,y:0,z:0,yaw:0,pitch:0},GLIDE=2.7,HURRY=3.7,TOP=3.1,DOOR=5,LINGER=2.6,OPENING=1.35
  // The head of the camera has weight too (operate): it follows the way a little late, leans into a turn and
  // is never held perfectly still while it travels. alive: 0 standing, 1 on a flight.
  const head={yaw:0,pitch:0,roll:0,sway:0,nod:0,lift:0,alive:0,t:0,fresh:true}
@@ -302,10 +302,10 @@ export default async function entrance(hero){
  function fly(dt){
   const left=way.length-gone
   // Like a thing with weight: it spends its speed on the way up and wins it back while it sinks.
-  const {smoothstep}=THREE.MathUtils,want=hurry?HURRY-(HURRY-TOP)*smoothstep(gone,3,8)+(DOOR-TOP)*smoothstep(6.5-left,0,6):Math.min(GLIDE,Math.max(0,left-LINGER)*.75+.04)
+  const {smoothstep}=THREE.MathUtils,want=hurry?HURRY-(HURRY-TOP)*smoothstep(gone,3,8)+(DOOR-TOP)*smoothstep(6.5-left,0,5.5):Math.min(GLIDE,Math.max(0,left-LINGER)*.75+.04)
   // The door starts early enough to stand open when the camera arrives; the camera never waits for it.
   if(hurry&&left/Math.max(speed,1.5)<OPENING+.35)gate=Math.min(1,gate+dt/OPENING)
-  push=damp(push,clamp((want-speed)*3,-3,left<6?1.4:2.8),8,dt)
+  push=damp(push,clamp((want-speed)*3,-3,left<6?2.1:2.8),8,dt)
   speed=Math.max(0,speed+push*dt)
   gone=Math.min(way.length,gone+speed*dt)
   if(!hurry)return
@@ -509,5 +509,9 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0&&turning<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
- window.__hcEntrance={goIn,goOut,through,unveil,get flying(){return !!(back||way)},get gate(){return gate},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?gone/way.length:1},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
+ window.__hcEntrance={goIn,goOut,through,unveil,get flying(){return !!(back||way)},
+  // Under way: nothing heavy may start now (onepage.js, 3d/app.js). Waiting before the door counts as standing.
+  // The last half metre before the tiles' place.
+  get near(){return back?!!back.path&&back.t>.86:!way&&Math.hypot(now.x-stops[1].x,now.z-stops[1].z)<.5&&Math.abs(now.yaw-stops[1].yaw)<.16},
+  get moving(){return !!back||(way?gone<way.length&&(hurry||way.length-gone>LINGER+.35):!!trip||(turning>=0||shine>=0)&&!document.documentElement.classList.contains('covered')||Math.abs(now.dive-to.dive)>.02||Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)>.004)},get gate(){return gate},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?gone/way.length:1},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
 }

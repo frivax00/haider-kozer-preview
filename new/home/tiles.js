@@ -65,7 +65,7 @@ export default async function tiles({onclose}){
  const key=new THREE.DirectionalLight('#ffe9c8',1.9);key.position.set(-2,3,4);scene.add(key)
  const loader=new THREE.TextureLoader()
  const items=await Promise.all(KINDS.map(async(k,i)=>{
-  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=d508853e8f')
+  const s=LOOK[k.id],map=await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=dcdf5a0861')
   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
   map.repeat.setScalar(.42);map.offset.set(.37,.41)
   map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
@@ -162,6 +162,9 @@ export default async function tiles({onclose}){
  })
  document.addEventListener('visibilitychange',wake)
  new ResizeObserver(resize).observe(box)
+ // Everything goes to the graphics card now, so the first picture comes at once.
+ items.forEach((t,i)=>{form(t,1);t.mesh.position.x=i?-.6:.6;renderer.initTexture(t.mesh.material[0].map)})
+ renderer.compile(scene,camera)
  const api={
   box,items,get chosen(){return chosen},get open(){return open},
   show(){

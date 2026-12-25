@@ -1,7 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {load} from './../unpack.js?v=958debc919'
+import {load} from './../unpack.js?v=f52df46f57'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
@@ -14,7 +14,7 @@ const SURFACES={
  // Real plants: colour and relief pictures, light per vertex.
  fern:{leaf:'fern',rough:.42,gain:1.7},calathea:{leaf:'calathea',rough:.34,gain:1.7},anthurium:{leaf:'anthurium',rough:.3,gain:1.7},
  // Marble steps, lit per vertex too.
- step:{leaf:true,stone:'white',rough:.13,gain:1,solid:true},door:{leaf:true,stone:'wood',rough:.38,gain:1.9,solid:true},amberball:{leaf:true,stone:'amber',rough:.1,gain:1,solid:true},
+ step:{leaf:true,stone:'white',rough:.13,gain:1,solid:true},door:{leaf:'walnut',rough:.32,gain:1.6,solid:true},amberball:{leaf:true,stone:'amber',rough:.1,gain:1,solid:true},
  // Cloth: one neutral picture of wool boucle, tinted.
  boucle:{leaf:'boucle',tint:[1.12,.98,.78],rough:.95,gain:1.15,solid:true},velvet:{leaf:'boucle',tint:[.035,.20,.12],rough:.85,gain:1.6,solid:true},
  // Potting soil in the planter.
@@ -26,8 +26,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // d508853e8f: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=d508853e8f',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // dcdf5a0861: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=dcdf5a0861',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{
@@ -192,9 +192,11 @@ export async function loadShowroom(renderer,small){
  // ---- The door at the end of the gallery (Door* in build_showroom.py): two leaves on their hinges,
  // and behind them a calm warm light that falls out over the floor as they open. gate(0..1).
  const gate=(()=>{
+  // The thin golden lines and the pulls keep a little light of their own, so they read from the stairs.
+  const inlay=gold({roughness:.26,envMapIntensity:1.9,emissive:new THREE.Color(.20,.115,.035)})
   const leaf=(side,x,way)=>{
    const g=new THREE.Group();g.position.set(x,0,10.99);room.add(g)
-   for(const name of ['DoorLeaf'+side,'DoorPull'+side]){const m=room.getObjectByName(name);m.position.set(-x,0,-10.99);m.updateMatrix();g.add(m)}
+   for(const name of ['DoorLeaf'+side,'DoorPull'+side]){const m=room.getObjectByName(name);m.position.set(-x,0,-10.99);m.updateMatrix();g.add(m);if(name.startsWith('DoorPull'))m.material=inlay}
    return open=>{g.rotation.y=way*1.72*open}
   }
   const swing=[leaf('A',6.253,-1),leaf('B',7.447,1)],white=new THREE.Color(1,.90,.74)
