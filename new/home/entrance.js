@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light} from './../quality.js?v=c6be8e57f7'
-import {loadShowroom} from './showroom.js?v=c6be8e57f7'
-import plaque from './plaque.js?v=c6be8e57f7'
+import {quality,light} from './../quality.js?v=17e2919b11'
+import {loadShowroom} from './showroom.js?v=17e2919b11'
+import plaque from './plaque.js?v=17e2919b11'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -181,7 +181,7 @@ export default async function entrance(hero){
   for(const k of moves)to[k]=mix(k)
   to.yaw+=look.yaw
   to.pitch=clamp(to.pitch+look.pitch,-limit,limit)
-  const at=Math.round(place),there=Math.abs(place-at)<.3
+  const at=Math.round(place),there=Math.abs(place-at)<.3&&!(back?.path&&at!==back.n)      // straight from the room: no card on the way
   if(at!==told){told=at;hero.dispatchEvent(new CustomEvent('hc:place',{detail:at}))}
   chapters.forEach((c,n)=>c.classList.toggle('on',there&&n===at-1))
   spots.forEach((s,n)=>s.a.classList.toggle('here',n===at-1))
@@ -217,8 +217,10 @@ export default async function entrance(hero){
   n=clamp(n,0,end)
   if(calm||Math.abs(n-place)<.02){trip=null;jump(n);walk();return}
   if(trip?.n===n)return
-  if(n===1)descend()
-  const mine=trip={n},a=along(place),long=1.9+1.6*Math.abs(n-a)
+  const straight=descend(n)
+  // Unseen behind the room: from the place next to it, so the walk of the page is as short as the flight.
+  if(straight&&Math.abs(n-place)>1.01){jump(n-Math.sign(n-place));walk()}
+  const mine=trip={n},a=along(place),long=straight&&n>1?straight:1.9+1.6*Math.abs(n-a)
   // Counted frame by frame, so a slow moment lengthens the walk instead of making it jump.
   let t=0,before=performance.now()
   const step=()=>{
@@ -364,6 +366,8 @@ export default async function entrance(hero){
    else if(way){gone=.2*way.length;follow()}
   }
   if(home){jump(0);walk();trip=null;look.yaw=look.pitch=0;to.zoom=1;aim();for(const k of moves)now[k]=to[k];now.zoom=1}
+  // Asked for in the same moment, another place is reached straight from the door (descend).
+  if(covered&&!home){leaving=true;queueMicrotask(()=>leaving=false)}
   if(!calm&&(home||way)){
    back={from:{...pose},t:0,long:home?5:2.6,fresh:covered&&!home}
    if(above(pose)){back.over={x:4.6,y:4.0,z:1.6};back.long=home?5.4:4.4}
@@ -375,18 +379,24 @@ export default async function entrance(hero){
   wake()
  }
  const above=p=>p.x>5.2&&p.z>1.2
- // From the room to the tiles (the owner's wish): the picture opens on the door, which closes while the camera
- // draws back from it along the gallery; over the glass of the stairs it turns and comes down to the tiles.
- const RETREAT=[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.70,4.6],[4.75,3.28,3.1],[2.6,2.62,1.6],[.2,2.0,.1]].map(p=>new THREE.Vector3(...p))
+ // From the room to another place, the tiles first (the owner's wish): the picture opens on the door, which closes while the camera
+ // draws back from it along the gallery; over the glass of the stairs it turns and comes down to the tiles, the plaque or the sofa.
+ const RETREAT={
+  1:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.70,4.6],[4.75,3.28,3.1],[2.6,2.62,1.6],[.2,2.0,.1]],
+  [ABOUT+1]:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.68,4.6],[4.95,3.18,3.3],[4.32,2.38,2.2]],
+  [SEAT+1]:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.72,3.86,6.3],[5.95,3.70,5.0],[4.85,3.32,4.2],[4.12,2.72,4.2],[4.02,2.05,4.95]]
+ }
+ let leaving=false
  // A soft start, a longer arrival.
  const retreat=t=>{const p=.32,q=.5,v=1/(1-p/2-q/2);t=clamp(t,0,1);return t<p?v*t*t/(2*p):t<1-q?v*(t-p/2):1-v*(1-t)*(1-t)/(2*q)}
- function descend(){
-  if(!back?.fresh||calm)return
-  const end=stops[1]
+ function descend(n){
+  if(!leaving||!RETREAT[n]||calm)return 0
+  const end=stops[n],long=6
   // It waits a moment on the door while the room fades away (t below 0).
-  back={path:route(new THREE.Vector3(end.x,end.y,end.z),[...RETREAT].reverse(),true),from:{yaw:Math.PI,pitch:-.03},aim:end,t:-.07,long:6}
+  back={path:route(new THREE.Vector3(end.x,end.y,end.z),RETREAT[n].map(p=>new THREE.Vector3(...p)).reverse(),true),from:{yaw:Math.PI,pitch:-.03},aim:end,n,t:-.07,long}
   gate=.8;head.fresh=true
   wake()
+  return long
  }
  function operate(dt){
   head.t+=dt
@@ -453,7 +463,7 @@ export default async function entrance(hero){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
   }
-  if(back){back.t+=dt/back.long;back.fresh=false;if(back.t>=1)back=null;busy=true}
+  if(back){back.t+=dt/back.long;back.fresh=false;if(back.t>=1){back=null;aim()}busy=true}
   // Arrived, the flight is over: a later frame (the gleam on the gold) must not bring the light back.
   if(way){if(gone<way.length){fly(dt);busy=true}}
   else if(gate>0){gate=Math.max(0,gate-dt*.9);busy=true}

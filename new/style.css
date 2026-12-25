@@ -198,4 +198,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100svh;min-height:0;b
 @media(hover:hover){.chapters li a:hover{background:#f3d59a1f}}
 .hero .spots a.here[href="/contact/"]{visibility:hidden}
 @media(max-width:780px){.chapters li>*{min-height:46px;font-size:15px}.chapters li a{font-size:15px}}
-@media(max-height:480px){.chapters li>*{min-height:44px}.chapters .contact p{display:none}}
+@media(min-width:781px){.hero .chapters .contact{width:clamp(330px,36%,360px)}}
+@media(min-width:781px) and (min-height:481px) and (max-height:640px){.chapters .contact p{display:none}.hero .chapters .contact{top:calc(50% + 34px);padding:14px 22px}.chapters .contact h2{font-size:28px;margin-bottom:8px}.chapters li>*{min-height:48px}}
+/* A phone on its side: five rows fill the height, so the card stands on the bottom edge, clear of the menu. */
+@media(max-height:480px){.chapters li>*{min-height:44px}.chapters .contact p{display:none}.hero .chapters .contact{left:auto;right:5%;top:auto;bottom:10px;width:min(340px,48%);padding:6px 16px;transform:translateY(20px)}.hero .chapters .contact.on{transform:none}.chapters li:last-child>*{margin-bottom:-4px}}

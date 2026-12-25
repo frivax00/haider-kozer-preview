@@ -1,7 +1,7 @@
 // The control panel in the browser. draft: the data as the owner is changing it; every change is one step of
 // undo. Nothing reaches the file before "save" (admin.mjs), and the rules are those of the build (catalog.mjs).
 // Opened from a web address instead of admin.mjs (products.json beside it) it is a trial: saving hands over a file.
-import {CONTACT,LIMITS,check,contactRows,groupSizes,isCeramic,key,readContact,sizesOf,write} from './catalog.mjs'
+import {LIMITS,TYPED,check,contactRows,groupSizes,isCeramic,key,readContact,sizesOf,write} from './catalog.mjs'
 import {stone,photo} from './stone.js'
 
 const $=s=>document.querySelector(s),{t}=hcLang,page=$('#page'),detail=$('#detail')
@@ -17,7 +17,7 @@ const pictures=new Map(),dirty=()=>draft&&JSON.stringify(draft)!==saved
 const hasPicture=()=>true      // uploaded by this page or already in the data; the server looks for the file itself
 
 // ---- Changes
-const STAND_IN=Object.fromEntries(CONTACT.map(c=>[c.id,'TEST']))
+const STAND_IN=Object.fromEntries(TYPED.map(c=>[c.id,'TEST']))
 function tidy(d){
  d.contact??={...STAND_IN}      // a version from before the contact place
  for(const c of d.categories){
@@ -131,12 +131,12 @@ function colourDetail(){
   +'<div class="end"><button type="button" class="danger" data-do="dropColour">'+t('احذف اللون','Delete this colour')+'</button></div>'
 }
 // The phone and the accounts of the "Contact" place, each with the address it will open.
-const HINTS={phone:['مثلًا: 0770 123 4567','e.g. 0770 123 4567'],instagram:['اسم الحساب أو رابطه','Account name or its address'],facebook:['اسم الصفحة أو رابطها','Page name or its address'],tiktok:['اسم الحساب أو رابطه','Account name or its address']}
+const HINTS={phone:['مثلًا: 0770 123 4567','e.g. 0770 123 4567'],instagram:['اسم الحساب أو رابطه','Account name or its address'],facebook:['اسم الصفحة أو رابطها','Page name or its address'],tiktok:['اسم الحساب أو رابطه','Account name or its address'],address:['المحافظة - المدينة','City and governorate, in Arabic'],addressEn:['نفس العنوان بالإنكليزي','City and governorate, in English']}
 function contactPage(){
  const rows=contactRows(draft.contact)
  return '<div class="head"><h2>'+t('تواصل معنا','Contact')+'</h2><p>'+t('تظهر بمكان الجلوس بعد «من نحن». الخانة الفارغة ما تظهر، وكلمة TEST تعني مؤقت.','Shown at the sofa, after “About us”. An empty box is not shown; TEST means a stand-in.')+'</p></div><div class="contacts">'
-  +CONTACT.map(c=>{const r=rows.find(r=>r.id===c.id),bad=wrong('contact:'+c.id);return '<div class="field"><label for="c-'+c.id+'">'+t(c.ar,c.en)+'</label><input id="c-'+c.id+'" data-contact="'+c.id+'" value="'+safe(draft.contact?.[c.id])+'" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" inputmode="'+(c.id==='phone'?'tel':'text')+'" placeholder="'+t(...HINTS[c.id])+'" aria-describedby="w-'+c.id+'"'+(bad?' aria-invalid="true"':'')+'><small id="w-'+c.id+'">'
-   +(bad?t('يحتاج تصليح.','Needs a fix.'):!r?t('فارغ: ما يظهر بالموقع.','Empty: not shown on the site.'):!r.href?t('مؤقت: يظهر TEST بدون رابط.','Stand-in: shows TEST, opens nothing.'):t('يفتح: ','Opens: ')+(c.id==='phone'?'<bdi>'+safe(r.href.slice(4))+'</bdi>':'<a href="'+safe(r.href)+'" target="_blank" rel="noopener noreferrer"><bdi>'+safe(r.href.replace('https://www.',''))+'</bdi></a>'))+'</small></div>'}).join('')+'</div>'
+  +TYPED.map(c=>{const place=c.id.startsWith('address'),r=rows.find(r=>r.id===c.id.replace('En','')&&draft.contact[c.id]),bad=wrong('contact:'+c.id);return '<div class="field"><label for="c-'+c.id+'">'+t(c.ar,c.en)+'</label><input id="c-'+c.id+'" data-contact="'+c.id+'" value="'+safe(draft.contact?.[c.id])+'" dir="'+(c.id==='address'?'rtl':'ltr')+'" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" inputmode="'+(c.id==='phone'?'tel':'text')+'" placeholder="'+t(...HINTS[c.id])+'" aria-describedby="w-'+c.id+'"'+(bad?' aria-invalid="true"':'')+'><small id="w-'+c.id+'">'
+   +(bad?t('يحتاج تصليح.','Needs a fix.'):!r?t('فارغ: ما يظهر بالموقع.','Empty: not shown on the site.'):place&&r.text!=='TEST'?t('يظهر مثل ما مكتوب.','Shown as written.'):!r.href?t('مؤقت: يظهر TEST بدون رابط.','Stand-in: shows TEST, opens nothing.'):t('يفتح: ','Opens: ')+(c.id==='phone'?'<bdi>'+safe(r.href.slice(4))+'</bdi>':'<a href="'+safe(r.href)+'" target="_blank" rel="noopener noreferrer"><bdi>'+safe(r.href.replace('https://www.',''))+'</bdi></a>'))+'</small></div>'}).join('')+'</div>'
 }
 let list=null
 function backupsPage(){

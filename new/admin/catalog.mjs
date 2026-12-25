@@ -22,19 +22,22 @@ export function groupSizes(sizes,surfaces){
  return groups
 }
 
-// ---- How to reach the showroom (contact in products.json): a phone number and three account names, or the full
-// address where an account has no name. TEST is a stand-in and shows as plain text; empty shows nothing.
+// ---- How to reach the showroom (contact in products.json): a phone number, three account names, or the full
+// address where an account has no name. The street address
+// is written in both languages (address and addressEn). TEST is a stand-in and shows as plain text; empty shows nothing.
 const HOSTS={instagram:/^(www\.)?instagram\.com$/,facebook:/^((www|m|web)\.)?(facebook|fb)\.com$/,tiktok:/^((www|m|vm|vt)\.)?tiktok\.com$/}
-const NAMES={instagram:/^[A-Za-z0-9._]{1,30}$/,facebook:/^[A-Za-z0-9.-]{2,80}$/,tiktok:/^[A-Za-z0-9._]{2,24}$/}
+const NAMES={instagram:/^[A-Za-z0-9._]{1,30}$/,facebook:/^[A-Za-z0-9._-]{2,80}$/,tiktok:/^[A-Za-z0-9._]{2,24}$/}
 export const CONTACT=[
- {id:'phone',ar:'الهاتف',en:'Phone'},{id:'instagram',ar:'إنستغرام',en:'Instagram'},{id:'facebook',ar:'فيسبوك',en:'Facebook'},{id:'tiktok',ar:'تيك توك',en:'TikTok'}
+ {id:'phone',ar:'الهاتف',en:'Phone'},{id:'instagram',ar:'إنستغرام',en:'Instagram'},{id:'facebook',ar:'فيسبوك',en:'Facebook'},{id:'tiktok',ar:'تيك توك',en:'TikTok'},{id:'address',ar:'العنوان',en:'Address'}
 ]
+export const TYPED=[...CONTACT,{id:'addressEn',ar:'العنوان بالإنكليزي',en:'Address in English'}]      // the boxes of the panel
 const isTest=v=>/^test$/i.test(v),address=v=>{try{return new URL(v)}catch{return null}}
 // What was typed or pasted, made tidy: Arabic digits, a leading @, a whole address copied from the browser.
 export function readContact(id,typed){
  const v=String(typed??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim()
  if(!v)return ''
  if(isTest(v))return 'TEST'
+ if(id.startsWith('address'))return v.replace(/\s+/g,' ')
  if(id==='phone')return v.replace(/[-().\s]+/g,' ').trim().replace(/^00/,'+')
  const url=/^https?:\/\//i.test(v)?address(v):/^[a-z.]*\.com\//i.test(v)?address('https://'+v):null
  if(!url)return v.replace(/^@/,'')
@@ -44,14 +47,15 @@ export function readContact(id,typed){
  const who=url.searchParams.get('id')
  return 'https://'+url.hostname+url.pathname+(id==='facebook'&&/^\d+$/.test(who||'')?'?id='+who:'')
 }
-// The rows the pages show: {id, ar, en, text, href}; no href for a stand-in.
+// The rows the pages show: {id, ar, en, text, href}; no href for a stand-in or the street address, which has textEn too.
 export function contactRows(contact){
  return CONTACT.flatMap(c=>{
   const v=contact?.[c.id];if(!v)return []
   if(isTest(v))return [{...c,text:'TEST'}]
+  if(c.id==='address')return [{...c,text:v,textEn:contact.addressEn||v}]
   if(c.id==='phone'){const n=v.replace(/ /g,'');return [{...c,text:v,href:'tel:'+(/^07\d{9}$/.test(n)?'+964'+n.slice(1):n)}]}      // an Iraqi mobile number also works from abroad
   if(/^https:/.test(v))return [{...c,text:c.en,href:v}]
-  return [{...c,text:(c.id==='facebook'?'':'@')+v,href:{instagram:'https://www.instagram.com/'+v+'/',facebook:'https://www.facebook.com/'+v,tiktok:'https://www.tiktok.com/@'+v}[c.id]}]
+  return [{...c,text:'@'+v,href:{instagram:'https://www.instagram.com/'+v+'/',facebook:'https://www.facebook.com/'+v,tiktok:'https://www.tiktok.com/@'+v}[c.id]}]
  })
 }
 
@@ -117,13 +121,17 @@ export function check(data,hasPicture=()=>true){
    if(!Number.isInteger(p.imageWidth)||p.imageWidth<10||p.imageWidth>400)bad(at,'اكتب عرض الجزء الظاهر بصورة '+name+' بالسنتيمتر (من 10 إلى 400).','Give the real width shown in the picture of '+named+' in centimetres (10 to 400).')
   }
  })
- for(const c of CONTACT){
+ for(const c of TYPED){
   const v=data.contact?.[c.id],at='contact:'+c.id
   if(v===undefined||v===''||v==='TEST')continue
   if(typeof v!=='string'||v!==readContact(c.id,v)){bad(at,c.ar+': القيمة غير صالحة.',c.en+': the value is not valid.');continue}
-  if(c.id==='phone'){if(!/^\+?[\d ]+$/.test(v)||!/^\d{7,15}$/.test(v.replace(/[+ ]/g,'')))bad(at,'رقم الهاتف غير صالح: من 7 إلى 15 رقمًا، وممكن يبدأ بـ +.','The phone number is not valid: 7 to 15 digits, and it may start with +.')}
+  if(c.id.startsWith('address'))word(at,c.ar,c.en,v)
+  else if(c.id==='phone'){if(!/^\+?[\d ]+$/.test(v)||!/^\d{7,15}$/.test(v.replace(/[+ ]/g,'')))bad(at,'رقم الهاتف غير صالح: من 7 إلى 15 رقمًا، وممكن يبدأ بـ +.','The phone number is not valid: 7 to 15 digits, and it may start with +.')}
   else if(/^https:/.test(v)?!HOSTS[c.id].test(address(v)?.hostname||'')||/[\s<>"'&\\]/.test(v):!NAMES[c.id].test(v))bad(at,c.ar+': اكتب اسم الحساب بالإنكليزي، أو الصق رابطه من '+c.en+'.',c.en+': type the account name, or paste its '+c.en+' address.')
  }
+ const has=id=>!!data.contact?.[id]
+ if(has('address')&&data.contact.address!=='TEST'&&!has('addressEn'))bad('contact:addressEn','اكتب العنوان بالإنكليزي أيضًا.','Write the address in English too.')
+ if(has('addressEn')&&!has('address'))bad('contact:address','اكتب العنوان بالعربي أيضًا.','Write the address in Arabic too.')
  if(data.contact&&!CONTACT.some(c=>data.contact[c.id]))bad('contact:phone','أضف وسيلة تواصل واحدة على الأقل.','Add at least one way to get in touch.')
  return errors
 }

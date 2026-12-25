@@ -1,6 +1,6 @@
 {
   "note": "TEST data only. Replace with real products when supplied.",
-  "contact": {"phone": "TEST", "instagram": "TEST", "facebook": "TEST", "tiktok": "TEST"},
+  "contact": {"phone": "+964 772345678", "instagram": "haider_kozer", "facebook": "haider_kozer", "tiktok": "haider_kozer", "address": "صلاح الدين - بلد", "addressEn": "Balad, Salah al-Din"},
   "categories": [
     {
       "id": "porcelain", "name": "بورسلين", "en": "Porcelain", "surfaces": ["wall", "floor"],
