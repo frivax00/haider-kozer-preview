@@ -4,8 +4,8 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality} from './../quality.js?v=4991629254'
-import {loadShowroom} from './showroom.js?v=4991629254'
+import {quality} from './../quality.js?v=97efade84d'
+import {loadShowroom} from './showroom.js?v=97efade84d'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -211,6 +211,7 @@ export default async function entrance(hero){
   n=clamp(n,0,end)
   if(calm||Math.abs(n-place)<.02){trip=null;jump(n);walk();return}
   if(trip?.n===n)return
+  if(n===1)descend()
   const mine=trip={n},a=along(place),long=1.9+1.6*Math.abs(n-a)
   // Counted frame by frame, so a slow moment lengthens the walk instead of making it jump.
   let t=0,before=performance.now()
@@ -241,54 +242,65 @@ export default async function entrance(hero){
  }
  const v=new THREE.Vector3(),view=new THREE.Vector3()
  const deep=new THREE.Vector3()
- // The way into the 3D room: from the foot of the hall to the stairs, up them and slowly along the
- // gallery until the room is ready; then through the door at its end (through) into white light (the line of the
- // steps, build_showroom.py: first riser at z 1.5, 17 steps of 31 x 16.7 cm). climb runs 0..1.
- const STEPS=[[4.35,1.62,-.35],[6.0,1.62,.45],[6.75,1.70,1.35],[6.85,2.22,2.25],[6.85,2.96,3.62],[6.85,3.70,5.0],[6.85,3.72,6.6],[6.85,3.72,8.2]].map(p=>new THREE.Vector3(...p))
- const pose={x:0,y:0,z:0,yaw:0,pitch:0},CLIMB=8
- let climb=0,climbing=0,way=null,back=null,rush=null,gate=0,pace=0
+ // The way into the 3D room, one flight of the camera: it lifts off in front of the stairs, glides up over
+ // them (never step by step), its lift carries it a little too high at the top and it sinks softly to its
+ // level, one wave (the owner's wish; the slats hang at 4.33), and along the gallery to the door at its end. While the room loads it slows
+ // down before the door (LINGER); as soon as the room is ready (through) it speeds up, the door opens and
+ // white light takes over. The steps: build_showroom.py, first riser at z 1.5, 17 of 31 x 16.7 cm, glass at x 5.2.
+ const FLIGHT=[[4.55,1.80,-.75],[6.15,2.42,.95],[6.80,3.08,3.0],[6.85,3.70,4.8],[6.85,3.99,6.3],[6.85,3.83,7.7],[6.85,3.64,9.0],[6.85,3.61,10.2],[6.85,3.61,11.75]].map(p=>new THREE.Vector3(...p))
+ const pose={x:0,y:0,z:0,yaw:0,pitch:0},GLIDE=2.7,HURRY=4.6,LINGER=2.6,OPENING=1.5
+ let way=null,back=null,gone=0,speed=0,white=null,hurry=false,gate=0
  const flash=document.createElement('div');flash.className='flash';flash.hidden=true
  const round=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
  function follow(){
   if(back){
-   // One movement from where it stood to its place, which may itself still be moving.
-   const f=back.from,e=stride(back.t)
-   for(const k of ['x','y','z','pitch'])pose[k]=f[k]+(now[k]-f[k])*e
-   pose.yaw=f.yaw+round(now.yaw-f.yaw)*e
-   return
-  }
-  if(rush){
-   // Quickly to the door, faster and faster; it opens at a calm pace and stands open when the camera gets there.
-   const {t,from:f,first}=rush,e=first*t+(1-first)*Math.pow(t,2.6),w=THREE.MathUtils.smoothstep(t,0,.55)
-   pose.z=f.z+(11.75-f.z)*e;pose.x=f.x+(6.85-f.x)*w;pose.y=f.y+(3.70-f.y)*w
-   pose.yaw=f.yaw+round(Math.PI-f.yaw)*w;pose.pitch=f.pitch+(-.03-f.pitch)*w
+   // One movement from where it stood to its place, which may itself still be moving. From above the
+   // stairs it leaves over the glass (over), never through it.
+   const f=back.from,o=back.over,e=stride(back.t),m=back.aim?THREE.MathUtils.smoothstep(back.t,.55,1):1
+   const goal=k=>back.aim?back.aim[k]+(now[k]-back.aim[k])*m:now[k]
+   for(const k of ['x','y','z'])pose[k]=o?(1-e)*(1-e)*f[k]+2*e*(1-e)*o[k]+e*e*goal(k):f[k]+(goal(k)-f[k])*e
+   pose.pitch=f.pitch+(goal('pitch')-f.pitch)*e
+   pose.yaw=f.yaw+round(goal('yaw')-f.yaw)*e
    return
   }
   if(!way){Object.assign(pose,{x:now.x,y:now.y,z:now.z,yaw:now.yaw,pitch:now.pitch});return}
-  // Sets off at once, walks evenly, slows down at the end.
-  const c=climb,s=.05,a=.16,k=1-a,u=(c<s?c*c/(2*s):c<k?c-s/2:1-a/2-s/2-(1-c)*(1-c)/(2*a))/(1-a/2-s/2)
-  way.getPointAt(clamp(u,0,1),v)
+  const u=clamp(gone/way.length,0,1)
+  way.getPointAt(u,v)
   pose.x=v.x;pose.y=v.y;pose.z=v.z
-  // Looks a little ahead on the way; the last view stays level with the gallery.
-  way.getPointAt(clamp(u+.16,0,1),deep)
-  if(u>.84)deep.addScaledVector(way.getTangentAt(1),(u-.84)*way.getLength())
-  const w=THREE.MathUtils.smoothstep(c,0,.3),yaw=Math.atan2(v.x-deep.x,v.z-deep.z)
+  // Looks well ahead on the way, so the turn onto the stairs is one wide curve; the end stays level.
+  way.getPointAt(Math.min(1,u+.2),deep)
+  if(u>.8)deep.addScaledVector(way.getTangentAt(1),(u-.8)*way.length)
+  const w=THREE.MathUtils.smootherstep(u,0,.34),yaw=Math.atan2(v.x-deep.x,v.z-deep.z)
   pose.yaw=way.from.yaw+round(yaw-way.from.yaw)*w
-  pose.pitch=way.from.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.45-.03-way.from.pitch)*w
+  pose.pitch=way.from.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.3-.03-way.from.pitch)*w
+ }
+ // The flight itself, dt seconds further. Its speed only ever changes softly.
+ function fly(dt){
+  const left=way.length-gone
+  let want=hurry?HURRY:Math.min(GLIDE,Math.max(0,left-LINGER)*.75+.04)
+  if(hurry&&left<5.6){
+   // The door needs its time: the camera arrives when it stands open.
+   gate=Math.min(1,gate+dt/OPENING);want=Math.min(want,Math.max(1.5,left/Math.max(.25,(1-gate)*OPENING)))
+  }
+  speed=damp(speed,want,want>speed?2.2:3,dt)
+  gone=Math.min(way.length,gone+speed*dt)
+  if(!hurry)return
+  const near=way.length-gone
+  flash.hidden=false;flash.style.opacity=(1-THREE.MathUtils.smoothstep(near,.25,2.3)).toFixed(3)
+  if(near<.2&&white){const f=white;white=null;f()}
  }
  // From its own place the camera takes the stairs; from anywhere else it only glides forward.
  function goIn(){
   if(calm)return
   back=null
-  if(Math.abs(place-SPOTS.length)<.3){way=new THREE.CatmullRomCurve3([new THREE.Vector3(pose.x,pose.y,pose.z),...STEPS],false,'centripetal');way.from={...pose};climb=0;climbing=1}
+  if(Math.abs(place-SPOTS.length)<.3){way=new THREE.CatmullRomCurve3([new THREE.Vector3(pose.x,pose.y,pose.z),...FLIGHT],false,'centripetal');way.length=way.getLength();way.from={...pose};gone=speed=0;hurry=false}
   else to.dive=.3
   wake()
  }
- // Through the door; white() is called when the light fills the picture, unveil lets it fade.
- function through(white){
-  if(!way||rush)return false
-  const far=11.75-pose.z,long=1.55+.14*far
-  rush={t:0,long,white,from:{...pose},first:clamp(pace*long/far,.1,.75)};climbing=0;wake();return true
+ // The room is ready: on to the door, wherever the camera is. done() is called when the light fills the picture.
+ function through(done){
+  if(!way||hurry)return false
+  hurry=true;white=done;wake();return true
  }
  function unveil(){if(flash.hidden)return;flash.classList.add('gone');setTimeout(()=>{if(flash.classList.contains('gone')){flash.hidden=true;flash.classList.remove('gone');flash.style.opacity=0}},1000)}
  // Out of the room again. While the room still covers the picture the camera may start where it
@@ -298,13 +310,24 @@ export default async function entrance(hero){
   if(covered){
    now.dive=0
    if(home)Object.assign(pose,{x:4.2,y:1.62,z:-.3,yaw:.74,pitch:0})
-   else if(way){climb=.26;follow()}
+   else if(way){gone=.2*way.length;follow()}
   }
   if(home){jump(0);walk();trip=null;look.yaw=look.pitch=0;to.zoom=1;aim();for(const k of moves)now[k]=to[k];now.zoom=1}
-  if(!calm&&(home||way))back={from:{...pose},t:0,long:home?5:2.6}
+  if(!calm&&(home||way)){
+   back={from:{...pose},t:0,long:home?5:2.6,fresh:covered&&!home}
+   if(above(pose)){back.over={x:4.6,y:4.0,z:1.6};back.long=home?5.4:4.4}
+  }
   if(covered)gate=0      // unseen; otherwise the door closes by itself
-  rush=null;unveil()
-  way=null;climbing=0
+  hurry=false;white=null;unveil()
+  way=null
+  wake()
+ }
+ const above=p=>p.x>5.2&&p.z>1.2
+ // From the room to the tiles: seen from above the stairs, over the glass and down to them in one curve.
+ function descend(){
+  if(!back?.fresh||calm)return
+  const f={x:6.6,y:3.75,z:4.6},[x,y,z]=SPOTS[0].to
+  back={from:{...f,yaw:Math.atan2(f.x-x,f.z-z),pitch:Math.atan2(y-f.y,Math.hypot(f.x-x,f.z-z))},over:{x:4.6,y:3.9,z:1.6},aim:stops[1],t:0,long:4.4}
   wake()
  }
  function draw(){
@@ -354,18 +377,10 @@ export default async function entrance(hero){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
   }
-  if(back){back.t+=dt/back.long;if(back.t>=1)back=null;busy=true}
-  if(climbing){
-   climb=clamp(climb+climbing*dt/CLIMB*(climbing>0&&climb>.76?.4:1),0,1)
-   if(climb===1||climb===0){if(!climb)way=null;climbing=0}
-   busy=true
-  }
-  if(rush&&rush.t<1){
-   rush.t=Math.min(1,rush.t+dt/rush.long);gate=THREE.MathUtils.smootherstep(rush.t,.02,.80)
-   flash.hidden=false;flash.style.opacity=THREE.MathUtils.smoothstep(rush.t,.70,.96).toFixed(3)
-   if(rush.t>.97&&rush.white){const f=rush.white;rush.white=null;f()}
-   busy=true
-  }else if(!rush&&gate>0){gate=Math.max(0,gate-dt*.9);busy=true}
+  if(back){back.t+=dt/back.long;back.fresh=false;if(back.t>=1)back=null;busy=true}
+  // Arrived, the flight is over: a later frame (the gleam on the gold) must not bring the light back.
+  if(way){if(gone<way.length){fly(dt);busy=true}}
+  else if(gate>0){gate=Math.max(0,gate-dt*.9);busy=true}
   if(turning>=0){
    // One slow turn: sets off gently, comes to rest gently.
    turning=Math.min(1,turning+dt/TURN);spin=-2*Math.PI*(1-THREE.MathUtils.smootherstep(turning,0,1))
@@ -378,7 +393,7 @@ export default async function entrance(hero){
    if(shine>=1){shine=-1;gleam.value=-9}
    busy=true
   }
-  const z=pose.z;draw();if(dt)pace+=(Math.abs(pose.z-z)/dt-pace)*.2
+  draw()
   if(busy)wake()
  }
 
@@ -446,5 +461,5 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0&&turning<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
- window.__hcEntrance={goIn,goOut,through,unveil,get atTop(){return !way||pose.z>4.5},get gate(){return gate},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
+ window.__hcEntrance={goIn,goOut,through,unveil,get flying(){return !!(back||way)},get gate(){return gate},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?gone/way.length:1},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
 }

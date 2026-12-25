@@ -1,7 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {load} from './../unpack.js?v=4991629254'
+import {load} from './../unpack.js?v=97efade84d'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
@@ -190,14 +190,14 @@ export async function loadShowroom(renderer,small){
   room.add(mesh)
  }
  // ---- The door at the end of the gallery (Door* in build_showroom.py): two leaves on their hinges,
- // and behind them a bright warm light that falls out over the floor as they open. gate(0..1).
+ // and behind them a calm warm light that falls out over the floor as they open. gate(0..1).
  const gate=(()=>{
   const leaf=(side,x,way)=>{
    const g=new THREE.Group();g.position.set(x,0,10.99);room.add(g)
    for(const name of ['DoorLeaf'+side,'DoorPull'+side]){const m=room.getObjectByName(name);m.position.set(-x,0,-10.99);m.updateMatrix();g.add(m)}
    return open=>{g.rotation.y=way*1.72*open}
   }
-  const swing=[leaf('A',6.253,-1),leaf('B',7.447,1)],white=new THREE.Color(1,.93,.80)
+  const swing=[leaf('A',6.253,-1),leaf('B',7.447,1)],white=new THREE.Color(1,.90,.74)
   const beyond=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.01,3).translate(6.85,3.355,12.52),new THREE.MeshBasicMaterial({side:THREE.BackSide,color:white}))
   // Soft light: brightest at the door, gone at its edges.
   const glow=(w,h,paint)=>{
@@ -213,8 +213,8 @@ export async function loadShowroom(renderer,small){
   return open=>{
    for(const f of swing)f(open)
    for(const m of parts)m.visible=open>0
-   beyond.material.color.copy(white).multiplyScalar(2+9*open)
-   halo.material.color.copy(white).multiplyScalar(1.5*open*open);carpet.material.color.copy(white).multiplyScalar(.95*open)
+   beyond.material.color.copy(white).multiplyScalar(.34+.26*open)
+   halo.material.color.copy(white).multiplyScalar(.22*open*open);carpet.material.color.copy(white).multiplyScalar(.28*open)
   }
  })()
  return {room,gate,crest:info.crest,gold,shadow,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}

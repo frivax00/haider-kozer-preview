@@ -78,11 +78,8 @@ export default function onepage(hero,places){
   const look=()=>{
    if(panel!==mine)return
    const inside=mine.querySelector('iframe')?.contentWindow?.__hc3d
-   // Even when the room is ready at once, the camera first walks up the stairs; until the room is ready it
-   // goes on slowly along the gallery.
-   if(!calm&&walk&&!walk.atTop){setTimeout(look,40);return}
    if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
-   // Then quickly through the door at the end: it opens, white light fills the picture, and the room comes
+   // The camera is on its way up the stairs already and slows down before the door; now it speeds up: the door opens, white light fills the picture, and the room comes
    // out of the light.
    if(!calm&&inside?.firstFrameMs&&walk?.through(()=>{
     if(panel!==mine)return
@@ -101,7 +98,7 @@ export default function onepage(hero,places){
  function fetchRoom(){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/room1.glb?v=2985505364','3d/room1-lightmap.webp?v=d163c54183','3d/room1-curtain.webp?v=f17d978147',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=09b42be1e2':'3d/room1-decor.webp?v=cbe49c316d'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/room1.glb?v=3b778ddd54','3d/room1-lightmap.webp?v=33f0d9ea31','3d/room1-curtain.webp?v=83d1acb005',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
@@ -130,7 +127,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=4991629254').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=97efade84d').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')
@@ -153,7 +150,7 @@ export default function onepage(hero,places){
    // The camera follows the scroll with a delay: wait until it stands still, then a moment more.
    const {now,to}=walk,there=Math.abs(walk.place-1)<.03&&Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)<.03
    if(!walk.going)arrived||=performance.now()
-   if(there||arrived&&performance.now()-arrived>2500)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
+   if(there&&!walk.flying||arrived&&performance.now()-arrived>4000)setTimeout(()=>{if(turn===trip)sizes()},calm?0:350);else setTimeout(look,60)}
   look()
  }
  function away(){

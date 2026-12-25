@@ -5,8 +5,8 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=4991629254'
-import {quality} from './../quality.js?v=4991629254'
+import {load} from './../unpack.js?v=97efade84d'
+import {quality} from './../quality.js?v=97efade84d'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -249,7 +249,7 @@ const KINDS={
  boucle:{detail:'boucle',size:.46,tone:1,relief:.9,rough:.95,shine:.2},pile:{detail:'pile',size:.62,tone:1,relief:.8,rough:1,shine:0},
  weave:{detail:'weave',size:.34,tone:.8,relief:.5,rough:.95,shine:.15},travertine:{detail:'travertine',size:.62,tone:1,relief:.6,rough:.32,shine:1},
  plaster:{detail:'plaster',size:.9,tone:1,relief:1,rough:.9,shine:.2,form:1},ceiling:{detail:'plaster',size:1.7,tone:.35,relief:.18,rough:1,shine:0},
- oak:{detail:'oak',size:.9,tone:1.3,relief:.5,rough:.42,shine:.35,along:'z'},wood:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:1,along:'x'},
+ oak:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:.9,along:'z'},wood:{detail:'oak',size:.8,tone:.6,relief:.35,rough:.36,shine:1,along:'x'},
  // Kitchen: lacquered fronts, walnut with upright grain, stone top, dark steel, black glass.
  lacquer:{detail:'plaster',size:.5,tone:.10,relief:.05,rough:.42,shine:.9},grain:{detail:'oak',size:.75,tone:1.15,relief:.4,rough:.42,shine:.45,along:'y'},stone:{detail:'plaster',size:.35,tone:.35,relief:.03,rough:.2,shine:1},
  steel:{rough:.3,shine:.7},glass:{rough:.07,shine:1},flat:{rough:1,shine:0},
@@ -370,7 +370,7 @@ const pane=()=>{const m=new THREE.MeshStandardMaterial({color:0xdfeeea,transpare
 // and what stands outside the window.
 const FILES={
  kitchen:['3d/kitchen.glb?v=829f59b7a9','3d/kitchen-lightmap.webp?v=741861aea7','3d/kitchen-decor.webp?v=adad178051','3d/kitchen-decor-s.webp?v=ad6941d242','3d/kitchen-garden.webp?v=18d72976a2','3d/kitchen-garden-s.webp?v=3702a32ae8'],
- bath:['3d/bath.glb?v=667ad10e8e','3d/bath-lightmap.webp?v=a346f3501d','3d/bath-decor.webp?v=66c8b3fb01','3d/bath-decor-s.webp?v=b210f88e6e']
+ bath:['3d/bath.glb?v=6454c710c7','3d/bath-lightmap.webp?v=0718cf50c3','3d/bath-decor.webp?v=f208dae4a9','3d/bath-decor-s.webp?v=600d1aa63d']
 }
 async function loadBaked(name){
  const [glb,light,large,small,garden,garden2]=FILES[name]
@@ -411,12 +411,12 @@ function clock(face,strip,light){
 async function loadSalon(){
  const surfaces={}
  const [gltf,lightMap,folds,decor,dial,hands]=await Promise.all([
-  model('3d/room1.glb?v=2985505364'),
-  picture('3d/room1-lightmap.webp?v=d163c54183'),
-  picture('3d/room1-curtain.webp?v=f17d978147'),
+  model('3d/room1.glb?v=3b778ddd54'),
+  picture('3d/room1-lightmap.webp?v=33f0d9ea31'),
+  picture('3d/room1-curtain.webp?v=83d1acb005'),
   // The furniture of the calm corner, colour and light in one picture.
-  picture(mobile?'3d/room1-decor-s.webp?v=09b42be1e2':'3d/room1-decor.webp?v=cbe49c316d'),
-  picture('3d/room1-clock.webp?v=dfdee54d28'),picture('3d/room1-hands.webp?v=3898ac7c45'),
+  picture(mobile?'3d/room1-decor-s.webp?v=6c28d525ce':'3d/room1-decor.webp?v=23c0e20a0f'),
+  picture('3d/room1-clock.webp?v=786b4396e6'),picture('3d/room1-hands.webp?v=b770d53a5f'),
   loadDetails()
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
@@ -461,9 +461,18 @@ function leave(name){
  draw();veil.width=canvas.width;veil.height=canvas.height;veil.getContext('2d').drawImage(canvas,0,0)
  veil.className='veil';veil.hidden=false;veil.style.transformOrigin=free.w/2+'px 50%';veil.getBoundingClientRect();veil.classList.add('closer')
 }
+// Gets a room ready before it is shown: its pictures go to the graphics card one in each frame, then its
+// shaders are built, so that nothing stands still meanwhile (the showroom may be walking behind this page).
+async function warm(){
+ const seen=new Set()
+ rooms[room].group.traverse(o=>{for(const m of [o.material].flat())if(m)for(const v of [...Object.values(m),...Object.values(m.userData?.uniforms||{}).map(u=>u.value)])if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)seen.add(v)})
+ for(const t of Object.values(details))seen.add(t)
+ for(const t of seen){renderer.initTexture(t);await new Promise(go=>{const late=setTimeout(go,60);requestAnimationFrame(()=>{clearTimeout(late);go()})})}
+ if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera)
+}
 const painted=()=>new Promise(go=>{setTimeout(go,120);requestAnimationFrame(()=>requestAnimationFrame(go))})
 async function arrive(name){
- camera.fov=HOME.fov+9;aim();renderer.compile(scene,camera);draw();await painted()
+ camera.fov=HOME.fov+9;aim();await warm();draw();await painted()
  if(sorry)sorry=false;else{clearTimeout(label);passing.hidden=true}
  if(wanted!==name)return
  veil.classList.add('out');look(HOME,1700);setTimeout(()=>{if(veil.classList.contains('out'))veil.hidden=true},1000)
@@ -626,8 +635,7 @@ function frame(now){
 all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.',err))})
 select(0)
 resize()
-enter(room).then(()=>{
- renderer.compile(scene,camera)
+enter(room).then(warm).then(()=>{
  draw()
  stats.firstFrameMs=Math.round(performance.now()-started)
  stats.pixelRatio=renderer.getPixelRatio()
