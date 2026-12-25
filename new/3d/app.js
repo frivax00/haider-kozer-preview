@@ -5,6 +5,8 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from 'three'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
+import {load} from './../unpack.js?v=4991629254'
+import {quality} from './../quality.js?v=4991629254'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -278,7 +280,7 @@ function furnitureMaterial(kind,map,strength,side,place){
 	vec3 from=normalize(lamp/(0.4+dot(lamp,lamp))*1.6+normalize(sun)*0.6+vec3(0.0,0.45,0.0));
 	float structure=max(0.0,1.0+uTone*(part.x*dx.r+part.y*dy.r+part.z*dz.r))*clamp((0.6+0.4*dot(bent,from))/(0.6+0.4*dot(flat_,from)),0.3,1.8);
 	// The raked waves of the plaster disc (it looks towards -z) are finer than the baked light.
-	structure*=mix(1.0,(0.45+0.55*dot(flat_,from))/(0.45+0.55*dot(vec3(0.0,0.0,-1.0),from)),uForm*step(0.3,-flat_.z));`)
+	structure*=mix(1.0,(0.45+0.55*dot(flat_,from))/max(0.05,0.45+0.55*dot(vec3(0.0,0.0,-1.0),from)),uForm*step(0.3,-flat_.z));`)
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance*=structure;')
  }
  m.customProgramCacheKey=()=>'hc-furniture-'+along
@@ -287,6 +289,7 @@ function furnitureMaterial(kind,map,strength,side,place){
 
 // ---- Load the rooms. Each one keeps its model, light map and reflections; the two tile materials are shared.
 const rooms={}
+const model=async url=>new GLTFLoader().parseAsync(await load(url),'')
 const picture=async url=>{const t=await new THREE.TextureLoader().loadAsync(url);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;return t}
 const loadDetails=()=>loadDetails.once??=Promise.all(Object.entries(DETAIL).map(async([name,url])=>{const t=details[name]=await new THREE.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?4:8,renderer.capabilities.getMaxAnisotropy())}))
 // Approximate reflections: one cube map of the room from the eye position, blurred by PMREM.
@@ -366,12 +369,12 @@ const pane=()=>{const m=new THREE.MeshStandardMaterial({color:0xdfeeea,transpare
 // Kitchen and bathroom: a glb, the light of the tiles, the furniture in one picture (small for phones),
 // and what stands outside the window.
 const FILES={
- kitchen:['3d/kitchen.glb?v=a6064e730e','3d/kitchen-lightmap.webp?v=741861aea7','3d/kitchen-decor.webp?v=adad178051','3d/kitchen-decor-s.webp?v=ad6941d242','3d/kitchen-garden.webp?v=18d72976a2','3d/kitchen-garden-s.webp?v=3702a32ae8'],
- bath:['3d/bath.glb?v=02ae096da2','3d/bath-lightmap.webp?v=a346f3501d','3d/bath-decor.webp?v=66c8b3fb01','3d/bath-decor-s.webp?v=b210f88e6e']
+ kitchen:['3d/kitchen.glb?v=829f59b7a9','3d/kitchen-lightmap.webp?v=741861aea7','3d/kitchen-decor.webp?v=adad178051','3d/kitchen-decor-s.webp?v=ad6941d242','3d/kitchen-garden.webp?v=18d72976a2','3d/kitchen-garden-s.webp?v=3702a32ae8'],
+ bath:['3d/bath.glb?v=667ad10e8e','3d/bath-lightmap.webp?v=a346f3501d','3d/bath-decor.webp?v=66c8b3fb01','3d/bath-decor-s.webp?v=b210f88e6e']
 }
 async function loadBaked(name){
- const [model,light,large,small,garden,garden2]=FILES[name]
- const [gltf,lightMap,decor,outside]=await Promise.all([new GLTFLoader().loadAsync(model),picture(light),picture(mobile?small:large),garden&&picture(mobile?garden2:garden),loadDetails()])
+ const [glb,light,large,small,garden,garden2]=FILES[name]
+ const [gltf,lightMap,decor,outside]=await Promise.all([model(glb),picture(light),picture(mobile?small:large),garden&&picture(mobile?garden2:garden),loadDetails()])
  lightMap.channel=1;decor.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  const surfaces={}
  gltf.scene.updateMatrixWorld(true)
@@ -386,14 +389,34 @@ async function loadBaked(name){
  })
  finish(gltf,surfaces,lightMap,name,name+'.glb')
 }
+// The clock high on the wall across from the visitor: a photograph of it from exactly this spot, with its
+// shadow on the marble (3d/blender/clock.py), and over it two hands that show the real time.
+function clock(face,strip,light){
+ const g=new THREE.Group(),col=new THREE.Color(light,light,light),wide=1.62
+ g.name='Clock';g.position.set(2.2002,3.18,3.415);g.rotation.y=-Math.PI/2      // its front looks into the room, x to the visitor's right
+ face.flipY=strip.flipY=false;for(const t of [face,strip])t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ const plane=(w,h,u0,u1)=>{const p=new THREE.PlaneGeometry(w,h),uv=p.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,u0+uv.getX(i)*(u1-u0),1-uv.getY(i));return p}
+ const look=(map,color,opacity=1)=>new THREE.MeshBasicMaterial({map,color,transparent:true,opacity,depthWrite:false})
+ const body=new THREE.Mesh(plane(wide,wide,0,1),look(face,col));body.position.z=.004;body.renderOrder=3;g.add(body)
+ const turn=[]
+ // Each hand: its shadow a little lower on the face and the rays, then the hand itself.
+ for(const [k,z] of [[0,.082],[1,.090]])for(const shadow of [true,false]){
+  const hand=new THREE.Group(),m=new THREE.Mesh(plane(.06,.48,(k+(shadow?2:0))/4,(k+(shadow?3:1))/4),shadow?look(strip,new THREE.Color(0,0,0),.55):look(strip,new THREE.Color(.62,.62,.62)))
+  m.position.y=-.095+.24;m.renderOrder=shadow?4+k:6+k;hand.add(m);hand.position.set(shadow?.004:0,shadow?-.014:0,shadow?z-.012:z);g.add(hand);turn.push([hand,k])
+ }
+ const set=()=>{const d=new Date(),m=d.getMinutes()+d.getSeconds()/60;for(const [hand,k] of turn)hand.rotation.z=k?-Math.PI*m/30:-Math.PI*(d.getHours()%12+m/60)/6;needsRender=true}
+ set();setInterval(()=>{if(!document.hidden&&room==='salon')set()},15000)
+ return g
+}
 async function loadSalon(){
  const surfaces={}
- const [gltf,lightMap,folds,decor]=await Promise.all([
-  new GLTFLoader().loadAsync('3d/room1.glb?v=4d97379238'),
-  picture('3d/room1-lightmap.webp?v=d8ed93b07d'),
-  picture('3d/room1-curtain.webp?v=40bf3fba9a'),
+ const [gltf,lightMap,folds,decor,dial,hands]=await Promise.all([
+  model('3d/room1.glb?v=2985505364'),
+  picture('3d/room1-lightmap.webp?v=d163c54183'),
+  picture('3d/room1-curtain.webp?v=f17d978147'),
   // The furniture of the calm corner, colour and light in one picture.
-  picture(mobile?'3d/room1-decor-s.webp?v=14d1702a6b':'3d/room1-decor.webp?v=92299b13b9'),
+  picture(mobile?'3d/room1-decor-s.webp?v=09b42be1e2':'3d/room1-decor.webp?v=cbe49c316d'),
+  picture('3d/room1-clock.webp?v=dfdee54d28'),picture('3d/room1-hands.webp?v=3898ac7c45'),
   loadDetails()
  ])
  // Everything that is not tiled: colour and light baked together (4K on computers, 2K on phones).
@@ -423,6 +446,7 @@ async function loadSalon(){
    return
   }
  })
+ gltf.scene.add(clock(dial,hands,(surfaces.Walls.userData.hc_clock_intensity||.08)*ROOMS.salon.furniture*2.2))
  finish(gltf,surfaces,lightMap,'salon','room1.glb')
 }
 // From room to room: the last view stays as a picture that slowly moves closer while the next room is
@@ -581,7 +605,8 @@ view.onkeydown=e=>{
 }
 
 // ---- Render on demand; ?bench turns the camera for 10 s and reports the frame rate.
-let frames=0,benchStart=0
+let frames=0,benchStart=0,drawn=0,resting=false
+const sharp=quality(renderer,()=>{},()=>{resting=needsRender=true})
 function frame(now){
  requestAnimationFrame(frame)
  if(tween)tween(now)
@@ -593,6 +618,8 @@ function frame(now){
  }
  if(!needsRender)return
  needsRender=false
+ if(resting)resting=false;else sharp.moving(now-drawn)
+ drawn=now
  draw()
 }
 

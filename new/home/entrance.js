@@ -4,10 +4,11 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {loadShowroom} from './showroom.js?v=bd4dad16ef'
+import {quality} from './../quality.js?v=4991629254'
+import {loadShowroom} from './showroom.js?v=4991629254'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
-// The places, in the order of .chapters in layout.js. from: where the camera stands; to: what it
+// The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
 // looks at; turn: full turns added so that the walk keeps going the same way round.
 const START={from:[0,1.65,1.6],to:[0,2.12,-5.5],turn:0}
 const NAMEWALL=[[-4.5,.1],[4.5,.1],[4.5,1.2],[-4.5,1.2],[-2,3.6],[2,3.6],[0,2]].map(([x,y])=>new THREE.Vector3(x,y,-5.4))
@@ -33,7 +34,7 @@ export default async function entrance(hero){
   [hall,relief,nameRelief,outline]=await Promise.all([
    loadShowroom(renderer,small),
    new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=49628bb846'),
+   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=d508853e8f'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
  }catch(err){renderer.dispose();throw err}
@@ -164,6 +165,8 @@ export default async function entrance(hero){
  const stops=[START,...SPOTS].map(stand),moves=['x','y','z','yaw','pitch']
  const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=4
  let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
+ let resting=false,mark=0,before=0
+ const sharp=quality(renderer,()=>hall.resize(width*renderer.getPixelRatio(),height*renderer.getPixelRatio()),()=>{resting=true;wake()})
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
  function aim(){
   // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
@@ -238,11 +241,13 @@ export default async function entrance(hero){
  }
  const v=new THREE.Vector3(),view=new THREE.Vector3()
  const deep=new THREE.Vector3()
- // The way into the 3D room: from the foot of the hall to the stairs and up them (the line of the
+ // The way into the 3D room: from the foot of the hall to the stairs, up them and slowly along the
+ // gallery until the room is ready; then through the door at its end (through) into white light (the line of the
  // steps, build_showroom.py: first riser at z 1.5, 17 steps of 31 x 16.7 cm). climb runs 0..1.
- const STEPS=[[4.35,1.62,-.35],[6.0,1.62,.45],[6.75,1.70,1.35],[6.85,2.22,2.25],[6.85,2.96,3.62],[6.85,3.70,5.0]].map(p=>new THREE.Vector3(...p))
- const pose={x:0,y:0,z:0,yaw:0,pitch:0},CLIMB=8.5
- let climb=0,climbing=0,way=null,back=null
+ const STEPS=[[4.35,1.62,-.35],[6.0,1.62,.45],[6.75,1.70,1.35],[6.85,2.22,2.25],[6.85,2.96,3.62],[6.85,3.70,5.0],[6.85,3.72,6.6],[6.85,3.72,8.2]].map(p=>new THREE.Vector3(...p))
+ const pose={x:0,y:0,z:0,yaw:0,pitch:0},CLIMB=8
+ let climb=0,climbing=0,way=null,back=null,rush=null,gate=0,pace=0
+ const flash=document.createElement('div');flash.className='flash';flash.hidden=true
  const round=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI
  function follow(){
   if(back){
@@ -250,6 +255,13 @@ export default async function entrance(hero){
    const f=back.from,e=stride(back.t)
    for(const k of ['x','y','z','pitch'])pose[k]=f[k]+(now[k]-f[k])*e
    pose.yaw=f.yaw+round(now.yaw-f.yaw)*e
+   return
+  }
+  if(rush){
+   // Quickly to the door, faster and faster; it opens at a calm pace and stands open when the camera gets there.
+   const {t,from:f,first}=rush,e=first*t+(1-first)*Math.pow(t,2.6),w=THREE.MathUtils.smoothstep(t,0,.55)
+   pose.z=f.z+(11.75-f.z)*e;pose.x=f.x+(6.85-f.x)*w;pose.y=f.y+(3.70-f.y)*w
+   pose.yaw=f.yaw+round(Math.PI-f.yaw)*w;pose.pitch=f.pitch+(-.03-f.pitch)*w
    return
   }
   if(!way){Object.assign(pose,{x:now.x,y:now.y,z:now.z,yaw:now.yaw,pitch:now.pitch});return}
@@ -272,6 +284,13 @@ export default async function entrance(hero){
   else to.dive=.3
   wake()
  }
+ // Through the door; white() is called when the light fills the picture, unveil lets it fade.
+ function through(white){
+  if(!way||rush)return false
+  const far=11.75-pose.z,long=1.55+.14*far
+  rush={t:0,long,white,from:{...pose},first:clamp(pace*long/far,.1,.75)};climbing=0;wake();return true
+ }
+ function unveil(){if(flash.hidden)return;flash.classList.add('gone');setTimeout(()=>{if(flash.classList.contains('gone')){flash.hidden=true;flash.classList.remove('gone');flash.style.opacity=0}},1000)}
  // Out of the room again. While the room still covers the picture the camera may start where it
  // likes: near the foot of the stairs for its own place, turned to the name for the way home.
  function goOut(home,covered){
@@ -283,12 +302,14 @@ export default async function entrance(hero){
   }
   if(home){jump(0);walk();trip=null;look.yaw=look.pitch=0;to.zoom=1;aim();for(const k of moves)now[k]=to[k];now.zoom=1}
   if(!calm&&(home||way))back={from:{...pose},t:0,long:home?5:2.6}
+  if(covered)gate=0      // unseen; otherwise the door closes by itself
+  rush=null;unveil()
   way=null;climbing=0
   wake()
  }
  function draw(){
   camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/(now.zoom*(1+.35*now.dive))))
-  follow()
+  follow();hall.gate(gate)
   camera.rotation.set(pose.pitch,pose.yaw,0)
   // A small step to the side with the mouse gives depth.
   camera.position.set(pose.x+Math.cos(pose.yaw)*now.px*.22,pose.y+now.py*.10,pose.z-Math.sin(pose.yaw)*now.px*.22)
@@ -326,6 +347,8 @@ export default async function entrance(hero){
  function tick(time){
   frame=0
   const dt=clamp((time-last)/1000,0,.1);last=time
+  // Only while the camera itself moves; the shine passing over the gold is always drawn sharp.
+  const spot=pose.x+pose.y+pose.z+pose.yaw+pose.pitch+now.zoom;if(resting)resting=false;else if(Math.abs(spot-mark)>1e-4)sharp.moving(time-before);mark=spot;before=time
   let busy=false
   for(const [k,speed] of [['x',5],['y',5],['z',5],['yaw',5],['pitch',5],['zoom',7],['px',3.5],['py',3.5],['dive',2.4]]){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
@@ -333,10 +356,16 @@ export default async function entrance(hero){
   }
   if(back){back.t+=dt/back.long;if(back.t>=1)back=null;busy=true}
   if(climbing){
-   climb=clamp(climb+climbing*dt/CLIMB*(climbing>0&&climb>.84?.35:1),0,1)
+   climb=clamp(climb+climbing*dt/CLIMB*(climbing>0&&climb>.76?.4:1),0,1)
    if(climb===1||climb===0){if(!climb)way=null;climbing=0}
    busy=true
   }
+  if(rush&&rush.t<1){
+   rush.t=Math.min(1,rush.t+dt/rush.long);gate=THREE.MathUtils.smootherstep(rush.t,.02,.80)
+   flash.hidden=false;flash.style.opacity=THREE.MathUtils.smoothstep(rush.t,.70,.96).toFixed(3)
+   if(rush.t>.97&&rush.white){const f=rush.white;rush.white=null;f()}
+   busy=true
+  }else if(!rush&&gate>0){gate=Math.max(0,gate-dt*.9);busy=true}
   if(turning>=0){
    // One slow turn: sets off gently, comes to rest gently.
    turning=Math.min(1,turning+dt/TURN);spin=-2*Math.PI*(1-THREE.MathUtils.smootherstep(turning,0,1))
@@ -349,7 +378,7 @@ export default async function entrance(hero){
    if(shine>=1){shine=-1;gleam.value=-9}
    busy=true
   }
-  draw()
+  const z=pose.z;draw();if(dt)pace+=(Math.abs(pose.z-z)/dt-pace)*.2
   if(busy)wake()
  }
 
@@ -408,7 +437,7 @@ export default async function entrance(hero){
 
  addEventListener('scroll',walk,{passive:true})
 
- hero.append(canvas,layer,tools,hint)
+ hero.append(canvas,layer,tools,hint);document.body.append(flash)
  resize();walk();aim();Object.assign(now,to);draw()
  new ResizeObserver(resize).observe(hero)
  await new Promise(requestAnimationFrame)
@@ -417,5 +446,5 @@ export default async function entrance(hero){
   shine=0;wake()
   setInterval(()=>{if(visible&&!document.hidden&&shine<0&&turning<0&&!/covered|floating/.test(document.documentElement.className)){shine=0;wake()}},9000)
  }
- window.__hcEntrance={goIn,goOut,glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
+ window.__hcEntrance={goIn,goOut,through,unveil,get atTop(){return !way||pose.z>4.5},get gate(){return gate},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?climb:1},set climb(k){climb=k},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
 }

@@ -19,7 +19,7 @@
 #hcTop .hcMenu{display:none}
 body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency{display:grid;grid-template-columns:42% 1fr;gap:6%;width:min(90%,1280px);max-width:none;height:auto;margin:clamp(32px,5vw,76px) auto;padding:0;font:16px/1.45 "Segoe UI",sans-serif}
-#hcAgency aside{display:flex;position:static;width:auto;height:auto;padding:clamp(24px,3vw,52px);align-items:flex-end;background:linear-gradient(0deg,#061c1af7,transparent 80%),url(oliveR4.jpg) center/cover;color:#fff}
+#hcAgency aside{display:flex;position:static;width:auto;height:auto;padding:clamp(24px,3vw,52px);align-items:flex-end;background:linear-gradient(0deg,#061c1af7,transparent 80%),url(oliveR4.jpg) center/cover;color:#fff;font:22px Arial}
 #hcAgency aside small{letter-spacing:.2em;color:#f7dca7}
 #hcAgency h1,#hcAgency h2{margin:14px 0 20px;font:400 clamp(35px,3vw,56px)/1.06 Georgia,serif}
 #hcAgency p{max-width:340px;margin:0;line-height:1.6}
@@ -29,13 +29,10 @@ body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency label{display:grid;gap:7px;font-weight:600;font-size:15px}
 #hcAgency label:nth-child(n+5),#hcAgency small{grid-column:1/-1}
 #hcAgency input,#hcAgency textarea{width:100%;background:#fffefa;border:1px solid #c3c9bf;border-radius:4px;font:16px "Segoe UI";padding:11px;color:#132925;resize:vertical}
-#hcAgency textarea{min-height:80px}
+#hcAgency textarea{min-height:80px;margin-top:5px}
 #hcAgency button{background:#173c36;color:#fff;padding:14px;border-radius:4px;font-weight:600}
 #hcAgency button:hover{background:#28564e}
 #hcAgency form small{color:#506560}
-body.home main .hero{height:clamp(500px,calc(100svh - 86px),910px)}
-body.home main>.headline{padding:30px 0}
-body.home main .feature{background-size:cover!important}
 @media(max-width:900px){
 #hcTop .hcInner{height:72px;gap:15px}
 .hcBrand{font-size:23px;gap:8px}.hcBrand img{width:44px;height:44px}
@@ -47,7 +44,6 @@ body.home main .feature{background-size:cover!important}
 #hcLinks a:after{display:none}
 #hcAgency{grid-template-columns:1fr;gap:20px;margin:24px auto}
 #hcAgency aside{min-height:270px}
-body.home main .hero{height:74svh}
 }
 @media(max-width:560px){
 .hcDownload span{display:none}
@@ -56,7 +52,7 @@ body.home main .hero{height:74svh}
 #hcAgency form{grid-template-columns:1fr}
 }
 @media(max-width:360px){.hcBrand img{width:35px;height:35px}.hcBrand{font-size:18px}}
-/* Downloads page (rebuilt in site.js; old .catalog rules in style.css no longer apply) */
+/* Downloads page (download/) */
 body.download{background:#f6f3ea;color:#14332e}
 body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 #hcDownloads{width:min(90%,1180px);margin:clamp(28px,5vw,64px) auto clamp(40px,6vw,88px);font:16px/1.45 "Segoe UI",sans-serif;color:#14332e}

@@ -1,7 +1,7 @@
 // The site as one page: on Home the menu walks the camera to a place in the showroom, and a
 // section opens in a panel over it, without leaving the page. Each section is still an ordinary
 // page of its own at its address; the panel shows that page in a frame (nav.js hides the menu
-// inside it). Started by layout.js; places: the order of the stops in entrance.js.
+// inside it). Started by start.js; places: the order of the stops in entrance.js.
 export default function onepage(hero,places){
  const root=document.documentElement,titles={'/download':'Downloads'}
  for(const [name,href] of places)titles[href]=name
@@ -63,26 +63,36 @@ export default function onepage(hero,places){
   document.body.append(panel)
   return panel
  }
- // The 3D room: the showroom stays in view until the room is drawn, then one fades into the other
- // while both cameras keep moving forward.
+ // The 3D room: the showroom stays in view until the room is drawn.
  function arrive(mine){
   const start=performance.now(),walk=window.__hcEntrance
-  const look=()=>{
-   if(panel!==mine)return
-   const inside=mine.querySelector('iframe')?.contentWindow?.__hc3d
-   // Even when the room is ready at once, the camera first walks to the stairs; it never stops, and the room
-   // fades in on the way.
-   if(!calm&&walk&&walk.climb<.5){setTimeout(look,40);return}
-   if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
-   if(!calm&&inside?.firstFrameMs)inside.arrive()
-   walk?.glide()
-   // The first frames of the room are the heavy ones: fade once two have come quickly (or after 1.5 s).
+  // The first frames of the room are the heavy ones: go on once two have come quickly (or after 1.5 s).
+  const settled=go=>{
    let calmFrames=0,last=performance.now();const first=last
    const settle=now=>{
     calmFrames=now-last<60?calmFrames+1:0;last=now
-    if(calmFrames>1||now-first>1500)mine.classList.add('ready');else requestAnimationFrame(settle)
+    if(calmFrames>1||now-first>1500)go();else requestAnimationFrame(settle)
    }
    requestAnimationFrame(settle)
+  }
+  const look=()=>{
+   if(panel!==mine)return
+   const inside=mine.querySelector('iframe')?.contentWindow?.__hc3d
+   // Even when the room is ready at once, the camera first walks up the stairs; until the room is ready it
+   // goes on slowly along the gallery.
+   if(!calm&&walk&&!walk.atTop){setTimeout(look,40);return}
+   if(!inside?.firstFrameMs&&!inside?.failed&&performance.now()-start<20000){setTimeout(look,80);return}
+   // Then quickly through the door at the end: it opens, white light fills the picture, and the room comes
+   // out of the light.
+   if(!calm&&inside?.firstFrameMs&&walk?.through(()=>{
+    if(panel!==mine)return
+    mine.classList.add('lit','ready');inside.arrive()
+    settled(()=>walk.unveil())
+   })){mine.classList.add('door');return}
+   // From elsewhere (or with reduced motion) the room fades in over the showroom.
+   if(!calm&&inside?.firstFrameMs)inside.arrive()
+   walk?.glide()
+   settled(()=>mine.classList.add('ready'))
   }
   look()
  }
@@ -91,7 +101,7 @@ export default function onepage(hero,places){
  function fetchRoom(){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/room1.glb?v=4d97379238','3d/room1-lightmap.webp?v=d8ed93b07d','3d/room1-curtain.webp?v=40bf3fba9a',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=14d1702a6b':'3d/room1-decor.webp?v=92299b13b9'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/room1.glb?v=2985505364','3d/room1-lightmap.webp?v=d163c54183','3d/room1-curtain.webp?v=f17d978147',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=09b42be1e2':'3d/room1-decor.webp?v=cbe49c316d'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
@@ -120,7 +130,7 @@ export default function onepage(hero,places){
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
-  try{tiles??=await import('../home/tiles.js?v=bd4dad16ef').then(m=>m.default({onclose:()=>close()}))}
+  try{tiles??=await import('../home/tiles.js?v=4991629254').then(m=>m.default({onclose:()=>close()}))}
   catch(err){console.warn('Tiles unavailable',err);wanted=false;return}
   if(!wanted)return
   if(location.hash!=='#product')history.pushState({hc:'sizes'},'','#product')

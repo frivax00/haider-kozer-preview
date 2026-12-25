@@ -1,6 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
+import {load} from './../unpack.js?v=4991629254'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
@@ -25,8 +26,8 @@ const SURFACES={
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
 export async function loadShowroom(renderer,small){
- // 49628bb846: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=49628bb846',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
+ // d508853e8f: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
+ const stamp='?v=d508853e8f',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
  const images=new THREE.TextureLoader()
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
  const picture=async(name,srgb=true)=>{
@@ -38,7 +39,7 @@ export async function loadShowroom(renderer,small){
  }
  const names=[...new Set(Object.values(SURFACES).map(s=>s.stone).filter(Boolean))]
  const greens=Object.values(SURFACES).filter(s=>s.leaf&&!s.stone).map(s=>s.leaf).filter((n,i,all)=>all.indexOf(n)===i)
- const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,await picture(n),await picture(n+'-nor',false)])),Promise.all([get(base+'showroom.json'+stamp,'json'),get(base+'showroom.bin'+stamp,'arrayBuffer'),picture('light',false),...names.map(n=>picture(n))])])
+ const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,await picture(n),await picture(n+'-nor',false)])),Promise.all([get(base+'showroom.json'+stamp,'json'),load(base+'showroom.bin'+stamp),picture('light',false),...names.map(n=>picture(n))])])
  const leaves=Object.fromEntries(leafs.map(([n,map,relief])=>[n,{map,relief}]))
  const stones=Object.fromEntries(names.map((n,i)=>[n,pictures[i]]))
  light.channel=1
@@ -67,7 +68,8 @@ export async function loadShowroom(renderer,small){
  // The crest's shadow on the logo wall: entrance.js draws it as the crest turns.
  const shadow={map:{value:new THREE.DataTexture(new Uint8Array(4),1,1)},box:{value:new THREE.Vector4(0,0,1,1)},depth:{value:0}}
  shadow.map.value.needsUpdate=true
- function lightMapped(s,floor,wall){
+ // hole: the back wall is open behind the door upstairs.
+ function lightMapped(s,floor,wall,hole){
   const m=new THREE.MeshStandardMaterial({roughness:s.rough,metalness:0,lightMap:light,lightMapIntensity:Math.PI*info.lightPeak,envMapIntensity:floor?0:.55})
   if(s.stone)m.map=stones[s.stone];else m.color.setRGB(...s.color)
   if(s.gain)m.color.multiplyScalar(s.gain)
@@ -81,6 +83,10 @@ export async function loadShowroom(renderer,small){
 	vec2 onCrest=(vWall-crestBox.xy)/crestBox.zw;
 	float dim=crestDepth*texture2D(crestShadow,clamp(onCrest,0.0,1.0)).r;
 	irradiance*=1.0-dim*vec3(0.92,1.0,1.06);`)
+   }
+   if(hole){
+    sh.vertexShader='varying vec3 vHole;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvHole=(modelMatrix*vec4(transformed,1.0)).xyz;')
+    sh.fragmentShader='varying vec3 vHole;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vHole.z>10.9&&abs(vHole.x-6.85)<0.6&&vHole.y>2.84&&vHole.y<4.198)discard;\n\t#include <map_fragment>')
    }
    if(!floor)return
    sh.uniforms.mirrorMap={value:mirror.target.texture};sh.uniforms.mirrorMatrix={value:mirror.matrix}
@@ -105,7 +111,7 @@ export async function loadShowroom(renderer,small){
 	outgoingLight=outgoingLight*(1.0-shine)+seen*shine;
 	#include <opaque_fragment>`)
   }
-  m.customProgramCacheKey=()=>'hc-room'+(floor?'-floor'+s.rough:'')+(wall?'-wall':'')
+  m.customProgramCacheKey=()=>'hc-room'+(floor?'-floor'+s.rough:'')+(wall?'-wall':'')+(hole?'-hole':'')
   return m
  }
  function vertexLit(s,peak){
@@ -177,11 +183,39 @@ export async function loadShowroom(renderer,small){
   if(p.uv1)g.setAttribute('uv1',uv(p.uv1At,p.uv1))
   if(p.colorAt!==undefined)g.setAttribute('color',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint8Array(bin,p.colorAt,n*4),4),3,0,true))
   g.setIndex(new THREE.BufferAttribute(p.wide?new Uint32Array(bin,p.index,p.tris*3):new Uint16Array(bin,p.index,p.tris*3),1))
-  const floor=p.name==='Floor'||p.name==='FloorDisc',wall=p.name==='LogoWall',key=p.mat+p.light+floor+wall+(p.max||'')
-  const m=used[key]??=p.light==='shade'?goldBar(p.max):p.light==='map'?lightMapped(SURFACES[p.mat],floor,wall):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
+  const floor=p.name==='Floor'||p.name==='FloorDisc',wall=p.name==='LogoWall',hole=p.name==='Shell',key=p.mat+p.light+floor+wall+hole+(p.max||'')
+  const m=used[key]??=p.light==='shade'?goldBar(p.max):p.light==='map'?lightMapped(SURFACES[p.mat],floor,wall,hole):SURFACES[p.mat]?.leaf?leafLit(SURFACES[p.mat],p.max):p.light==='vertex'?vertexLit(SURFACES[p.mat],p.max):plain[p.mat]()
   const mesh=new THREE.Mesh(g,m);mesh.name=p.name;mesh.matrixAutoUpdate=false
   if(floor||small&&SURFACES[p.mat]?.leaf&&!SURFACES[p.mat].solid)mirror.hidden.push(mesh)      // phones: no leaves in the mirror
   room.add(mesh)
  }
- return {room,crest:info.crest,gold,shadow,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
+ // ---- The door at the end of the gallery (Door* in build_showroom.py): two leaves on their hinges,
+ // and behind them a bright warm light that falls out over the floor as they open. gate(0..1).
+ const gate=(()=>{
+  const leaf=(side,x,way)=>{
+   const g=new THREE.Group();g.position.set(x,0,10.99);room.add(g)
+   for(const name of ['DoorLeaf'+side,'DoorPull'+side]){const m=room.getObjectByName(name);m.position.set(-x,0,-10.99);m.updateMatrix();g.add(m)}
+   return open=>{g.rotation.y=way*1.72*open}
+  }
+  const swing=[leaf('A',6.253,-1),leaf('B',7.447,1)],white=new THREE.Color(1,.93,.80)
+  const beyond=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.01,3).translate(6.85,3.355,12.52),new THREE.MeshBasicMaterial({side:THREE.BackSide,color:white}))
+  // Soft light: brightest at the door, gone at its edges.
+  const glow=(w,h,paint)=>{
+   const c=document.createElement('canvas');c.width=c.height=128;const pen=c.getContext('2d'),im=pen.createImageData(128,128)
+   for(let y=0;y<128;y++)for(let x=0;x<128;x++){const v=Math.max(0,Math.min(1,paint((x+.5)/64-1,(y+.5)/128)))*255,i=(y*128+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}
+   pen.putImageData(im,0,0)
+   return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:white.clone(),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:true}))
+  }
+  const halo=glow(4.4,3,(x,y)=>Math.pow(Math.max(0,1-Math.hypot(x,(y-.5)*2)),2)),carpet=glow(3,5.2,(x,y)=>{const wide=.40+.55*y,k=Math.max(0,1-y);return Math.pow(k,1.6)*(1-THREE.MathUtils.smoothstep(Math.abs(x),wide*.55,wide))})
+  halo.rotation.y=Math.PI;halo.position.set(6.85,3.5,10.86)
+  carpet.rotation.set(-Math.PI/2,0,Math.PI);carpet.position.set(6.85,2.845,8.38)
+  const parts=[beyond,halo,carpet];for(const m of parts){m.visible=false;m.raycast=()=>{};room.add(m)}
+  return open=>{
+   for(const f of swing)f(open)
+   for(const m of parts)m.visible=open>0
+   beyond.material.color.copy(white).multiplyScalar(2+9*open)
+   halo.material.color.copy(white).multiplyScalar(1.5*open*open);carpet.material.color.copy(white).multiplyScalar(.95*open)
+  }
+ })()
+ return {room,gate,crest:info.crest,gold,shadow,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
 }
