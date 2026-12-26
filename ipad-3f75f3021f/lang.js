@@ -4,6 +4,8 @@
 // In the pages: <a data-en="Home">الرئيسية</a>, and data-en-label beside an aria-label. In the scripts:
 // t(ar,en) the words now; text(ar,en) the end of a tag with its words, label(ar,en) an aria-label, both
 // changing later by themselves; put(element,ar,en); on(fn) after each change.
+// Browsers before 2022 do not know inert: the attribute is set all the same (nav.css keeps fingers off).
+if(!('inert' in HTMLElement.prototype))Object.defineProperty(HTMLElement.prototype,'inert',{get(){return this.hasAttribute('inert')},set(v){this.toggleAttribute('inert',!!v)}})
 window.hcLang=(()=>{
  const root=document.documentElement,heard=[]
  let now='ar'

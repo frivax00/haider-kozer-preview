@@ -5,6 +5,7 @@ const head=document.querySelector('#hcTop'),toggle=head.querySelector('.hcMenu')
 // Opened inside the home page (home/onepage.js): that page's own menu stays on top.
 const framed=(()=>{try{return parent!==window&&parent.document.documentElement.classList.contains('onepage')}catch{return false}})()
 if(framed)document.documentElement.classList.add('framed')
+if(document.body.matches('.home,.room3d'))document.documentElement.classList.add('touring')
 if(document.body.matches('.home,.room3d'))document.addEventListener('contextmenu',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')e.preventDefault()})
 function open(v){head.classList.toggle('expanded',v);toggle.setAttribute('aria-expanded',String(v));toggle.textContent=v?'×':'☰'}
 head.querySelector('.hcGlobe').onclick=()=>hcLang.set(hcLang.now==='en'?'ar':'en')
@@ -14,7 +15,9 @@ head.querySelector('.hcGlobe').onclick=()=>hcLang.set(hcLang.now==='en'?'ar':'en
 const root=document.documentElement,full=head.querySelector('.hcFull'),apple=/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
 const filled=()=>document.fullscreenElement||document.webkitFullscreenElement,ask=root.requestFullscreen||root.webkitRequestFullscreen
 const can=ask&&(document.fullscreenEnabled??document.webkitFullscreenEnabled)
-full.hidden=framed||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches&&!filled()
+// The browser of a table may already fill the screen and allow nothing more: no button.
+const already=!can&&!apple&&innerWidth>=screen.width-1&&innerHeight>=screen.height-1
+full.hidden=framed||already||navigator.standalone===true||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches&&!filled()
 function shown(){
  const on=!!filled()
  full.setAttribute('aria-pressed',String(on));hcLang.name(full,...(on?['الخروج من ملء الشاشة','Leave full screen']:['ملء الشاشة','Full screen']))

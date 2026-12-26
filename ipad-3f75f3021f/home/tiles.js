@@ -3,8 +3,8 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-import {light} from './../quality.js?v=008fc14291'
-import {stone,photo} from './../stone.js?v=008fc14291'
+import {light,ratio} from './../quality.js?v=30c76fb672'
+import {stone,photo} from './../stone.js?v=30c76fb672'
 const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
  // code: the product of the 3D room with the same colour, while it exists (the room shows it: chosenTile).
@@ -67,7 +67,7 @@ export default async function tiles({onclose}){
  let THREE,renderer
  try{THREE=await import('../3d/vendor/three/build/three.module.js');renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})}
  catch(err){console.warn('Tiles shown flat',err);return flat()}
- renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+ renderer.setPixelRatio(ratio(2))
  renderer.toneMapping=THREE.ACESFilmicToneMapping
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.1,30)
  camera.position.z=5
@@ -94,6 +94,9 @@ export default async function tiles({onclose}){
   mesh.userData.i=i;scene.add(mesh)
   return {k,mesh,size,l:size[0],w:size[1],shape:'',x:0,y:0,scale:.001,yaw:i?1.6:-1.6,drag:0,phase:i*2.1}
  }))
+ // Chrome before 128 measures an enlarged element (zoom) in its own, smaller pixels.
+ const ruler=document.createElement('div');ruler.style.cssText='position:absolute;width:10px;zoom:2';document.body.append(ruler)
+ const grown=ruler.getBoundingClientRect().width>15;ruler.remove()
  let chosen=-1,open=false,going=false,frame=0,last=0,time=0,W=0,ui=1,H=0,px=0,py=0,mx=0,my=0,grab=null
 
  // The tile as a slab with softened edges, in metres (portrait: length upright).
@@ -115,7 +118,7 @@ export default async function tiles({onclose}){
   }
   if(i!==chosen)return {x:(i?-1:1)*wide*.8,y:0,bw:.3,bh:.3,away:true}
   // Phones: centred in the space left above the sizes.
-  const free=(side.getBoundingClientRect().top-box.getBoundingClientRect().top)/H
+  const free=(side.getBoundingClientRect().top*(grown?1:ui)-box.getBoundingClientRect().top)/H
   return tall?{x:0,y:high*(.5-free/2),bw:wide*.62,bh:high*free*.86}:{x:-wide*.17,y:.01*high,bw:wide*.34,bh:high*.70}
  }
  function draw(dt){

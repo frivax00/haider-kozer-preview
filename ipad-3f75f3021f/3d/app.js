@@ -3,11 +3,11 @@
 // and fix_room1.py: the owner's model 1.blend) the kitchen (kitchen*, build_kitchen.py) and the
 // bathroom (bath*, build_bath.py), all baked in Cycles. /3d?room=kitchen or ?room=bath opens one. The products come from
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
-import * as THREE from 'three'
+import * as THREE from './vendor/three/build/three.module.js'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=008fc14291'
-import {quality,light} from './../quality.js?v=008fc14291'
-import {stone,photo} from './../stone.js?v=008fc14291'
+import {load} from './../unpack.js?v=30c76fb672'
+import {quality,light,ratio} from './../quality.js?v=30c76fb672'
+import {stone,photo} from './../stone.js?v=30c76fb672'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -71,7 +71,7 @@ try{
  fail('متصفحك لا يدعم WebGL، فلا يمكن عرض الغرف ثلاثية الأبعاد.','Your browser does not support WebGL, so the 3D rooms cannot be shown.',err)
  throw err
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2))
+renderer.setPixelRatio(ratio(mobile?1.5:2))
 renderer.outputColorSpace=THREE.SRGBColorSpace
 // AgX with the exposure of the source scene (1.07 stops), so the room looks as it does in Blender.
 renderer.toneMapping=THREE.AgXToneMapping
@@ -514,7 +514,7 @@ const loads={}
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v))
 // One button for each type; with more than two they get a line of their own.
 $('#material').innerHTML=data.categories.map(c=>'<button type="button"'+hcLang.text(c.name,c.en)+'</button>').join('')
-$('.panel').classList.toggle('many',data.categories.length>2)
+$('.panel').classList.toggle('many',data.categories.length>2);document.documentElement.classList.toggle('manyKinds',data.categories.length>2)
 // Real products only: nothing says TEST or sample any more.
 if(!data.products.some(p=>/^TEST-/i.test(p.code))){$('.heading b').hidden=true;hcLang.put($('#materials'),'الخامات','Materials');hcLang.put($('#note'),'مقاسات الغرفة تقديرية.','The size of the room is approximate.')}
 // The slot of a type on the surface that is open now.
@@ -619,7 +619,7 @@ $('#plus').onclick=()=>zoom(camera.fov-6)
 // exists. Esc, or the button again, leaves.
 const stage=view.closest('.stage')||view.parentElement,fullBtn=$('#full')
 function setFull(on){
- stage.classList.toggle('full',on)
+ stage.classList.toggle('full',on);stage.closest('main').classList.toggle('filled',on)
  fullBtn.setAttribute('aria-pressed',String(on))
  hcLang.name(fullBtn,...(on?['الخروج من ملء الشاشة','Leave full screen']:['ملء الشاشة','Full screen']))
  resize()

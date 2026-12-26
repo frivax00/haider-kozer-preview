@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light} from './../quality.js?v=008fc14291'
-import {loadShowroom} from './showroom.js?v=008fc14291'
-import plaque from './plaque.js?v=008fc14291'
+import {quality,light,ratio} from './../quality.js?v=30c76fb672'
+import {loadShowroom} from './showroom.js?v=30c76fb672'
+import plaque from './plaque.js?v=30c76fb672'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -32,7 +32,7 @@ export default async function entrance(hero){
  canvas.setAttribute('role','img')
  hcLang.name(canvas,'مدخل معرض Haider Kozer. انزل بالصفحة للتنقّل، واسحب أو استخدم السهمين للنظر حولك.','Haider Kozer showroom entrance. Scroll to walk through it; drag or use the left and right arrow keys to look around.')
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
- renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2))
+ renderer.setPixelRatio(ratio(small?1.5:2))
  renderer.toneMapping=THREE.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.15
  let hall,relief,nameRelief,outline

@@ -119,7 +119,13 @@ html:has(>body.home)::-webkit-scrollbar,.onepage::-webkit-scrollbar,.framed::-we
 @media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
 
 /* Fingers: every target of the menu is at least 44 px, and a long press opens no menu of the browser. */
-@media(any-pointer:coarse){#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop :is(.hcGlobe,.hcFull){min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
+@media(any-pointer:coarse){.hcBrand{min-height:44px}#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop :is(.hcGlobe,.hcFull){min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
 @media(any-pointer:coarse) and (max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){#hcLinks a{justify-content:start}}
 .home,.room3d{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html:has(>:is(.home,.room3d)){overscroll-behavior:none}
+/* The same for browsers without :has() or inert (Android tables that were never updated); the class is from nav.js. */
+html.touring{overscroll-behavior:none;scrollbar-width:none}html.touring::-webkit-scrollbar{display:none}
+[inert],[inert] *{pointer-events:none}
+/* A slow Android table (quality.js): no blur behind the glass. */
+.plain :is(#hcTop,.panel,.summary,.controls,.onePanel>button,.tileSizes,.chapters hc-place,.look){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.plain.floating .hero.entrance>canvas{filter:brightness(.28)}

@@ -76,7 +76,7 @@ p{margin-top:12px}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;scale:none!important}}
 /* Full screen: the browser's own where it exists, otherwise (iPhone) the stage covers the page. */
 .stage.full{position:fixed;z-index:1000}
-main:has(.stage.full){z-index:1000}
+main.filled{z-index:1000}
 .stage.full .controls,.stage.full .summary{bottom:20px}
 @media(max-width:780px),(orientation:portrait) and (max-width:4000px){.stage.full .summary{top:auto;bottom:78px}}
 @media(orientation:landscape) and (min-width:781px) and (max-width:1240px){.grid button,.grid.square button{padding-left:0;padding-right:0;font-size:12px;word-spacing:-2px}}
@@ -86,7 +86,7 @@ main:has(.stage.full){z-index:1000}
 .veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform,opacity;transition:transform 16s cubic-bezier(.12,.62,.3,1),opacity .95s ease}
 .veil.closer{transform:scale(1.1)}.veil.out{opacity:0}
 .veil[hidden],.passing[hidden]{display:none}
-.passing{position:absolute;direction:var(--way);z-index:3;left:50%;translate:-50% 0;max-width:calc(100% - 32px);white-space:nowrap;top:calc(var(--bar)/var(--ui) + 22px);padding:10px 18px 12px;border:1px solid #f1d69a3d;border-radius:12px;background:#0b2220b8;color:#f3e6c4;font-size:14px;overflow:hidden;animation:passing .4s ease both}
+.passing{position:absolute;direction:var(--way);z-index:3;left:16px;right:16px;margin-inline:auto;width:-moz-fit-content;width:fit-content;max-width:calc(100% - 32px);box-sizing:border-box;white-space:nowrap;top:calc(var(--bar)/var(--ui) + 22px);padding:10px 18px 12px;border:1px solid #f1d69a3d;border-radius:12px;background:#0b2220b8;color:#f3e6c4;font-size:14px;overflow:hidden;animation:passing .4s ease both}
 .passing i{position:absolute;inset-inline:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:45% 100%;background-repeat:no-repeat;animation:run 1.5s linear infinite}
 @keyframes passing{from{opacity:0;transform:translateY(-6px)}}@keyframes run{from{background-position:-90% 0}to{background-position:190% 0}}
 @media(max-width:780px),(orientation:portrait) and (max-width:4000px){.passing{top:calc(var(--bar)/var(--ui) + 64px)}}
@@ -118,4 +118,4 @@ main:has(.stage.full){z-index:1000}
 /* Three or four types (control panel): their buttons get a line of their own. */
 .many #material{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
 @media(any-pointer:coarse){.many :is(#surface,#material){grid-column:1/-1}}
-@media(orientation:portrait) and (min-width:700px){:root:has(.many){--sheet:calc(430px*var(--ui) + 48px)}.many :is(#surface,#material){grid-column:1/3}.many #sizes{grid-row:2/9}}
+@media(orientation:portrait) and (min-width:700px){.manyKinds{--sheet:calc(430px*var(--ui) + 48px)}.many :is(#surface,#material){grid-column:1/3}.many #sizes{grid-row:2/9}}
