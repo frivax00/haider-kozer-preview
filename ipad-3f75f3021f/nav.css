@@ -28,12 +28,26 @@
 @media(hover:hover){#hcLinks a:hover:after{transform:scaleX(1)}}
 .hcDownload{display:flex;align-items:center;gap:9px;border:1px solid #c9a565;border-radius:5px;padding:11px 19px;color:#f2cf88;font-size:15px}
 @media(hover:hover){.hcDownload:hover{background:#e3bf7b;color:#132925}}
+#hcTop .hcMenu{flex:none}
 .hcTools{display:flex;align-items:center;gap:10px}
 .hcTools .hcDownload{box-sizing:border-box;height:44px;padding-block:0}
-#hcTop .hcGlobe{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:0;padding:0;border:1px solid #c9a565;border-radius:5px;background:none;color:#f2cf88;cursor:pointer}
-@media(hover:hover){#hcTop .hcGlobe:hover{background:#e3bf7b;color:#132925}}
-#hcTop :is(.hcGlobe,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
+#hcTop :is(.hcGlobe,.hcFull){display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:0;padding:0;border:1px solid #c9a565;border-radius:5px;background:none;color:#f2cf88;cursor:pointer}
+@media(hover:hover){#hcTop :is(.hcGlobe,.hcFull):hover{background:#e3bf7b;color:#132925}}
+#hcTop :is(.hcGlobe,.hcFull,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
+#hcTop .hcFull[hidden],.hcFull[aria-pressed=false] .off,.hcFull[aria-pressed=true] .on{display:none}
+.appleFull .hcInner{padding-left:64px;box-sizing:border-box}
 #hcTop .hcMenu{display:none}
+/* How to get full screen where the browser has none (nav.js). */
+.hcHow{box-sizing:border-box;width:min(420px,calc(100% - 32px));margin:auto;padding:24px;direction:var(--way);border:1px solid #f3d59a59;border-radius:16px;background:#102b29;color:#fff9eb;font:17px/1.6 "Segoe UI",Tahoma,sans-serif;text-align:start;zoom:var(--ui)}
+.hcHow::backdrop{background:#061211b3}
+.hcHow h2{margin:0 0 8px;font:600 22px/1.3 "Segoe UI",Tahoma,sans-serif;color:#f7d99b}
+.hcHow p{margin:0 0 16px}
+.hcHow ol{display:grid;gap:14px;margin:0 0 20px;padding:0;list-style:none}
+.hcHow li{display:flex;align-items:center;gap:14px}
+.hcHow svg{flex:none;box-sizing:content-box;padding:9px;border:1px solid #c9a565;border-radius:8px;color:#f2cf88}
+.hcHow button{width:100%;height:auto;min-height:46px;padding:0;border:0;border-radius:8px;background:#f1cd87;color:#132925;font:600 17px "Segoe UI",Tahoma,sans-serif;cursor:pointer}
+.hcHow button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.hcHow[open]{animation:hcHow .2s cubic-bezier(.23,1,.32,1)}@keyframes hcHow{from{opacity:0;scale:.97}}}
 :root[lang=ar] :is(#hcAgency,#hcDownloads) :is(h1,h2){font-family:"Segoe UI",Tahoma,sans-serif}
 body.agency{background:#f6f3ea;color:#14332e}
 #hcAgency{display:grid;grid-template-columns:42% 1fr;gap:6%;width:min(90%,1280px);max-width:none;height:auto;margin:clamp(32px,5vw,76px) auto;padding:0;font:16px/1.45 "Segoe UI",sans-serif}
@@ -66,12 +80,13 @@ body.agency{background:#f6f3ea;color:#14332e}
 }
 @media(max-width:560px){
 .hcDownload span{display:none}
-.hcTools .hcDownload{width:42px;height:42px;padding:0;justify-content:center}#hcTop .hcGlobe{width:42px;height:42px}
+.hcTools .hcDownload{width:42px;height:42px;padding:0;justify-content:center}#hcTop :is(.hcGlobe,.hcFull){width:42px;height:42px}
 #hcTop .hcInner{gap:8px;width:94%}
-.hcBrand{font-size:20px}
+.hcBrand{font-size:17px;gap:6px}.hcBrand img{width:36px;height:36px}.hcTools{gap:6px}
 #hcAgency form{grid-template-columns:1fr}
 }
-@media(max-width:360px){.hcBrand img{width:35px;height:35px}.hcBrand{font-size:18px}}
+@media(max-width:380px){.hcBrand img{width:30px;height:30px}.hcBrand{font-size:15.5px;gap:5px}.hcTools{gap:4px}#hcTop .hcInner{gap:4px;width:96%}}
+@media(max-width:340px){.hcBrand img{display:none}}
 /* Downloads page (download/) */
 #hcDownloads,#hcAgency{zoom:var(--ui)}
 body.download{background:#f6f3ea;color:#14332e}
@@ -99,12 +114,12 @@ body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 html:has(>body.home),.onepage,.framed{scrollbar-width:none}
 html:has(>body.home)::-webkit-scrollbar,.onepage::-webkit-scrollbar,.framed::-webkit-scrollbar{display:none}
 /* Every button answers the finger: it gives a little while it is held. The scale property leaves each element's own transform alone. */
-:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
-:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
-@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop .hcGlobe,#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
+:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
+:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
+@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
 
 /* Fingers: every target of the menu is at least 44 px, and a long press opens no menu of the browser. */
-@media(any-pointer:coarse){#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop .hcGlobe{min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
+@media(any-pointer:coarse){#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop :is(.hcGlobe,.hcFull){min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
 @media(any-pointer:coarse) and (max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){#hcLinks a{justify-content:start}}
 .home,.room3d{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html:has(>:is(.home,.room3d)){overscroll-behavior:none}

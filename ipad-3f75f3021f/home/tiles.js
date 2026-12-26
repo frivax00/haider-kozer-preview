@@ -3,8 +3,8 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-import {light} from './../quality.js?v=d3dd89704c'
-import {stone,photo} from './../stone.js?v=d3dd89704c'
+import {light} from './../quality.js?v=008fc14291'
+import {stone,photo} from './../stone.js?v=008fc14291'
 const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
 const LOOK={
  // code: the product of the 3D room with the same colour, while it exists (the room shows it: chosenTile).

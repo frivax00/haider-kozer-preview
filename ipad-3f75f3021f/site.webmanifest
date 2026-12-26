@@ -1,0 +1,32 @@
+{
+ "name": "Haider Kozer",
+ "short_name": "Haider Kozer",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "background_color": "#102b29",
+ "theme_color": "#102b29",
+ "icons": [
+  {
+   "src": "app-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
