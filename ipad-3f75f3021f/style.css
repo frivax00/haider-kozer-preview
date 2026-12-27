@@ -53,7 +53,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;m
 .onePanel.under>button{top:calc(var(--bar)/var(--ui) + 20px);bottom:auto}
 @media(max-width:900px){.onePanel.under>button{top:calc(var(--bar) + 10px);left:10px}}
 .onePanel.leaving{animation:hcPanelOut .22s cubic-bezier(.23,1,.32,1) forwards}
-/* The porcelain and ceramic tiles floating over the showroom (home/tiles.js). */
+/* The tiles floating over the showroom (home/tiles.js), one of each type. */
 .onepage.floating{overflow:hidden}
 .hero.entrance>canvas{transform-origin:50% 45%}
 .floating .hero.entrance>canvas{filter:blur(9px) brightness(.5) saturate(.9);transform:scale(1.04);transition:filter .5s,transform .6s}
@@ -80,6 +80,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;m
 .tileSizes{display:block;position:absolute;right:7%;top:50%;width:min(420px,40%);box-sizing:border-box;padding:24px 26px;border:1px solid #f3d59a80;border-radius:14px;background:#0f2a27d9;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transform:translate(28px,-50%);opacity:0;visibility:hidden;transition:opacity .3s,transform .4s,visibility 0s .4s}
 .chosen .tileSizes{opacity:1;visibility:visible;transform:translate(0,-50%);transition:opacity .3s .06s,transform .45s .06s cubic-bezier(.23,1,.32,1)}
 .tileSizes hc-kinds{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:9px;background:#06171580;position:static;height:auto;width:auto;margin:0}
+.tileSizes hc-kinds[hidden]{display:none}
 .tileSizes hc-kinds button{border:0;border-radius:6px;padding:10px;background:none}
 .tileSizes hc-kinds button[aria-pressed=true]{background:#f3d59a;color:#102b29}
 .tileSizes p{margin:0;font-family:inherit;color:inherit}
@@ -90,7 +91,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;m
 .tileSizes menu button{min-height:44px;padding:6px;border:1px solid #f3d59a59;border-radius:7px;background:none;color:#fff9eb;font-weight:500}
 @media(hover:hover){.tileSizes menu button:hover{border-color:#f3d59a;background:#ffffff14}}
 .tileSizes menu button[aria-pressed=true]{background:#f3d59a;border-color:#f3d59a;color:#102b29;font-weight:600}
-.tileSizes a{display:block;padding:12px;border-radius:7px;text-align:center;border:1px solid #f3d59a;color:#f7d99b;font-weight:600;text-decoration:none}
+.tileSizes a{display:flex;align-items:center;justify-content:center;padding:12px;border-radius:7px;text-align:center;border:1px solid #f3d59a;color:#f7d99b;font-weight:600;text-decoration:none}
 @media(hover:hover){.tileSizes a:hover{background:#f3d59a;color:#102b29}}
 .tileShow .tileClose{position:absolute;left:20px;bottom:20px;min-height:44px;padding:8px 18px;display:flex;align-items:center;gap:8px;border:1px solid #f3d59a80;border-radius:24px;background:#0c2220c7;font-size:15px}
 .tileClose b{font-size:22px;line-height:1}
@@ -202,5 +203,14 @@ body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;m
 @media(min-width:781px) and (min-height:481px) and (max-height:640px){.chapters .contact p{display:none}.hero .chapters .contact{top:calc(50% + 34px);padding:14px 22px}.chapters .contact h2{font-size:28px;margin-bottom:8px}.chapters li>*{min-height:48px}}
 /* A phone on its side: five rows fill the height, so the card stands on the bottom edge, clear of the menu. */
 @media(max-height:480px){.chapters li>*{min-height:44px}.chapters .contact p{display:none}.hero .chapters .contact{left:auto;right:5%;top:auto;bottom:10px;width:min(340px,48%);padding:6px 16px;transform:translateY(20px)}.hero .chapters .contact.on{transform:none}.chapters li:last-child>*{margin-bottom:-4px}}
+/* The tiles made in the chosen size, as small pictures (home/tiles.js). */
+.tileSizes .tileStones{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px;margin:0 0 18px;max-height:min(286px,34vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:3px;margin-inline:-3px}
+.tileStones::-webkit-scrollbar{display:none}
+.tileStones button{height:58px;padding:0;border:1px solid #f3d59a59;border-radius:7px;background:#1d3a37 center/cover;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.tileStones button[aria-pressed=true]{border-color:#f3d59a;box-shadow:0 0 0 2px #f3d59a}
+.tileStones button:active{transform:scale(.96)}
+.tileSizes .tileNow+.tileOn{color:#f7d99b;font-weight:600}
+@media(max-aspect-ratio:9/10),(max-height:640px) and (any-pointer:coarse){.tileSizes .tileStones{display:flex;overflow:auto hidden;margin-bottom:9px;gap:6px}.tileStones button{flex:0 0 52px;height:52px}}
+@media(max-height:640px) and (min-aspect-ratio:9/10){.tileSizes .tileStones{max-height:28vh}}
 /* Phones held sideways: all the sizes in two or three short rows. */
 @media(max-height:480px) and (min-aspect-ratio:9/10){.tileSizes{width:57%;padding:6px 14px 8px;max-height:calc(100% - 6px);overflow-y:auto;scrollbar-width:none}.tileSizes .tileNow{margin-top:2px;font-size:21px}.tileSizes .tileOn{margin-bottom:4px;font-size:14px}.tileSizes menu{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:4px;margin-bottom:6px}.tileSizes menu button{min-height:44px;padding:4px 0;font-size:12px;word-spacing:-2.5px;white-space:nowrap}.tileSizes hc-kinds{padding:2px}.tileSizes :is(hc-kinds button,a){min-height:44px}}

@@ -5,9 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from './vendor/three/build/three.module.js'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=0c87ec87ac'
-import {quality,light,ratio} from './../quality.js?v=0c87ec87ac'
-import {stone,photo} from './../stone.js?v=0c87ec87ac'
+import {load} from './../unpack.js?v=81aa0f508b'
+import {quality,light,ratio} from './../quality.js?v=81aa0f508b'
+import {stone,photo,faces,thumb} from './../stone.js?v=81aa0f508b'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -25,44 +25,67 @@ function fail(ar,en,err){
  if(err)console.error(err)
 }
 
-// ---- Data and choices. A slot is one type on one surface (porcelain on the floor, ceramic on the wall...),
+// ---- Data and choices. A slot is one type on one surface (porcelain on the floor, porcelain on the wall...),
 // with the sizes and colours that may go there.
 const data=JSON.parse(document.getElementById('hc-data').textContent)
 // What the room opens with; a size or colour that is no longer in the data gives way to the middle one.
-const FIRST={'porcelain wall':['TEST-P01','160x80'],'porcelain floor':['TEST-P02','80x80'],'ceramic wall':['TEST-C01','90x30']}
+const FIRST={'porcelain wall':['PORTO-ROUSHAN','120x60'],'porcelain floor':['MARSH-BONE','120x120']}
+const key=s=>s.join('x'),madeIn=(p,size)=>!p.sizes||p.sizes.some(s=>key(s)===key(size)),FINISH_NAME={"polished":["ملمّع","Polished"],"matte":["مطفي","Matte"],"carving":["محفور","Carving"],"sugar":["سكري","Sugar"]}      // catalog.mjs, by build.mjs
 const slots=data.categories.flatMap(cat=>['wall','floor'].filter(s=>cat.surfaces.includes(s)).map(surface=>{
  const groups=cat.groups.map(g=>({...g,sizes:g.sizes.filter(s=>(cat.only?.[s.join('x')]||surface)===surface)})).filter(g=>g.sizes.length)
- const products=data.products.filter(p=>p.category===cat.id&&(p.only||surface)===surface),sizes=groups.flatMap(g=>g.sizes),[code,size]=FIRST[cat.id+' '+surface]||[]
- return {cat,surface,groups,products,tile:Math.max(0,products.findIndex(p=>p.code===code)),size:sizes.find(s=>s.join('x')===size)||sizes[Math.floor(sizes.length/2)]}
+ const products=data.products.filter(p=>p.category===cat.id&&(p.only||surface)===surface)
+ for(const g of groups)g.sizes=g.sizes.filter(s=>products.some(p=>madeIn(p,s)))
+ const sizes=groups.flatMap(g=>g.sizes),[code,size]=FIRST[cat.id+' '+surface]||[]
+ return {cat,surface,groups:groups.filter(g=>g.sizes.length),products,tile:Math.max(0,products.findIndex(p=>p.code===code)),size:sizes.find(s=>s.join('x')===size)||sizes[Math.floor(sizes.length/2)]}
 })).filter(s=>s.size&&s.products.length)
-const slotName=s=>hcLang.t(s.cat.name+' '+(s.surface==='floor'?'أرضي':'جداري'),s.cat.en+', '+s.surface)
 let wall=slots.findIndex(s=>s.surface==='wall'),ground=slots.findIndex(s=>s.surface==='floor'),active=wall
+// both: the same tile on the wall and on the floor. The slot of the wall is the active one, and the floor follows it.
+let both=false
+const twin=s=>slots.findIndex(o=>o.cat===s.cat&&o.surface!==s.surface)
+// What the two surfaces of a type have in common (a size or a colour may be for one of them only).
+const shared=s=>{
+ const o=slots[twin(s)];if(!o)return null
+ const products=s.products.filter(p=>o.products.includes(p)),sizes=s.groups.flatMap(g=>g.sizes).filter(z=>o.groups.some(g=>g.sizes.includes(z))&&products.some(p=>madeIn(p,z)))
+ return sizes.length&&products.length?{sizes,products}:null
+}
 
 // ---- The stones (stone.js), drawn or from a picture.
 const STONE_SIZE=mobile?512:1024
 // Colours with a picture of the real stone (added in the control panel) are fetched first.
-const shots=new Map()
-const fetchStone=async p=>{
- if(!p.image||shots.has(p.image))return
- const img=new Image();img.src=new URL('../stones/'+p.image,import.meta.url).href
- try{await img.decode();shots.set(p.image,img)}catch(err){console.warn('picture missing',p.image);shots.set(p.image,null)}
+const shots=new Map(),at=name=>new URL('../stones/'+name,import.meta.url).href
+const shot=name=>{
+ if(!shots.has(name)){const img=new Image();img.src=at(name);shots.set(name,img.decode().then(()=>img,()=>{console.warn('picture missing',name);shots.delete(name);return null}))}
+ return shots.get(name)
 }
-const stones=new Map()
-function stoneOf(p){
- const img=shots.get(p.image),key=img?p.image+'/'+p.imageWidth:p.rgb.join()+'/'+p.seed
- if(!stones.has(key)){
-  const c=img?photo(img,p.imageWidth,mobile?1024:2048):stone(p.rgb,p.seed,STONE_SIZE),texture=new THREE.CanvasTexture(c)
-  // Small copy for the sample buttons.
-  const thumb=document.createElement('canvas');thumb.width=thumb.height=128
-  thumb.getContext('2d').drawImage(c,0,0,128,128)
+// What lies on a surface: a real tile (its size is known) shows its whole face, or one of its faces; a colour of no fixed
+// size is a part of a larger stone. The last few are kept, the rest leave the graphics card.
+const stones=new Map(),MOST=mobile?1024:2048
+async function stoneOf(p,size){
+ const real=p.image&&p.sizes,key=p.image?p.image+(real?size:p.imageWidth):p.rgb.join()+'/'+p.seed
+ if(!stones.has(key))stones.set(key,(async()=>{
+  const imgs=p.image?(await Promise.all([p.image,...(real&&p.faces||[])].map(shot))).filter(Boolean):[]
+  const laid=real&&imgs.length?faces(imgs,size,MOST):null,texture=new THREE.CanvasTexture(laid?laid.canvas:imgs[0]?photo(imgs[0],p.imageWidth,MOST):stone(p.rgb,p.seed,STONE_SIZE))
   texture.colorSpace=THREE.SRGBColorSpace
   texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping
   texture.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):1
   texture.generateMipmaps=true
   texture.minFilter=THREE.LinearMipmapLinearFilter
-  stones.set(key,{texture,url:thumb.toDataURL()})
- }
- return stones.get(key)
+  for(const n of [p.image,...(p.faces||[])])shots.delete(n)
+  return {texture,faces:laid?[laid.cols,laid.rows,laid.n]:[0,0,0]}
+ })())
+ const own=stones.get(key);stones.delete(key);stones.set(key,own)
+ return own
+}
+function tidyStones(){
+ const used=[wallMat,floorMat].map(m=>m.userData.uniforms.uTileMap.value)
+ for(const [k,own] of stones){if(stones.size<=5)break;own.then(o=>{if(!used.includes(o.texture)){stones.delete(k);o.texture.dispose()}})}
+}
+// The picture of a button.
+const marbles=new Map()
+const face=p=>{
+ if(p.image)return thumb(at(p.image))
+ const k=p.rgb.join()+'/'+p.seed;if(!marbles.has(k))marbles.set(k,Promise.resolve().then(()=>stone(p.rgb,p.seed,128).toDataURL()))
+ return marbles.get(k)
 }
 
 // ---- Renderer
@@ -147,6 +170,7 @@ function tileMaterial(roughness,polished){
   uGroutColor:{value:new THREE.Color('#cbc3b3')},
   uPattern:{value:0},
   uLift:{value:0},
+  uFaces:{value:new THREE.Vector3()},uTurn:{value:0},uShine:{value:1},
   uMirror:{value:null},uPlace:{value:new THREE.Matrix4()}
  }
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0})
@@ -154,7 +178,7 @@ function tileMaterial(roughness,polished){
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader='varying vec2 vTileUv;uniform mat4 uPlace;varying vec4 vMirror;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvTileUv=vec2(uv.x,1.0-uv.y)*100.0;').replace('#include <project_vertex>','#include <project_vertex>\n\tvMirror=uPlace*modelMatrix*vec4(transformed,1.0);')
-  shader.fragmentShader='varying vec2 vTileUv;varying vec4 vMirror;uniform sampler2D uMirror;\nuniform sampler2D uTileMap;\nuniform vec2 uTile;\nuniform float uGrout;\nuniform vec3 uGroutColor;\nuniform float uPattern,uLift;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec2 vTileUv;varying vec4 vMirror;uniform sampler2D uMirror;\nuniform sampler2D uTileMap;\nuniform vec2 uTile;\nuniform float uGrout;\nuniform vec3 uGroutColor;\nuniform float uPattern,uLift,uTurn,uShine;\nuniform vec3 uFaces;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`
 	vec2 cm=vTileUv;
 	float row=floor(cm.y/uTile.y);
@@ -178,7 +202,19 @@ function tileMaterial(roughness,polished){
 	vec2 jitter=fract(sin(vec2(col*127.1+row*311.7,col*269.5+row*183.3))*43758.5453);
 	vec2 stoneUv=local*perCm+jitter*(1.0-span);
 	// Gradients from the continuous coordinate so mip level stays right at tile edges.
-	vec4 stoneTexel=textureGrad(uTileMap,stoneUv,dFdx(cm*perCm),dFdy(cm*perCm));
+	vec2 gradX=dFdx(cm*perCm),gradY=dFdy(cm*perCm);
+	// A real tile: its whole face, one of those it is made with (uFaces: columns, rows, how many), some of them turned
+	// around as they are laid. uTurn: the tile lies along the wall while its picture stands upright.
+	if(uFaces.x>0.5){
+		vec2 grid=uFaces.xy,q=local/uTile,dX=dFdx(cm)/uTile,dY=dFdy(cm)/uTile;
+		if(uTurn>0.5){q=vec2(q.y,1.0-q.x);dX=vec2(dX.y,-dX.x);dY=vec2(dY.y,-dY.x);}
+		if(fract(jitter.x*5.7+jitter.y*9.1)>0.5){q=1.0-q;dX=-dX;dY=-dY;}
+		if(uTile.x==uTile.y&&fract(jitter.x*11.3+jitter.y*2.9)>0.5){q=vec2(q.y,1.0-q.x);dX=vec2(dX.y,-dX.x);dY=vec2(dY.y,-dY.x);}
+		float pick=min(floor(fract(jitter.y*3.7+jitter.x*1.9)*uFaces.z),uFaces.z-1.0);
+		stoneUv=(vec2(mod(pick,grid.x),grid.y-1.0-floor(pick/grid.x))+mix(vec2(0.004),vec2(0.996),vec2(q.x,1.0-q.y)))/grid;
+		gradX=vec2(dX.x,-dX.y)/grid;gradY=vec2(dY.x,-dY.y)/grid;
+	}
+	vec4 stoneTexel=textureGrad(uTileMap,stoneUv,gradX,gradY);
 	// Neighbouring tiles differ a little, as in one batch of real stone.
 	float batch=0.965+0.07*fract(jitter.x*7.3+jitter.y*3.1);
 	diffuseColor.rgb*=mix(stoneTexel.rgb*batch,uGroutColor,grout);`)
@@ -191,7 +227,7 @@ function tileMaterial(roughness,polished){
 	vec3 seen=textureLod(uMirror,seenAt,1.0).rgb*0.28;
 	for(int i=0;i<8;i++){float a=float(i)*0.7854+0.39;seen+=textureLod(uMirror,seenAt+vec2(cos(a),sin(a))*wide*(i%2==0?1.0:2.2),1.4).rgb*0.09;}
 	float bare=1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition)));
-	outgoingLight+=min(seen,vec3(2.5))*(0.045+0.75*pow(bare,4.0))*(1.0-0.85*grout);
+	outgoingLight+=min(seen,vec3(2.5))*uShine*(0.045+0.75*pow(bare,4.0))*(1.0-0.85*grout);
 	#include <opaque_fragment>`)
  }
  m.customProgramCacheKey=()=>'hc-tile'+(polished?'-polished':'')
@@ -199,14 +235,20 @@ function tileMaterial(roughness,polished){
 }
 const wallMat=tileMaterial(0.42),floorMat=tileMaterial(0.12,!mobile)
 
-function applyTiles(material,{products,tile,size}){
- const u=material.userData.uniforms
- u.uTileMap.value=stoneOf(products[tile]).texture
+// How each finish takes the light: [wall, floor] roughness, and how much of the room the floor mirrors.
+const FINISH={polished:[.3,.12,1],matte:[.62,.58,.16],carving:[.6,.55,.2],sugar:[.55,.5,.26]}
+async function applyTiles(material,{products,tile,size}){
+ const p=products[tile],turn=material.userData.turn=(material.userData.turn||0)+1
+ const {texture,faces}=await stoneOf(p,size)
+ if(turn!==material.userData.turn)return      // another was chosen meanwhile
+ const u=material.userData.uniforms,[wall,ground,shine]=FINISH[p.finish]||[.42,.12,1]
+ u.uTileMap.value=texture;u.uFaces.value.set(...faces);u.uTurn.value=+(size[0]!==size[1]);u.uShine.value=shine
+ material.roughness=material===wallMat?wall:ground
  u.uTile.value.set(size[0],size[1])
  // Joints in a deeper tone of the stone (lighter on dark stones), so the chosen size reads clearly.
- const rgb=products[tile].rgb,k=rgb[0]>110?.62:1.7
+ const rgb=p.rgb,k=rgb[0]>110?.68:1.7
  u.uGroutColor.value.setRGB(...rgb.map(c=>Math.min(1,c/255*k)),THREE.SRGBColorSpace)
- needsRender=true
+ tidyStones();needsRender=true
 }
 
 // ---- Linen for the curtain: uneven warp and weft threads, one repeat = 25 cm.
@@ -514,29 +556,41 @@ const loads={}
 
 // ---- Panel (mirrors vr/vr.js)
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v))
-// One button for each type; with more than two they get a line of their own.
+// One button for each type, on a line of their own; with one type there is nothing to choose.
 $('#material').innerHTML=data.categories.map(c=>'<button type="button"'+hcLang.text(c.name,c.en)+'</button>').join('')
-$('.panel').classList.toggle('many',data.categories.length>2);document.documentElement.classList.toggle('manyKinds',data.categories.length>2)
-// Real products only: nothing says TEST or sample any more.
-if(!data.products.some(p=>/^TEST-/i.test(p.code))){$('.heading b').hidden=true;hcLang.put($('#materials'),'الخامات','Materials');hcLang.put($('#note'),'مقاسات الغرفة تقديرية.','The size of the room is approximate.')}
+$('#material').hidden=data.categories.length<2
+$('.panel').classList.toggle('many',data.categories.length>1);document.documentElement.classList.toggle('manyKinds',data.categories.length>1)
 // The slot of a type on the surface that is open now.
 const slotOf=cat=>slots.findIndex(s=>s.cat===cat&&s.surface===slots[active].surface)
 function update(){
+ samples()
  const {size,tile,cat,surface,products}=slots[active]
- applyTiles(wallMat,slots[wall])
- applyTiles(floorMat,slots[ground])
+ const laid=Promise.all([applyTiles(wallMat,slots[wall]),applyTiles(floorMat,slots[ground])])
  all('#material button').forEach((b,i)=>{press(b,data.categories[i]===cat);b.disabled=slotOf(data.categories[i])<0})
- all('#surface button').forEach((b,i)=>press(b,i===Number(surface==='floor')))
- all('#samples button').forEach((b,i)=>press(b,i===tile))
+ all('#surface button').forEach((b,i)=>{press(b,i===(both?0:surface==='wall'?1:2));if(!i)b.disabled=!shared(slots[active])})
+ all('#samples button').forEach(b=>press(b,+b.dataset.n===tile))
  all('#sizes button').forEach(b=>press(b,b.textContent===size.join(' × ')))
- $('#code').textContent=products[tile].code
- $('.summary').innerHTML=slotName(slots[active])+' · <bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')
+ const f=FINISH_NAME[products[tile].finish];hcLang.put($('#code'),f?f[0]:'',f?f[1]:'')
+ $('.summary').innerHTML='<span>'+hcLang.t(products[tile].name,products[tile].en)+'</span><span><bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')+'</span>'
+ return laid
 }
 hcLang.on(update)
-function select(i){
+// What lies on the wall and on the floor now (for the tests).
+window.__hcLaid=()=>[wall,ground].map(i=>slots[i].size.join('x')+' '+slots[i].products[slots[i].tile].code)
+function select(i,two=false){
+ const alike=two&&shared(slots[i])
+ both=Boolean(alike)
+ if(both){
+  // The tile that is open now goes on the two surfaces; what cannot gives way to the first that can.
+  const from=slots[i];if(from.surface==='floor')i=twin(from)
+  const s=slots[i],p=from.products[from.tile]
+  s.size=alike.sizes.includes(from.size)?from.size:alike.sizes[0]
+  s.tile=s.products.indexOf(alike.products.includes(p)?p:alike.products[0]);ground=twin(s)
+ }
  active=i;if(slots[i].surface==='wall')wall=i;else ground=i
  $('#sizes').replaceChildren()
- for(const {label,en,sizes} of slots[i].groups){
+ for(const {label,en,sizes:every} of slots[i].groups){
+  const sizes=both?every.filter(z=>alike.sizes.includes(z)):every;if(!sizes.length)continue
   const div=document.createElement('div')
   div.innerHTML='<div class="row"'+hcLang.text(label,en)+'</div><div class="grid '+(sizes.every(([l,w])=>l!==w)?'':'square')+'"></div>'
   for(const size of sizes){
@@ -547,15 +601,26 @@ function select(i){
   }
   $('#sizes').append(div)
  }
- $('#samples').replaceChildren()
- slots[i].products.forEach((p,n)=>{
+ return update()
+}
+// The tiles made in the size that is open. A size takes away what is not made in it, and the first that is takes its place.
+let shownFor=''
+function samples(){
+ const s=slots[active],alike=both&&shared(s),fits=p=>madeIn(p,s.size)&&(!alike||alike.products.includes(p))
+ if(!fits(s.products[s.tile]))s.tile=s.products.findIndex(fits)
+ if(both){const o=slots[ground];o.size=s.size;o.tile=o.products.indexOf(s.products[s.tile])}
+ const now=active+'/'+both+'/'+s.size;if(now===shownFor)return
+ shownFor=now;$('#samples').replaceChildren()
+ s.products.forEach((p,n)=>{
+  if(!fits(p))return
   const b=document.createElement('button')
+  b.dataset.n=n;b.dataset.code=p.code
   b.innerHTML='<i></i><span'+hcLang.text(p.name,p.en)+'</span>'
-  b.querySelector('i').style.backgroundImage='url('+stoneOf(p).url+')'
+  b.firstChild.style.backgroundColor='rgb('+p.rgb+')'
+  face(p).then(url=>{b.firstChild.style.backgroundImage='url('+url+')'}).catch(()=>{})
   b.onclick=()=>{slots[active].tile=n;update()}
   $('#samples').append(b)
  })
- update()
 }
 let tween=null
 function look(to,ms=450){
@@ -572,7 +637,7 @@ function look(to,ms=450){
 // Called by the showroom as it fades into this room: the camera comes to rest from a step back.
 stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=Math.max(82,fit(HOME).fov+9);aim();draw();look(slots[active].surface==='floor'?FLOOR_VIEW:HOME,2200)}
 // "Try it in the room" on the tiles of the showroom: the room shows the tile chosen there, its type, its size and its
-// colour (code; without it the colour stays). On the main wall, or on the floor where that size is for floors only.
+// colour (code; without it the colour stays). On the wall and the floor together, or on the one that size is made for.
 stats.choose=({type,size,code})=>{
  const fits=s=>s.cat.id===type&&s.groups.some(g=>g.sizes.some(z=>z.join('x')===size))
  const i=[slots.findIndex(s=>s.surface==='wall'&&fits(s)),slots.findIndex(fits)].find(n=>n>=0)
@@ -580,12 +645,13 @@ stats.choose=({type,size,code})=>{
  const s=slots[i],n=s.products.findIndex(p=>p.code===code)
  s.size=s.groups.flatMap(g=>g.sizes).find(z=>z.join('x')===size);if(n>=0)s.tile=n
  active=i;if(s.surface==='wall')wall=i;else ground=i
- prepared.then(()=>select(active))
+ const two=shared(s)?.sizes.includes(s.size)
+ prepared.then(()=>select(active,two))
  return true
 }
 const focus=()=>look(slots[active].surface==='floor'?FLOOR_VIEW:HOME)
-all('#material button').forEach((b,i)=>b.onclick=()=>{const to=slotOf(data.categories[i]);if(to>=0&&to!==active){select(to);focus()}})
-all('#surface button').forEach((b,i)=>b.onclick=()=>{select(i?ground:wall);focus()})
+all('#material button').forEach((b,i)=>b.onclick=()=>{const to=slotOf(data.categories[i]);if(to>=0&&to!==active){select(to,both);focus()}})
+all('#surface button').forEach((b,i)=>b.onclick=()=>{if(i)select(i===1?wall:ground);else select(active,true);focus()})
 
 // ---- Looking around: drag to turn, wheel or pinch to zoom (field of view). The camera
 // stays at the eye position, so it can never leave the room.
@@ -662,8 +728,8 @@ function frame(now){
 
 all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.','The room could not be loaded. Reload the page.',err))})
 resize()
-// The stones are drawn one at a time, then the panel is filled.
-const prepared=(async()=>{for(const p of new Set(slots.flatMap(s=>s.products))){await fetchStone(p);await standing();stoneOf(p)}select(active)})()
+// The two stones the room opens with, one at a time, then the panel is filled.
+const prepared=(async()=>{for(const s of [slots[wall],slots[ground]]){await standing();await stoneOf(s.products[s.tile],s.size)}await select(active)})()
 // The graphics card finishes its first pictures after the script is done with them: the camera of the showroom
 // must not set off again before that.
 async function drawnBy(){

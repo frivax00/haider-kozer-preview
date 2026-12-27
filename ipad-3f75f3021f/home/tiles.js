@@ -1,31 +1,30 @@
-// "شوف المقاسات" on Home: a porcelain tile and a ceramic tile float over the showroom, which
+// "شوف المقاسات" on Home: a tile of each type floats over the showroom, which
 // stays behind them, blurred. Choosing one brings it forward with its sizes, and the tile takes
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-import {light,ratio} from './../quality.js?v=0c87ec87ac'
-import {stone,photo} from './../stone.js?v=0c87ec87ac'
-const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"sizes":[[40,40],[60,60],[80,80],[100,100],[120,120],[120,20],[120,60],[160,60],[180,60],[240,60],[120,80],[160,80],[180,80],[240,80]]},{"id":"ceramic","name":"سيراميك","en":"Ceramic","surfaces":["wall"],"sizes":[[60,30],[90,30]]}]      // [{id,name,en,surfaces,sizes}] from data/products.json (build.mjs)
-const LOOK={
- // code: the product of the 3D room with the same colour, while it exists (the room shows it: chosenTile).
- porcelain:{stone:'cream',code:'TEST-P01',first:'120x60',gain:1,rough:.16,coat:.5},
- ceramic:{stone:'emerald',code:'TEST-C03',first:'60x30',gain:1.7,rough:.3,coat:1,body:[.50,.27,.16]}      // glaze over fired clay
-}
-// A type added in the control panel (admin/) shows its own first colour (k.look), drawn or from its picture.
+import {light,ratio} from './../quality.js?v=81aa0f508b'
+import {stone,photo,thumb} from './../stone.js?v=81aa0f508b'
+const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"products":[{"code":"PORTO-ROUSHAN","name":"بورتو روشن","en":"Porto Roushan","sizes":[[120,60]],"rgb":[220,220,218],"seed":1,"image":"porto-roushan-1.webp","imageWidth":60,"finish":"polished"},{"code":"ANALIA-BLACK","name":"أناليا أسود","en":"Analia Black","sizes":[[120,60]],"rgb":[31,25,23],"seed":3,"image":"analia-black-1.webp","imageWidth":59,"finish":"polished"},{"code":"IKON-CREAM","name":"آيكون كريمي","en":"Ikon Cream","sizes":[[120,60]],"rgb":[247,236,224],"seed":8,"image":"ikon-cream-1.webp","imageWidth":60,"finish":"matte"},{"code":"ROZAS-GRAY-DARK","name":"روزاس رصاصي غامق","en":"Rozas Gray Dark","sizes":[[120,60]],"rgb":[76,75,79],"seed":10,"image":"rozas-gray-dark-1.webp","imageWidth":53,"finish":"matte"},{"code":"MARINO-GRAY","name":"مارينو رصاصي","en":"Marino Gray","sizes":[[120,60]],"rgb":[169,173,176],"seed":11,"image":"marino-gray-1.webp","imageWidth":54,"finish":"carving"},{"code":"LASKO-DARK-GRAY","name":"لاسكو رصاصي غامق","en":"Lasko Dark Gray","sizes":[[120,60]],"rgb":[121,121,121],"seed":17,"image":"lasko-dark-gray-1.webp","imageWidth":60,"finish":"sugar"},{"code":"LASKO-LIGHT-GRAY","name":"لاسكو رصاصي فاتح","en":"Lasko Light Gray","sizes":[[120,60]],"rgb":[200,200,200],"seed":18,"image":"lasko-light-gray-1.webp","imageWidth":60,"finish":"sugar"},{"code":"PAN-BEIGE","name":"بان بيج","en":"Pan Beige","sizes":[[120,60]],"rgb":[211,193,170],"seed":19,"image":"pan-beige-1.webp","imageWidth":53,"finish":"matte"},{"code":"REAL-MARRONE","name":"ريال ماروني","en":"Real Marrone","sizes":[[120,60]],"rgb":[183,174,163],"seed":20,"image":"real-marrone-1.webp","imageWidth":60,"finish":"matte"},{"code":"ARISTON-LIGHT","name":"أريستون لايت","en":"Ariston Light","sizes":[[120,60]],"rgb":[226,226,226],"seed":2,"image":"ariston-light-1.webp","imageWidth":60,"finish":"polished"},{"code":"CAMEROON","name":"كاميرون","en":"Cameroon","sizes":[[120,60]],"rgb":[179,177,175],"seed":12,"image":"cameroon-1.webp","imageWidth":52},{"code":"TRAVERTINE-CREAM-P","name":"ترافرتين كريمي ملمّع","en":"Travertine Cream Polished","sizes":[[120,60]],"rgb":[245,236,222],"seed":13,"image":"travertine-cream-polished-1.webp","imageWidth":60,"finish":"polished"},{"code":"TRAVERTINE-CREAM-M","name":"ترافرتين كريمي مطفي","en":"Travertine Cream Matte","sizes":[[120,60]],"rgb":[241,231,218],"seed":14,"image":"travertine-cream-matte-1.webp","imageWidth":60,"finish":"matte"},{"code":"TRAVERTINE-CREAM-C","name":"ترافرتين كريمي محفور","en":"Travertine Cream Carving","sizes":[[120,60]],"rgb":[236,226,213],"seed":15,"image":"travertine-cream-carving-1.webp","imageWidth":60,"finish":"carving"},{"code":"TRAVERTINE-GREY-C","name":"ترافرتين رصاصي محفور","en":"Travertine Grey Carving","sizes":[[120,60]],"rgb":[196,196,196],"seed":16,"image":"travertine-grey-carving-1.webp","imageWidth":60,"finish":"carving"},{"code":"RAMIRA","name":"راميرا","en":"Ramira","sizes":[[120,60]],"rgb":[156,154,160],"seed":4,"image":"ramira-1.webp","imageWidth":60,"finish":"polished"},{"code":"TRAVERTINE-NOVA-GRAY","name":"ترافرتين نوفا","en":"Travertine Nova Gray","sizes":[[120,60]],"rgb":[233,220,205],"seed":5,"image":"travertine-nova-gray-1.webp","imageWidth":60,"finish":"polished"},{"code":"TRAVERTINE-MARVEL-GRAY","name":"ترافرتين مارفل رصاصي","en":"Travertine Marvel Gray","sizes":[[120,60]],"rgb":[211,211,210],"seed":6,"image":"travertine-marvel-gray-1.webp","imageWidth":60,"finish":"matte"},{"code":"GRIT-BEIGE","name":"غريت بيج","en":"Grit Beige","sizes":[[120,60]],"rgb":[253,244,235],"seed":7,"image":"grit-beige-1.webp","imageWidth":59,"finish":"matte"},{"code":"CERMENT","name":"سيرمنت","en":"Cerment","sizes":[[120,60]],"rgb":[244,238,230],"seed":9,"image":"cerment-1.webp","imageWidth":59,"finish":"polished"},{"code":"SIBEL","name":"سيبل","en":"Sibel","sizes":[[80,80]],"rgb":[235,235,235],"seed":21,"image":"sibel-1.webp","imageWidth":80,"finish":"polished"},{"code":"MARTA","name":"مارتا","en":"Marta","sizes":[[80,80]],"rgb":[191,186,182],"seed":22,"image":"marta-1.webp","imageWidth":80,"finish":"polished"},{"code":"ARVA","name":"أرفا","en":"Arva","sizes":[[80,80]],"rgb":[240,226,205],"seed":25,"image":"arva-1.webp","imageWidth":80,"finish":"polished"},{"code":"KAMELIYA","name":"كاميليا","en":"Kameliya","sizes":[[80,80]],"rgb":[200,203,205],"seed":26,"image":"kameliya-1.webp","imageWidth":80,"finish":"polished"},{"code":"BENITA","name":"بينيتا","en":"Benita","sizes":[[80,80]],"rgb":[214,208,204],"seed":23,"image":"benita-1.webp","imageWidth":78,"finish":"polished"},{"code":"ELVIN","name":"إلفين","en":"Elvin","sizes":[[80,80]],"rgb":[252,246,234],"seed":24,"image":"elvin-1.webp","imageWidth":80,"finish":"polished"},{"code":"MARSH-BONE","name":"مارش عظمي","en":"Marsh Bone","sizes":[[120,120]],"rgb":[235,230,225],"seed":27,"image":"marsh-bone-1.webp","imageWidth":120,"finish":"polished"},{"code":"ELEGANT","name":"إليغانت","en":"Elegant","sizes":[[120,120]],"rgb":[241,240,239],"seed":28,"image":"elegant-1.webp","imageWidth":118,"finish":"polished"}],"sizes":[[80,80],[120,120],[120,60]]}]      // [{id,name,en,surfaces,sizes,products}] from data/products.json (build.mjs)
+const FINISH={"polished":["ملمّع","Polished"],"matte":["مطفي","Matte"],"carving":["محفور","Carving"],"sugar":["سكري","Sugar"]}
+const name=s=>s.join('x'),madeIn=(p,size)=>!p.sizes||p.sizes.some(s=>name(s)===name(size)),at=file=>new URL('../stones/'+file,import.meta.url).href
+// How each finish shines: roughness and the clear coat over it.
+const SHINE={polished:[.16,.5],matte:[.62,0],carving:[.6,0],sugar:[.55,.05]}
+// What each type opens with, while it is in the data; otherwise its first tile.
+const FIRST={porcelain:'PORTO-ROUSHAN'}
 KINDS.forEach(k=>{
- const s=LOOK[k.id]??={gain:1,rough:.15,coat:.6},all=k.sizes.map(s=>s.join('x'))
- if(!all.includes(s.first))s.first=all[Math.floor(all.length/2)]
+ k.piece=k.products.find(p=>p.code===FIRST[k.id])||k.products[0]
+ k.first=k.piece.sizes?.[0]||k.sizes[Math.floor(k.sizes.length/2)]
 })
 async function ownStone({rgb,seed,image,imageWidth},size){
- if(image)try{const img=new Image();img.src=new URL('../stones/'+image,import.meta.url).href;await img.decode();return photo(img,imageWidth,size)}catch{console.warn('picture missing',image)}
+ if(image)try{const img=new Image();img.src=at(image);await img.decode();return photo(img,imageWidth,size)}catch{console.warn('picture missing',image)}
  return stone(rgb,seed,size)
 }
 const count=n=>[n===1?'مقاس واحد':n===2?'مقاسان':n<11?n+' مقاسات':n+' مقاسًا',n===1?'1 size':n+' sizes']
-// Where it goes: the type, or this size alone where it is set apart.
-const on=(k,size)=>{
- const alone=k.only?.[size.join('x')],where=alone?[alone]:k.surfaces
- return where.length>1?[k.name+' للجدران والأرضيات',k.en+' for walls and floors']:where[0]==='wall'?[k.name+' للجدران فقط',k.en+' for walls only']:[k.name+' للأرضيات فقط',k.en+' for floors only']
-}
+// The name of a tile and its finish.
+const about=p=>{const f=FINISH[p.finish];return [p.name+(f?' · '+f[0]:''),p.en+(f?' · '+f[1]:'')]}
+// With one type there is nothing to choose between: its tile opens at once with its sizes.
+const ONE=KINDS.length===1
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),damp=(a,b,s,dt)=>b+(a-b)*Math.exp(-s*dt)
 const text=([l,w])=>'<bdi dir="ltr">'+l+' × '+w+'</bdi>'
 
@@ -37,32 +36,51 @@ export default async function tiles({onclose}){
  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');hcLang.name(box,'المقاسات','Sizes')
  box.innerHTML='<canvas aria-hidden="true"></canvas><h2'+hcLang.text('اختر خامتك','Choose your material')+'</h2>'
   +KINDS.map((k,i)=>'<button type="button" class="tileName" data-kind="'+i+'"><b'+hcLang.text(k.name,k.en)+'</b><small'+hcLang.text(...count(k.sizes.length))+'</small></button>').join('')
-  +'<hc-sizes class="tileSizes"><hc-kinds role="group"'+hcLang.label('الخامة','Material')+'>'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'"'+hcLang.text(k.name,k.en)+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><a href="/3d"'+hcLang.text('جرّبه داخل الصالة','Try it in the room')+'</a></hc-sizes>'
+  +'<hc-sizes class="tileSizes"><hc-kinds role="group"'+(ONE?' hidden':'')+hcLang.label('الخامة','Material')+'>'+KINDS.map((k,i)=>'<button type="button" data-kind="'+i+'"'+hcLang.text(k.name,k.en)+'</button>').join('')+'</hc-kinds><p class="tileNow" aria-live="polite"></p><p class="tileOn"></p><menu></menu><div class="tileStones" role="group"'+hcLang.label('الأنواع','Tiles')+'></div><a href="/3d"'+hcLang.text('جرّبه داخل الصالة','Try it in the room')+'</a></hc-sizes>'
   +'<button type="button" class="tileClose"><b aria-hidden="true">×</b> <span'+hcLang.text('رجوع للمعرض','Back to the showroom')+'</span></button>'
- const canvas=box.querySelector('canvas'),names=[...box.querySelectorAll('.tileName')],side=box.querySelector('.tileSizes'),list=box.querySelector('menu')
+ const canvas=box.querySelector('canvas'),names=[...box.querySelectorAll('.tileName')],side=box.querySelector('.tileSizes'),list=box.querySelector('menu'),stones=box.querySelector('.tileStones')
+ // One row (style.css): the wheel of a mouse moves it sideways.
+ stones.addEventListener('wheel',e=>{if(stones.scrollWidth>stones.clientWidth&&!e.deltaX){e.preventDefault();stones.scrollLeft+=e.deltaY*(document.documentElement.dir==='rtl'?-1:1)}},{passive:false})
+ // The tiles of a type that are made in a size, as small pictures.
+ const lay=(k,size,piece)=>{
+  const fit=k.products.filter(p=>madeIn(p,size)),now=k.id+name(size)
+  if(stones.dataset.of!==now){
+   stones.dataset.of=now;stones.scrollTo(0,0)
+   stones.replaceChildren(...fit.map(p=>{
+    const b=document.createElement('button');b.type='button';b.dataset.piece=p.code;hcLang.name(b,p.name,p.en);b.title=hcLang.t(p.name,p.en)
+    b.style.backgroundColor='rgb('+p.rgb+')'
+    const show=url=>{b.style.backgroundImage='url('+url+')'}
+    if(p.image)thumb(at(p.image)).then(show,()=>{});else show(stone(p.rgb,p.seed,96).toDataURL())
+    return b
+   }))
+  }
+  for(const b of stones.children)b.setAttribute('aria-pressed',String(b.dataset.piece===piece.code))
+ }
+ const fitting=(k,size,piece)=>madeIn(piece,size)?piece:k.products.find(p=>madeIn(p,size))
+ const land=()=>side.querySelector(ONE?'menu button[aria-pressed=true]':'hc-kinds button[aria-pressed=true]').focus({preventScroll:true})
  // The same dialog with plain pictures: no floating, everything else works.
  function flat(){
-  let chosen=-1,open=false,now=''
+  let chosen=-1,open=false,now='',piece=null
   box.classList.add('flat');canvas.remove()
-  const pics=KINDS.map((k,i)=>{const d=document.createElement('i'),own=LOOK[k.id].stone;names[i].prepend(d)
-   if(own)d.style.backgroundImage="url('"+new URL('room/'+own+'-s.webp',import.meta.url)+"')";else ownStone(k.look,512).then(c=>{d.style.backgroundImage='url('+c.toDataURL('image/jpeg',.85)+')';if(chosen===i)big.style.backgroundImage=d.style.backgroundImage})
-   return d})
+  const picture=async p=>p.image?at(p.image):(await ownStone(p,512)).toDataURL('image/jpeg',.85)
+  KINDS.forEach((k,i)=>{const d=document.createElement('i');names[i].prepend(d);picture(k.piece).then(u=>{d.style.backgroundImage="url('"+u+"')"})})
   const big=document.createElement('i');big.className='flatBig';box.prepend(big)
   const size=s=>{
    now=s.join('x')
    list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===s.join('x'))))
-   box.querySelector('.tileNow').innerHTML=text(s)+' <small'+hcLang.text('سم','cm')+'</small>';big.style.aspectRatio=s[1]+'/'+s[0];hcLang.put(box.querySelector('.tileOn'),...on(KINDS[chosen],s))
+   box.querySelector('.tileNow').innerHTML=text(s)+' <small'+hcLang.text('سم','cm')+'</small>';big.style.aspectRatio=s[1]+'/'+s[0];take(fitting(KINDS[chosen],s,piece),s)
   }
+  const take=(p,s=now.split('x').map(Number))=>{piece=p;lay(KINDS[chosen],s,p);hcLang.put(box.querySelector('.tileOn'),...about(p));picture(p).then(u=>{if(piece===p)big.style.backgroundImage="url('"+u+"')"})}
   const choose=i=>{
    chosen=i;box.classList.toggle('chosen',i>=0);side.inert=i<0;names.forEach(n=>n.inert=i>=0)
    if(i<0)return
-   const k=KINDS[i];big.style.backgroundImage=pics[i].style.backgroundImage
+   const k=KINDS[i];piece=k.piece
    side.querySelectorAll('hc-kinds button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
    list.innerHTML=k.sizes.map(s=>'<button type="button" data-size="'+s.join('x')+'">'+text(s)+'</button>').join('')
-   size(LOOK[k.id].first.split('x').map(Number))
+   size(k.first)
   }
-  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='tileClose')onclose();else if(b.dataset.kind)choose(+b.dataset.kind);else if(b.dataset.size)size(b.dataset.size.split('x').map(Number))})
-  return {box,get open(){return open},get chosen(){return chosen},get tile(){return chosen<0?null:{type:KINDS[chosen].id,size:now,code:LOOK[KINDS[chosen].id].code}},show(n=-1){open=true;choose(n);document.body.append(box);(n<0?names[0]:side.querySelector('hc-kinds button[aria-pressed=true]')).focus({preventScroll:true})},back(){if(chosen<0)return false;choose(-1);return true},hide(){open=false;box.remove()}}
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='tileClose')onclose();else if(b.dataset.kind)choose(+b.dataset.kind);else if(b.dataset.piece)take(KINDS[chosen].products.find(p=>p.code===b.dataset.piece));else if(b.dataset.size)size(b.dataset.size.split('x').map(Number))})
+  return {box,get open(){return open},get chosen(){return chosen},get tile(){return chosen<0?null:{type:KINDS[chosen].id,size:now,code:piece.code}},show(n=-1){open=true;if(ONE)n=0;choose(n);document.body.append(box);if(n<0)names[0].focus({preventScroll:true});else land()},back(){if(chosen<0||ONE)return false;choose(-1);return true},hide(){open=false;box.remove()}}
  }
  let THREE,renderer
  try{THREE=await import('../3d/vendor/three/build/three.module.js');renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})}
@@ -81,19 +99,31 @@ export default async function tiles({onclose}){
   const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(studio,.015).texture;pmrem.dispose()
  }
  const key=new THREE.DirectionalLight('#ffe9c8',1.9);key.position.set(-2,3,4);scene.add(key)
- const loader=new THREE.TextureLoader()
+ // The picture of a tile covers it whole; a drawn stone or a colour of no fixed size is a part of a larger one.
+ const loader=new THREE.TextureLoader(),maps=new Map()
+ const mapOf=p=>{
+  if(!maps.has(p.code))maps.set(p.code,(async()=>{
+   const whole=!!(p.image&&p.sizes),map=whole?await loader.loadAsync(at(p.image)):new THREE.CanvasTexture(await ownStone(p,small?512:1024))
+   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
+   if(whole)map.offset.set(.5,.5);else{map.repeat.setScalar(.42);map.offset.set(.37,.41)}
+   map.userData={whole};map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return map
+  })().catch(err=>{maps.delete(p.code);throw err}))
+  const own=maps.get(p.code);maps.delete(p.code);maps.set(p.code,own);return own
+ }
  const items=await Promise.all(KINDS.map(async(k,i)=>{
-  const s=LOOK[k.id],map=s.stone?await loader.loadAsync('home/room/'+s.stone+(small?'-s.webp':'.webp')+'?v=44f4785bfd'):new THREE.CanvasTexture(await ownStone(k.look,small?512:1024))
-  map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
-  map.repeat.setScalar(.42);map.offset.set(.37,.41)
-  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  const face=new THREE.MeshPhysicalMaterial({map,roughness:s.rough,clearcoat:s.coat,clearcoatRoughness:.04,envMapIntensity:.9})
-  face.color.setScalar(s.gain)
-  const edge=s.body?new THREE.MeshStandardMaterial({color:new THREE.Color(...s.body),roughness:.9}):face
-  const mesh=new THREE.Mesh(new THREE.BufferGeometry(),[face,edge]),size=s.first.split('x').map(Number)
+  const face=new THREE.MeshPhysicalMaterial({map:await mapOf(k.piece),clearcoatRoughness:.04,envMapIntensity:.9})
+  const mesh=new THREE.Mesh(new THREE.BufferGeometry(),[face,face]),size=k.first
   mesh.userData.i=i;scene.add(mesh)
-  return {k,mesh,size,l:size[0],w:size[1],shape:'',x:0,y:0,scale:.001,yaw:i?1.6:-1.6,drag:0,phase:i*2.1}
+  const t={k,mesh,piece:k.piece,size,l:size[0],w:size[1],shape:'',x:0,y:0,scale:.001,yaw:i?1.6:-1.6,drag:0,phase:i*2.1};shine(t);return t
  }))
+ function shine(t){const m=t.mesh.material[0],[rough,coat]=SHINE[t.piece.finish]||[.16,.5];m.roughness=rough;m.clearcoat=coat}
+ // Another tile: the one that is there stays until the picture of the new one is in.
+ async function take(p){
+  const t=items[chosen];t.piece=p;lay(t.k,t.size,p);hcLang.put(box.querySelector('.tileOn'),...about(p))
+  const map=await mapOf(p).catch(()=>null);if(!map||t.piece!==p)return
+  t.mesh.material[0].map=map;t.shape='';shine(t);wake()
+  for(const [code,own] of maps){if(maps.size<=(small?4:8))break;own.then(m=>{if(!items.some(i=>i.mesh.material[0].map===m)){maps.delete(code);m.dispose()}})}
+ }
  // Chrome before 128 measures an enlarged element (zoom) in its own, smaller pixels.
  const ruler=document.createElement('div');ruler.style.cssText='position:absolute;width:10px;zoom:2';document.body.append(ruler)
  const grown=ruler.getBoundingClientRect().width>15;ruler.remove()
@@ -102,7 +132,8 @@ export default async function tiles({onclose}){
  // The tile as a slab with softened edges, in metres (portrait: length upright).
  function form(t,k){
   const id=t.l.toFixed(1)+'/'+t.w.toFixed(1)+'/'+k.toFixed(3);if(id===t.shape)return;t.shape=id
-  const w=t.w/200,h=t.l/200,r=.006/k,s=new THREE.Shape([[-w,-h],[w,-h],[w,h],[-w,h]].map(p=>new THREE.Vector2(...p)))
+  const w=t.w/200,h=t.l/200,map=t.mesh.material[0].map,r=.006/k,s=new THREE.Shape([[-w,-h],[w,-h],[w,h],[-w,h]].map(p=>new THREE.Vector2(...p)))
+  if(map.userData.whole){const a=map.image.width/map.image.height,k=Math.max(w,h*a);map.repeat.set(.5/k,.5*a/k)}
   const depth=.035/k
   t.mesh.geometry.dispose()
   t.mesh.geometry=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelOffset:-r,bevelSegments:3}).translate(0,0,-depth/2)
@@ -157,8 +188,7 @@ export default async function tiles({onclose}){
  function size(s){
   const t=items[chosen];t.size=s
   list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===s.join('x'))))
-  box.querySelector('.tileNow').innerHTML=text(s)+' <small'+hcLang.text('سم','cm')+'</small>';hcLang.put(box.querySelector('.tileOn'),...on(t.k,s))
-  wake()
+  box.querySelector('.tileNow').innerHTML=text(s)+' <small'+hcLang.text('سم','cm')+'</small>';take(fitting(t.k,s,t.piece));wake()
  }
  function choose(i){
   chosen=i;box.classList.toggle('chosen',i>=0)
@@ -177,12 +207,13 @@ export default async function tiles({onclose}){
   wake()
  })
  canvas.addEventListener('pointerdown',e=>{const i=under(e);if(e.button||!(i>=0))return;grab={i,x:e.clientX,moved:0};canvas.setPointerCapture(e.pointerId)})
- canvas.addEventListener('pointerup',()=>{if(grab&&grab.moved<8&&chosen<0){choose(grab.i);side.querySelector('hc-kinds button[aria-pressed=true]').focus({preventScroll:true})}})
+ canvas.addEventListener('pointerup',()=>{if(grab&&grab.moved<8&&chosen<0){choose(grab.i);land()}})
  canvas.addEventListener('lostpointercapture',()=>{grab=null;wake()})
  box.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return
   if(b.className==='tileClose')onclose()
-  else if(b.dataset.kind){choose(+b.dataset.kind);side.querySelector('hc-kinds button[aria-pressed=true]').focus({preventScroll:true})}
+  else if(b.dataset.kind){choose(+b.dataset.kind);land()}
+  else if(b.dataset.piece)take(items[chosen].k.products.find(p=>p.code===b.dataset.piece))
   else if(b.dataset.size)size(b.dataset.size.split('x').map(Number))
  })
  document.addEventListener('visibilitychange',wake)
@@ -191,16 +222,17 @@ export default async function tiles({onclose}){
  items.forEach((t,i)=>{form(t,1);t.mesh.position.x=i?-.6:.6;renderer.initTexture(t.mesh.material[0].map)})
  renderer.compile(scene,camera)
  const api={
-  box,items,get chosen(){return chosen},get tile(){return chosen<0?null:{type:items[chosen].k.id,size:items[chosen].size.join('x'),code:LOOK[items[chosen].k.id].code}},get open(){return open},
+  box,items,get chosen(){return chosen},get tile(){return chosen<0?null:{type:items[chosen].k.id,size:items[chosen].size.join('x'),code:items[chosen].piece.code}},get open(){return open},
   // again: the tile that was chosen before, with its size (back from the 3D room).
   show(again=-1){
    open=true;going=false;box.inert=false;choose(-1)
-   items.forEach((t,i)=>{if(i!==again)t.size=LOOK[t.k.id].first.split('x').map(Number);[t.l,t.w]=t.size;t.scale=.001;t.yaw=i?1.6:-1.6;t.x=t.y=0})
+   items.forEach((t,i)=>{if(i!==again)t.size=t.k.first;[t.l,t.w]=t.size;t.scale=.001;t.yaw=i?1.6:-1.6;t.x=t.y=0})
+   if(ONE)again=0
    box.classList.remove('leaving');document.body.append(box);if(again>=0)choose(again);W=0;resize();draw(0);wake()
-   box.querySelector(again<0?'.tileName':'hc-kinds button[aria-pressed=true]').focus({preventScroll:true})
+   if(again<0)names[0].focus({preventScroll:true});else land()
   },
   // Escape first goes back to all the tiles.
-  back(){if(chosen<0)return false;choose(-1);names[0].focus({preventScroll:true});return true},
+  back(){if(chosen<0||ONE)return false;choose(-1);names[0].focus({preventScroll:true});return true},
   // Leaving is unhurried: the tiles draw back and fade while the showroom comes into focus.
   hide(){if(!open)return;open=false;going=!calm;grab=null;box.inert=true;box.classList.add('leaving');wake();setTimeout(()=>{if(!open){going=false;box.remove()}},calm?0:1300)}
  }

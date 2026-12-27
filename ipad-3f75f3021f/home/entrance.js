@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light,ratio} from './../quality.js?v=0c87ec87ac'
-import {loadShowroom} from './showroom.js?v=0c87ec87ac'
-import plaque from './plaque.js?v=0c87ec87ac'
+import {quality,light,ratio} from './../quality.js?v=81aa0f508b'
+import {loadShowroom} from './showroom.js?v=81aa0f508b'
+import plaque from './plaque.js?v=81aa0f508b'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -171,6 +171,10 @@ export default async function entrance(hero){
  const stops=[START,...SPOTS].map(stand),ABOUT=SPOTS.findIndex(s=>s.href==='/about/'),SEAT=SPOTS.findIndex(s=>s.href==='/contact/'),moves=['x','y','z','yaw','pitch']
  const now={...stops[0],zoom:1,px:0,py:0,dive:0},to={...now},look={yaw:0,pitch:0},limit=.75,TURN=4
  let baseFov=62,width=0,height=0,frame=0,last=0,visible=true,shine=-1,spin=0,turning=-1,dragging=null,moved=0,place=0,told=-1
+ // goal: where the scroll asks to be (place follows it, no faster than PACE places a second); hand: when a finger, a wheel
+ // or a key last scrolled; glide: a walk straight to a place that was pressed.
+ let goal=0,hand=0,touching=false,glide=null
+ const PACE=.42,wound=a=>2*Math.PI*Math.round(a/(2*Math.PI))
  let resting=false,mark=0,before=0
  const sharp=quality(renderer,()=>hall.resize(width*renderer.getPixelRatio(),height*renderer.getPixelRatio()),()=>{resting=true;wake()})
  function wake(){if(!frame&&visible){last=performance.now();frame=requestAnimationFrame(tick)}}
@@ -178,21 +182,34 @@ export default async function entrance(hero){
   // Rests at each place, then moves smoothly to the next; with reduced motion it cuts.
   const i=Math.min(Math.floor(place),end-1),f=calm?Math.round(place-i):THREE.MathUtils.smootherstep(place-i,REST,1-REST)
   const mix=k=>stops[i][k]+(stops[i+1][k]-stops[i][k])*f
-  for(const k of moves)to[k]=mix(k)
+  for(const k of moves)to[k]=glide?glide.from[k]+(glide.to[k]-glide.from[k])*glide.at:mix(k)
+  if(glide)to.zoom=glide.from.zoom+(1-glide.from.zoom)*glide.at
   to.yaw+=look.yaw
   to.pitch=clamp(to.pitch+look.pitch,-limit,limit)
-  const at=Math.round(place),there=Math.abs(place-at)<.3&&!(back?.path&&at!==back.n)      // straight from the room: no card on the way
+  const at=Math.round(place),there=Math.abs(place-at)<.3&&!(glide&&glide.at<.8)&&!(back?.path&&at!==back.n)      // straight from the room: no card on the way
   if(at!==told){told=at;hero.dispatchEvent(new CustomEvent('hc:place',{detail:at}))}
   chapters.forEach((c,n)=>c.classList.toggle('on',there&&n===at-1))
   spots.forEach((s,n)=>s.a.classList.toggle('here',n===at-1))
   wake()
  }
  const span=()=>(journey.offsetHeight-hero.offsetHeight)/end
+ // Straight ahead again, by the short way round: whole turns that were looked around are not unwound.
+ function ahead(){now.yaw-=wound(look.yaw);look.yaw=look.pitch=0;to.zoom=1}
  function walk(){
+  if(glide)return
+  const asked=clamp((hero.getBoundingClientRect().top-journey.getBoundingClientRect().top)/span(),0,end),time=performance.now()
+  if(!calm&&!trip&&hand&&time-hand<400){
+   // Scrolled by hand, however fast: never past the next place before the camera is there (the owner's wish: it
+   // passes them all), so one quick swipe is one place.
+   goal=clamp(asked,Math.ceil(place-.06)-1,Math.floor(place+.06)+1);hand=time
+   if(!touching&&Math.abs(asked-goal)*span()>1)scrollFrom(goal)
+   if(Math.abs(goal-place)*span()>2)ahead()
+   wake();return
+  }
   const before=place
-  place=clamp((hero.getBoundingClientRect().top-journey.getBoundingClientRect().top)/span(),0,end)
+  place=goal=asked
   if(place===before)return
-  if(Math.abs(place-before)*span()>2){look.yaw=look.pitch=0;to.zoom=1}
+  if(Math.abs(place-before)*span()>2)ahead()
   if(place>.15)hint.classList.add('done')
   aim()
  }
@@ -212,11 +229,13 @@ export default async function entrance(hero){
  // quick): three and a half seconds to the next place. The walk moves the camera itself, so the rest that
  // scrolling has at each place adds no wait. Any touch, wheel or key hands over to the visitor.
  let trip=null
- const jump=n=>scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+n*span(),behavior:'instant'})
+ const scrollFrom=n=>scrollTo({top:scrollY+journey.getBoundingClientRect().top-(parseFloat(getComputedStyle(hero).top)||0)+n*span(),behavior:'instant'}),jump=n=>{hand=0;scrollFrom(n)}
  function goTo(n){
   n=clamp(n,0,end)
-  if(calm||Math.abs(n-place)<.02&&!leaving){trip=null;jump(n);walk();return}
-  if(trip?.n===n)return
+  if((glide||trip)?.n===n)return
+  if(calm||!glide&&Math.abs(n-place)<.02&&!leaving){trip=null;jump(n);walk();if(!calm){ahead();aim()}return}
+  if(!leaving&&!back&&!way&&Number.isInteger(n)){straightTo(n);return}
+  glide=null
   const straight=descend(n)
   // Unseen behind the room: from the place next to it, so the walk of the page is as short as the flight.
   if(straight&&Math.abs(n-place)>1.01){jump(n-Math.sign(n-place));walk()}
@@ -232,8 +251,31 @@ export default async function entrance(hero){
   }
   step()
  }
+ // From where the camera stands and looks, straight to the place: the ways between them are free. The page is put there at
+ // once (nothing of it shows), the cards and the menu follow half way. Dragging still looks around on the way.
+ function straightTo(n){
+  trip=null;hint.classList.add('done')
+  const end=stops[n];now.yaw+=wound(end.yaw-now.yaw);look.yaw=look.pitch=0
+  const from={...now},mine=glide={n,from,to:end,at:0},old=place
+  const long=clamp(1.7+.28*Math.hypot(end.x-from.x,end.z-from.z)+.35*Math.abs(end.yaw-from.yaw),1.7,4.6)
+  jump(n);goal=n
+  let t=0,before=performance.now()
+  const step=()=>{
+   if(glide!==mine)return
+   const at=performance.now();t=Math.min(1,t+Math.min(.25,(at-before)/1000)/long);before=at
+   mine.at=stride(t);place=mine.at<.5?old:n
+   if(t<1)requestAnimationFrame(step);else{land();return}
+   aim()
+  }
+  step()
+ }
+ function land(){if(!glide)return;const n=glide.n;glide=null;place=goal=n;jump(n);aim()}
+ addEventListener('touchstart',()=>{touching=true},{passive:true,capture:true})
+ for(const k of ['touchend','touchcancel'])addEventListener(k,e=>{touching=e.touches.length>0;if(hand)hand=performance.now()},{passive:true,capture:true})
+ for(const k of ['wheel','touchmove'])addEventListener(k,()=>{hand=performance.now()},{passive:true,capture:true})
+ addEventListener('keydown',e=>{if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key))hand=performance.now()},{capture:true})
  for(const k of ['wheel','touchstart','pointerdown','keydown'])addEventListener(k,()=>{if(!document.documentElement.classList.contains('floating'))trip=null},{passive:true,capture:true})
- function home(){look.yaw=look.pitch=0;to.zoom=1;aim()}
+ function home(){if(glide)return;ahead();aim()}
  function resize(){
   const w=hero.clientWidth,h=hero.clientHeight
   if(!w||!h||w===width&&h===height)return
@@ -346,7 +388,7 @@ export default async function entrance(hero){
  // over the glass of the stairs; it turns past the far end of the showroom, the shorter way round. From anywhere else it only glides forward.
  function goIn(){
   if(calm)return
-  back=null
+  back=null;land()
   if(Math.abs(place-ROOM)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z));way.from={...pose};gone=speed=push=rest=0;held=1;hurry=false}
   else if(Math.abs(place-1)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z),[...RETREAT[1].map(p=>new THREE.Vector3(...p)).reverse(),...FLIGHT.slice(-2)]);way.from={...pose};way.wide=.62;gone=speed=push=rest=0;held=1;hurry=false}
   else to.dive=.3
@@ -362,6 +404,7 @@ export default async function entrance(hero){
  // likes: near the foot of the stairs for its own place, turned to the name for the way home.
  function goOut(home,covered){
   resume();rest=0;if(covered)held=1
+  land()
   to.dive=0
   if(covered){
    now.dive=0
@@ -462,6 +505,7 @@ export default async function entrance(hero){
   // Only while the camera itself moves; the shine passing over the gold is always drawn sharp.
   const spot=pose.x+pose.y+pose.z+pose.yaw+pose.pitch+now.zoom;if(resting)resting=false;else if(Math.abs(spot-mark)>1e-4)sharp.moving(time-before);mark=spot;before=time
   let busy=false
+  if(place!==goal&&!glide&&!trip){place+=clamp(goal-place,-PACE*dt,PACE*dt);if(place>.15)hint.classList.add('done');aim();busy=true}
   for(const [k,speed] of [['x',5],['y',5],['z',5],['yaw',5],['pitch',5],['zoom',7],['px',3.5],['py',3.5],['dive',2.4]]){
    now[k]=calm?to[k]:damp(now[k],to[k],speed,dt)
    if(Math.abs(now[k]-to[k])<.0004)now[k]=to[k];else busy=true
@@ -556,5 +600,5 @@ export default async function entrance(hero){
   // Under way: nothing heavy may start now (onepage.js, 3d/app.js). Waiting before the door counts as standing.
   // The last half metre before the tiles' place.
   get near(){return back?!!back.path&&back.t>.86:!way&&Math.hypot(now.x-stops[1].x,now.z-stops[1].z)<.5&&Math.abs(now.yaw-stops[1].yaw)<.16},
-  get moving(){return !!back||(way?gone<way.length&&(hurry||!hold&&way.length-gone>LINGER+.1):!!trip||(turning>=0||shine>=0)&&!document.documentElement.classList.contains('covered')||Math.abs(now.dive-to.dive)>.02||Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)>.004)},get gate(){return gate},get holding(){return !!hold},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?gone/way.length:1},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!back},spots,renderer,draw,home}
+  get moving(){return !!back||(way?gone<way.length&&(hurry||!hold&&way.length-gone>LINGER+.1):!!trip||!!glide||place!==goal||(turning>=0||shine>=0)&&!document.documentElement.classList.contains('covered')||Math.abs(now.dive-to.dive)>.02||Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)>.004)},get gate(){return gate},get holding(){return !!hold},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?gone/way.length:1},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!glide||!!back},spots,renderer,draw,home}
 }

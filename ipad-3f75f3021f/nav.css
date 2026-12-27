@@ -109,7 +109,8 @@ body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 #hcDownloads .hcDlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
 #hcDownloads .hcDlCard{display:flex;flex-direction:column;gap:4px;background:#fffdf8;border:1px solid #e2d9c6;border-radius:6px;padding:12px 12px 14px;color:#14332e;text-decoration:none;height:auto;min-height:0;font-weight:400;transition:border-color .2s,box-shadow .2s}
 @media(hover:hover){#hcDownloads .hcDlCard:hover{border-color:#c9a565;box-shadow:0 4px 16px #10272114}}
-#hcDownloads .hcDlSwatch{display:block;aspect-ratio:16/10;border-radius:4px;background:#eee center/cover;margin-bottom:8px;box-shadow:inset 0 0 0 1px #0000000f}
+#hcDownloads .hcDlSwatch{display:block;aspect-ratio:16/10;border-radius:4px;background:#eee;margin-bottom:8px;box-shadow:inset 0 0 0 1px #0000000f}
+#hcDownloads .hcDlSwatch img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 #hcDownloads .hcDlCard strong{font:600 16px "Segoe UI",sans-serif;color:#102b29}
 #hcDownloads .hcDlCard span:not(.hcDlSwatch){font-size:14px;color:#5b6b66}
 #hcDownloads .hcDlCard bdi[dir=ltr]{white-space:nowrap}
