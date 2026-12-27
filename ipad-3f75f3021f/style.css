@@ -15,7 +15,7 @@ h1,p{margin:0}h2{font-size:20px}
 
 /* Home entrance in 3D (home/entrance.js): a still first, the live scene fades in over it. */
 /* The hero runs under the glass menu, so it starts at the very top of the window. */
-.journey{position:relative;margin-top:calc(var(--bar)*-1)}
+.journey{position:relative;margin-top:calc(var(--bar)*-1 - 1px)}
 .journey.walk{height:calc(100vh + (var(--stops) - 1)*95vh);height:calc(100svh + (var(--stops) - 1)*95svh)}
 body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;min-height:0;border:0;direction:ltr;isolation:isolate}
 /* A section opened over the showroom (home/onepage.js). */
@@ -60,7 +60,7 @@ body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;m
 /* From the menu to the tiles: no title card on the way. */
 .onepage.toTiles .hero .chapters hc-place,.onepage.toTiles .hero .chapters hc-place.on{opacity:0;visibility:hidden}
 .floating body.home main .hero.entrance :is(.spots,.look,.dragHint,.chapters,.chapters hc-place){visibility:hidden;opacity:0}
-.tileShow{position:fixed;inset:var(--bar) 0 0;z-index:97;margin:0;padding:0;direction:var(--way);color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
+.tileShow{position:fixed;inset:var(--bar) var(--sr) var(--sb) var(--sl);z-index:97;margin:0;padding:0;direction:var(--way);color:#fff9eb;font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:radial-gradient(60% 55% at 50% 48%,#f3d59a24,transparent 70%);animation:hcTiles .45s both}
 .tileShow.leaving{animation:hcTilesOut 1.25s ease-in-out both;pointer-events:none}
 @keyframes hcTilesOut{to{opacity:0}}
 /* Back to the showroom: it comes into focus slowly, then its marks return. */
@@ -202,3 +202,5 @@ body.home main .hero.entrance{position:sticky;top:0;height:100vh;height:100svh;m
 @media(min-width:781px) and (min-height:481px) and (max-height:640px){.chapters .contact p{display:none}.hero .chapters .contact{top:calc(50% + 34px);padding:14px 22px}.chapters .contact h2{font-size:28px;margin-bottom:8px}.chapters li>*{min-height:48px}}
 /* A phone on its side: five rows fill the height, so the card stands on the bottom edge, clear of the menu. */
 @media(max-height:480px){.chapters li>*{min-height:44px}.chapters .contact p{display:none}.hero .chapters .contact{left:auto;right:5%;top:auto;bottom:10px;width:min(340px,48%);padding:6px 16px;transform:translateY(20px)}.hero .chapters .contact.on{transform:none}.chapters li:last-child>*{margin-bottom:-4px}}
+/* Phones held sideways: all the sizes in two or three short rows. */
+@media(max-height:480px) and (min-aspect-ratio:9/10){.tileSizes{width:57%;padding:6px 14px 8px;max-height:calc(100% - 6px);overflow-y:auto;scrollbar-width:none}.tileSizes .tileNow{margin-top:2px;font-size:21px}.tileSizes .tileOn{margin-bottom:4px;font-size:14px}.tileSizes menu{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:4px;margin-bottom:6px}.tileSizes menu button{min-height:44px;padding:4px 0;font-size:12px;word-spacing:-2.5px;white-space:nowrap}.tileSizes hc-kinds{padding:2px}.tileSizes :is(hc-kinds button,a){min-height:44px}}

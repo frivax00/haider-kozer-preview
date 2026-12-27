@@ -1,11 +1,14 @@
 :root{--way:rtl}:root[lang=en]{--way:ltr}
-/* --bar: the height of the menu. --ui: how much larger the menu, the cards and the buttons are on the large
+/* The page owns the whole screen (viewport-fit=cover): otherwise Safari leaves a strip above and below in full screen, in
+   the colour of the page. --st --sr --sb --sl: what the clock, the notch and the home line take from each side (0
+   elsewhere); a section in a frame gets them from nav.js. --menu: the height of the menu; --bar: with the clock above it. --ui: how much larger the menu, the cards and the buttons are on the large
    touch screens of the showroom's tables, which are read from further away and used with a finger. */
-:root{--bar:86px;--ui:1}
-@media(max-width:900px){:root{--bar:72px}}
-@media(any-pointer:coarse) and (min-width:1000px) and (min-height:1700px),(any-pointer:coarse) and (min-width:1600px) and (min-height:850px){:root{--ui:1.3;--bar:112px}}
-@media(any-pointer:coarse) and (min-width:1400px) and (min-height:2400px),(any-pointer:coarse) and (min-width:2400px) and (min-height:1250px){:root{--ui:1.75;--bar:150px}}
-@media(any-pointer:coarse) and (min-width:2000px) and (min-height:3400px),(any-pointer:coarse) and (min-width:3400px) and (min-height:1800px){:root{--ui:2.5;--bar:215px}}
+:root{--menu:86px;--ui:1}
+@media(max-width:900px){:root{--menu:72px}}
+@media(any-pointer:coarse) and (min-width:1000px) and (min-height:1700px),(any-pointer:coarse) and (min-width:1600px) and (min-height:850px){:root{--ui:1.3;--menu:112px}}
+@media(any-pointer:coarse) and (min-width:1400px) and (min-height:2400px),(any-pointer:coarse) and (min-width:2400px) and (min-height:1250px){:root{--ui:1.75;--menu:150px}}
+@media(any-pointer:coarse) and (min-width:2000px) and (min-height:3400px),(any-pointer:coarse) and (min-width:3400px) and (min-height:1800px){:root{--ui:2.5;--menu:215px}}
+:root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--bar:calc(var(--menu) + var(--st))}
 /* Until the words of the chosen language are in (lang.js), the others are not shown. */
 :root[lang=en]:not(.worded) [data-en]{visibility:hidden}
 #hcTop{display:block;direction:var(--way);background:#102b29;color:#fff9eb;font:500 16px/1.4 "Segoe UI",sans-serif;height:auto;padding:0;margin:0;position:relative;border:0;width:100%;box-sizing:border-box}
@@ -16,7 +19,8 @@
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#hcTop,.home #hcTop{background:#102b29}}
 .framed #hcTop{display:none}
 .hcInner{width:min(91%,1440px);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
-#hcTop .hcInner{height:calc(var(--bar)/var(--ui));zoom:var(--ui)}
+#hcTop{padding:var(--st) var(--sr) 0 var(--sl)}
+#hcTop .hcInner{height:calc(var(--menu)/var(--ui));zoom:var(--ui)}
 .hcBrand{display:inline-flex;align-items:center;gap:13px;font:29px Georgia,serif;color:#fff6dc;white-space:nowrap}
 .hcBrand img{width:56px;height:56px;object-fit:contain}
 #hcLinks{display:flex;flex-direction:row;position:static;align-items:center;justify-content:center;gap:clamp(24px,3.2vw,60px);height:100%;width:auto;margin:0;background:none;padding:0;border:none;direction:var(--way)}
@@ -35,7 +39,8 @@
 @media(hover:hover){#hcTop :is(.hcGlobe,.hcFull):hover{background:#e3bf7b;color:#132925}}
 #hcTop :is(.hcGlobe,.hcFull,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
 #hcTop .hcFull[hidden],.hcFull[aria-pressed=false] .off,.hcFull[aria-pressed=true] .on{display:none}
-.appleFull .hcInner{padding-left:64px;box-sizing:border-box}
+/* Safari puts its × over a corner of the full screen: the left one, the right one where the device speaks Arabic. */
+.appleFull #hcTop .hcInner{width:calc(100% - 184px)}
 #hcTop .hcMenu{display:none}
 /* How to get full screen where the browser has none (nav.js). */
 .hcHow{box-sizing:border-box;width:min(420px,calc(100% - 32px));margin:auto;padding:24px;direction:var(--way);border:1px solid #f3d59a59;border-radius:16px;background:#102b29;color:#fff9eb;font:17px/1.6 "Segoe UI",Tahoma,sans-serif;text-align:start;zoom:var(--ui)}
@@ -126,6 +131,9 @@ html:has(>:is(.home,.room3d)){overscroll-behavior:none}
 /* The same for browsers without :has() or inert (Android tables that were never updated); the class is from nav.js. */
 html.touring{overscroll-behavior:none;scrollbar-width:none}html.touring::-webkit-scrollbar{display:none}
 [inert],[inert] *{pointer-events:none}
+/* Whatever stands at an edge keeps clear of the home line and the notch. */
+.edges{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+:is(.hero .look,.hero .dragHint,.hero .chapters hc-place,.version,.onePanel>button,.stage .controls,.stage .summary){margin:0 var(--sr) var(--sb) var(--sl)!important}
 /* A slow Android table (quality.js): no blur behind the glass. */
 .plain :is(#hcTop,.panel,.summary,.controls,.onePanel>button,.tileSizes,.chapters hc-place,.look){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .plain.floating .hero.entrance>canvas{filter:brightness(.28)}

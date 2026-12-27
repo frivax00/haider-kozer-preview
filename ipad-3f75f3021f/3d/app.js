@@ -5,9 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from './vendor/three/build/three.module.js'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=30c76fb672'
-import {quality,light,ratio} from './../quality.js?v=30c76fb672'
-import {stone,photo} from './../stone.js?v=30c76fb672'
+import {load} from './../unpack.js?v=0c87ec87ac'
+import {quality,light,ratio} from './../quality.js?v=0c87ec87ac'
+import {stone,photo} from './../stone.js?v=0c87ec87ac'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -15,6 +15,8 @@ const view=$('.view'),canvas=$('canvas'),loading=$('.loading')
 const mobile=light
 const bench=new URLSearchParams(location.search).has('bench')
 const stats=window.__hc3d={mobile}
+// As high as the menu with the clock above it (--bar, nav.css).
+const bar=document.createElement('div');bar.style.cssText='position:fixed;visibility:hidden;pointer-events:none;width:0;height:var(--bar)';document.body.append(bar)
 
 function fail(ar,en,err){
  loading.hidden=false
@@ -122,7 +124,7 @@ function resize(){
  // The picture fills the window, and its middle sits in the part that the glass menu and the
  // glass panel (beside it, or below it on phones) leave free.
  const v=view.getBoundingClientRect(),p=$('.panel').getBoundingClientRect(),full=!!view.closest('.full')
- const top=full?0:Math.max(0,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar'))-v.top)
+ const top=full?0:Math.max(0,bar.offsetHeight-v.top)
  const beside=p.left>v.left+40
  free={w:full||!beside?w:p.left-v.left,h:(full||beside?h:p.top-v.top)-top}
  camera.aspect=free.w/free.h

@@ -5,6 +5,12 @@ const head=document.querySelector('#hcTop'),toggle=head.querySelector('.hcMenu')
 // Opened inside the home page (home/onepage.js): that page's own menu stays on top.
 const framed=(()=>{try{return parent!==window&&parent.document.documentElement.classList.contains('onepage')}catch{return false}})()
 if(framed)document.documentElement.classList.add('framed')
+// What the clock, the notch and the home line take (nav.css), measured; a section in a frame asks the page around it.
+const edges=document.createElement('div');edges.className='edges';document.body.append(edges)
+if(framed){
+ const take=()=>{try{const e=parent.document.querySelector('.edges');if(!e)return;const s=parent.getComputedStyle(e);for(const [v,k] of [['--st','Top'],['--sr','Right'],['--sb','Bottom'],['--sl','Left']])document.documentElement.style.setProperty(v,s['padding'+k])}catch{}}
+ take();addEventListener('resize',take);parent.document.addEventListener('fullscreenchange',()=>setTimeout(take,300))
+}
 if(document.body.matches('.home,.room3d'))document.documentElement.classList.add('touring')
 if(document.body.matches('.home,.room3d'))document.addEventListener('contextmenu',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')e.preventDefault()})
 function open(v){head.classList.toggle('expanded',v);toggle.setAttribute('aria-expanded',String(v));toggle.textContent=v?'×':'☰'}
@@ -21,7 +27,7 @@ full.hidden=framed||already||navigator.standalone===true||matchMedia('(display-m
 function shown(){
  const on=!!filled()
  full.setAttribute('aria-pressed',String(on));hcLang.name(full,...(on?['الخروج من ملء الشاشة','Leave full screen']:['ملء الشاشة','Full screen']))
- // iPad puts its own round × over the left corner.
+ // iPad puts its own round × over a corner.
  root.classList.toggle('appleFull',on&&apple)
 }
 for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,shown)

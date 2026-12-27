@@ -33,7 +33,7 @@ main :is(button,a,.view):focus-visible{outline:2px solid #fff;outline-offset:2px
 .controls #full{font-size:19px}
 .summary{left:290px;bottom:20px;direction:var(--way);min-height:49px}
 /* The choices */
-.panel{position:absolute;right:28px;top:calc(var(--bar) + 20px);width:min(400px,34%);max-height:calc(100% - var(--bar) - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 22px;border-radius:16px;direction:var(--way)}
+.panel{position:absolute;right:28px;top:calc(var(--bar) + 20px);width:min(400px,34%);margin:0 var(--sr) 0 var(--sl);max-height:calc(100% - var(--bar) - var(--sb) - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 22px;border-radius:16px;direction:var(--way)}
 .panel::-webkit-scrollbar{display:none}
 .heading,.line,.row{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:27px;font-weight:600;color:#f7d99b}
@@ -61,7 +61,7 @@ p{margin-top:12px}
 /* Phones: the choices are a glass sheet over the lower part of the room. */
 @media(max-width:780px),(orientation:portrait) and (max-width:4000px){
  :root{--sheet:47%}
- .panel{right:0;left:0;top:auto;bottom:0;width:auto;height:var(--sheet);max-height:none;padding:16px 16px 24px;border-width:1px 0 0;border-radius:20px 20px 0 0;box-shadow:inset 0 1px #ffffff24,0 -10px 34px #06121159}
+ .panel{right:0;left:0;top:auto;bottom:0;width:auto;margin:0;height:var(--sheet);max-height:none;padding:16px 16px calc(24px + var(--sb));border-width:1px 0 0;border-radius:20px 20px 0 0;box-shadow:inset 0 1px #ffffff24,0 -10px 34px #06121159}
  .panel button{min-height:42px}
  .summary,.controls{font-size:12px;padding:6px 10px;min-height:36px}
  .controls{left:10px;right:10px;justify-content:space-between;bottom:calc(var(--sheet)/var(--ui) + 10px);padding:1px 4px}
@@ -71,7 +71,7 @@ p{margin-top:12px}
   .grid.square button{font-size:12px}
 }
 /* Phones held sideways */
-@media(max-height:540px) and (min-width:560px){.panel{left:auto;right:10px;top:calc(var(--bar) + 8px);bottom:8px;width:46%;height:auto;border-width:1px;border-radius:14px;padding:12px}.controls{bottom:10px;right:calc(46% + 20px)}.summary{top:auto;left:10px;right:auto;bottom:66px;min-height:36px}}
+@media(max-height:540px) and (min-width:560px){.panel{left:auto;right:10px;top:calc(var(--bar) + 8px);bottom:calc(8px + var(--sb));width:46%;height:auto;border-width:1px;border-radius:14px;padding:12px}.controls{bottom:10px;right:calc(46% + 20px)}.summary{top:auto;left:10px;right:auto;bottom:66px;min-height:36px}}
 @media(max-width:375px){.summary{padding:6px 8px;font-size:11px;gap:5px}}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;scale:none!important}}
 /* Full screen: the browser's own where it exists, otherwise (iPhone) the stage covers the page. */
