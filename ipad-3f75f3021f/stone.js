@@ -27,26 +27,43 @@ export function stone(rgb,seed,size=512){
 // A picture of a real stone at its real width in centimetres, mirrored on to fill the same square.
 export function photo(img,width,size){
  const c=document.createElement('canvas');c.width=c.height=size
- const pen=c.getContext('2d'),w=width*1.7/512*size,h=width*img.naturalHeight/img.naturalWidth*1.8/512*size
+ const pen=c.getContext('2d'),w=width*1.7/512*size,h=width*img.height/img.width*1.8/512*size
  for(let j=0;j*h<size;j++)for(let i=0;i*w<size;i++){
   pen.setTransform(i%2?-1:1,0,0,j%2?-1:1,(i+i%2)*w,(j+j%2)*h);pen.drawImage(img,0,0,w+.5,h+.5)
  }
  return c
 }
 // The faces of a real tile, whole, side by side in one picture: every tile laid in the room takes one of them. size is
-// [length, width] in centimetres; the pictures stand upright. Returns the canvas and how the faces are placed in it.
+// [length, width] in centimetres; the pictures stand upright; most: how many pixels in all. Returns the canvas and how the faces are placed in it.
 export function faces(imgs,[l,w],most){
  const n=Math.min(imgs.length,8),cols=l===w?Math.ceil(Math.sqrt(n)):n<4?n:Math.ceil(n/2),rows=Math.ceil(n/cols)
- const need=Math.max(...imgs.map(i=>i.naturalHeight)),h=Math.round(Math.min(need,most/rows,most/cols*l/w)/4)*4,wide=Math.round(h*w/l/4)*4
+ const need=Math.max(...imgs.map(i=>i.height)),h=Math.round(Math.min(need,Math.sqrt(most*l/w/cols/rows),4096/rows,4096/cols*l/w)/4)*4,wide=Math.round(h*w/l/4)*4
  const c=document.createElement('canvas');c.width=cols*wide;c.height=rows*h
  const pen=c.getContext('2d')
  for(let i=0;i<n;i++){
-  const img=imgs[i],k=Math.max(wide/img.naturalWidth,h/img.naturalHeight),sw=wide/k,sh=h/k
-  pen.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,i%cols*wide,Math.floor(i/cols)*h,wide,h)
+  const img=imgs[i],k=Math.max(wide/img.width,h/img.height),sw=wide/k,sh=h/k
+  pen.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,i%cols*wide,Math.floor(i/cols)*h,wide,h)
  }
  return {canvas:c,cols,rows,n}
 }
-// A small picture for a button, made one after the other so that the large ones are never all in memory.
+// A picture, ready to draw: decoded outside the script where the browser can, asked for again when the line breaks.
+export async function picture(url){
+ for(let n=0;;n++)try{
+  const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url)
+  const b=await r.blob();if(window.createImageBitmap)return await createImageBitmap(b)
+  const img=new Image(),own=URL.createObjectURL(b);img.src=own;await img.decode();URL.revokeObjectURL(own);return img
+ }catch(err){if(n>1)throw err;await new Promise(go=>setTimeout(go,700*(n+1)))}
+}
+// Something soon: put(small) if the whole one takes longer than a moment, then put(whole). Resolves with the first of
+// them; done(false) when the whole one did not come.
+export function soon(whole,small,put,done=()=>{}){
+ return new Promise((go,no)=>{
+  let came=false
+  const late=setTimeout(()=>{if(!came)small?.().then(x=>{if(!came){put(x);go()}},()=>{})},120)
+  whole.then(x=>{came=true;clearTimeout(late);put(x);done(true);go()},err=>{clearTimeout(late);done(false);if(!small)return no(err);small().then(x=>{put(x);go()},no)})
+ })
+}
+// A small picture for a button that has none of its own, made one after the other so that the large ones are never all in memory.
 const small=new Map();let last=Promise.resolve()
 export function thumb(src,side=160){
  if(!small.has(src))small.set(src,last=last.catch(()=>{}).then(async()=>{

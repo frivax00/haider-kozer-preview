@@ -5,9 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from './vendor/three/build/three.module.js'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=81aa0f508b'
-import {quality,light,ratio} from './../quality.js?v=81aa0f508b'
-import {stone,photo,faces,thumb} from './../stone.js?v=81aa0f508b'
+import {load} from './../unpack.js?v=e99e3e38d8'
+import {quality,light,ratio} from './../quality.js?v=e99e3e38d8'
+import {stone,photo,faces,thumb,picture as fetched,soon} from './../stone.js?v=e99e3e38d8'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -51,38 +51,34 @@ const shared=s=>{
 
 // ---- The stones (stone.js), drawn or from a picture.
 const STONE_SIZE=mobile?512:1024
-// Colours with a picture of the real stone (added in the control panel) are fetched first.
-const shots=new Map(),at=name=>new URL('../stones/'+name,import.meta.url).href
-const shot=name=>{
- if(!shots.has(name)){const img=new Image();img.src=at(name);shots.set(name,img.decode().then(()=>img,()=>{console.warn('picture missing',name);shots.delete(name);return null}))}
- return shots.get(name)
-}
-// What lies on a surface: a real tile (its size is known) shows its whole face, or one of its faces; a colour of no fixed
-// size is a part of a larger stone. The last few are kept, the rest leave the graphics card.
-const stones=new Map(),MOST=mobile?1024:2048
-async function stoneOf(p,size){
- const real=p.image&&p.sizes,key=p.image?p.image+(real?size:p.imageWidth):p.rgb.join()+'/'+p.seed
+const at=name=>new URL('../stones/'+name,import.meta.url).href
+// What lies on a surface: a real tile (its size is known) shows its whole faces, those it is made with; a colour of no fixed
+// size is a part of a larger stone. The last few are kept, the rest leave the graphics card. small: from the small pictures.
+const stones=new Map()
+function stoneOf(p,size,small=false){
+ const real=p.image&&p.sizes,key=(small?'small/':'')+(p.image?p.image+(real?size:p.imageWidth):p.rgb.join()+'/'+p.seed)
  if(!stones.has(key))stones.set(key,(async()=>{
-  const imgs=p.image?(await Promise.all([p.image,...(real&&p.faces||[])].map(shot))).filter(Boolean):[]
-  const laid=real&&imgs.length?faces(imgs,size,MOST):null,texture=new THREE.CanvasTexture(laid?laid.canvas:imgs[0]?photo(imgs[0],p.imageWidth,MOST):stone(p.rgb,p.seed,STONE_SIZE))
+  const from=small?'small/':'',imgs=p.image?await Promise.all([fetched(at(from+p.image)),...(real&&p.faces||[]).map(f=>fetched(at(from+f)).catch(()=>null))]).then(a=>a.filter(Boolean)):[]
+  const laid=real?faces(imgs,size,mobile?3e6:8e6):null,texture=new THREE.CanvasTexture(laid?laid.canvas:imgs[0]?photo(imgs[0],p.imageWidth,mobile?1024:2048):stone(p.rgb,p.seed,STONE_SIZE))
+  for(const i of imgs)i.close?.()
   texture.colorSpace=THREE.SRGBColorSpace
   texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping
   texture.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):1
   texture.generateMipmaps=true
   texture.minFilter=THREE.LinearMipmapLinearFilter
-  for(const n of [p.image,...(p.faces||[])])shots.delete(n)
   return {texture,faces:laid?[laid.cols,laid.rows,laid.n]:[0,0,0]}
- })())
+ })().catch(err=>{stones.delete(key);console.warn('picture missing',err);throw err}))
  const own=stones.get(key);stones.delete(key);stones.set(key,own)
  return own
 }
 function tidyStones(){
  const used=[wallMat,floorMat].map(m=>m.userData.uniforms.uTileMap.value)
- for(const [k,own] of stones){if(stones.size<=5)break;own.then(o=>{if(!used.includes(o.texture)){stones.delete(k);o.texture.dispose()}})}
+ for(const [k,own] of stones){if(stones.size<=5)break;own.then(o=>{if(!used.includes(o.texture)){stones.delete(k);o.texture.dispose()}},()=>{})}
 }
 // The picture of a button.
 const marbles=new Map()
 const face=p=>{
+ if(p.small)return Promise.resolve(at('small/'+p.image))
  if(p.image)return thumb(at(p.image))
  const k=p.rgb.join()+'/'+p.seed;if(!marbles.has(k))marbles.set(k,Promise.resolve().then(()=>stone(p.rgb,p.seed,128).toDataURL()))
  return marbles.get(k)
@@ -237,18 +233,26 @@ const wallMat=tileMaterial(0.42),floorMat=tileMaterial(0.12,!mobile)
 
 // How each finish takes the light: [wall, floor] roughness, and how much of the room the floor mirrors.
 const FINISH={polished:[.3,.12,1],matte:[.62,.58,.16],carving:[.6,.55,.2],sugar:[.55,.5,.26]}
-async function applyTiles(material,{products,tile,size}){
- const p=products[tile],turn=material.userData.turn=(material.userData.turn||0)+1
- const {texture,faces}=await stoneOf(p,size)
- if(turn!==material.userData.turn)return      // another was chosen meanwhile
- const u=material.userData.uniforms,[wall,ground,shine]=FINISH[p.finish]||[.42,.12,1]
- u.uTileMap.value=texture;u.uFaces.value.set(...faces);u.uTurn.value=+(size[0]!==size[1]);u.uShine.value=shine
- material.roughness=material===wallMat?wall:ground
- u.uTile.value.set(size[0],size[1])
- // Joints in a deeper tone of the stone (lighter on dark stones), so the chosen size reads clearly.
- const rgb=p.rgb,k=rgb[0]>110?.68:1.7
- u.uGroutColor.value.setRGB(...rgb.map(c=>Math.min(1,c/255*k)),THREE.SRGBColorSpace)
- tidyStones();needsRender=true
+// The small picture lies there at once when the line is slow, and the whole one takes its place.
+function applyTiles(material,{products,tile,size}){
+ const p=products[tile],turn=material.userData.turn=(material.userData.turn||0)+1,mine=()=>turn===material.userData.turn
+ const button=()=>document.querySelector('#samples [data-code="'+p.code+'"]')
+ const put=({texture,faces})=>{
+  if(!mine())return      // another was chosen meanwhile
+  const u=material.userData.uniforms,[wall,ground,shine]=FINISH[p.finish]||[.42,.12,1]
+  u.uTileMap.value=texture;u.uFaces.value.set(...faces);u.uTurn.value=+(size[0]!==size[1]);u.uShine.value=shine
+  material.roughness=material===wallMat?wall:ground
+  u.uTile.value.set(size[0],size[1])
+  // Joints in a deeper tone of the stone (lighter on dark stones), so the chosen size reads clearly.
+  const rgb=p.rgb,k=rgb[0]>110?.68:1.7
+  u.uGroutColor.value.setRGB(...rgb.map(c=>Math.min(1,c/255*k)),THREE.SRGBColorSpace)
+  tidyStones();needsRender=true
+ }
+ const wait=setTimeout(()=>{if(mine())button()?.classList.add('late')},250)
+ return soon(stoneOf(p,size),p.small&&(()=>stoneOf(p,size,true)),put,came=>{
+  clearTimeout(wait);button()?.classList.remove('late')
+  if(!came&&mine())hcLang.put($('#code'),'النت ضعيف، اضغطها مرة ثانية','Slow connection, press it again')
+ }).catch(()=>{})
 }
 
 // ---- Linen for the curtain: uneven warp and weft threads, one repeat = 25 cm.
@@ -576,6 +580,7 @@ function update(){
 }
 hcLang.on(update)
 // What lies on the wall and on the floor now (for the tests).
+window.__hcSeen=()=>[wallMat,floorMat].map(m=>m.userData.uniforms.uTileMap.value?.image.width+'x'+m.userData.uniforms.uFaces.value.z)
 window.__hcLaid=()=>[wall,ground].map(i=>slots[i].size.join('x')+' '+slots[i].products[slots[i].tile].code)
 function select(i,two=false){
  const alike=two&&shared(slots[i])
@@ -728,8 +733,8 @@ function frame(now){
 
 all('#room button').forEach((b,i)=>b.onclick=()=>{const name=Object.keys(ROOMS)[i];if(name!==wanted)enter(name).catch(err=>fail('تعذّر تحميل الغرفة. أعد تحميل الصفحة.','The room could not be loaded. Reload the page.',err))})
 resize()
-// The two stones the room opens with, one at a time, then the panel is filled.
-const prepared=(async()=>{for(const s of [slots[wall],slots[ground]]){await standing();await stoneOf(s.products[s.tile],s.size)}await select(active)})()
+// The panel and the two stones the room opens with; on a slow line the small ones do for the door to open.
+const prepared=(async()=>{await standing();await select(active)})()
 // The graphics card finishes its first pictures after the script is done with them: the camera of the showroom
 // must not set off again before that.
 async function drawnBy(){

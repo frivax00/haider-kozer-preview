@@ -121,3 +121,7 @@ main.filled{z-index:1000}
 /* Two types or more (control panel): their buttons get a line of their own. */
 .many #material{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
 @media(orientation:portrait) and (min-width:700px){.manyKinds{--sheet:calc(430px*var(--ui) + 48px)}.many #samples{grid-row:2/10}}
+/* The whole picture of the chosen tile is still on its way. */
+#samples .late i{animation:late 1.1s cubic-bezier(.37,0,.63,1) infinite alternate}
+@keyframes late{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){#samples .late i{animation:none;opacity:.6}}
