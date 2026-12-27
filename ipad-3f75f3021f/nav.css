@@ -35,10 +35,15 @@
 #hcTop .hcMenu{flex:none}
 .hcTools{display:flex;align-items:center;gap:10px}
 .hcTools .hcDownload{box-sizing:border-box;height:44px;padding-block:0}
-#hcTop :is(.hcGlobe,.hcFull){display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:0;padding:0;border:1px solid #c9a565;border-radius:5px;background:none;color:#f2cf88;cursor:pointer}
-@media(hover:hover){#hcTop :is(.hcGlobe,.hcFull):hover{background:#e3bf7b;color:#132925}}
-#hcTop :is(.hcGlobe,.hcFull,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
-#hcTop .hcFull[hidden],.hcFull[aria-pressed=false] .off,.hcFull[aria-pressed=true] .on{display:none}
+#hcTop :is(.hcGlobe,.hcFull,.hcMusic){display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:0;padding:0;border:1px solid #c9a565;border-radius:5px;background:none;color:#f2cf88;cursor:pointer}
+@media(hover:hover){#hcTop :is(.hcGlobe,.hcFull,.hcMusic):hover{background:#e3bf7b;color:#132925}}
+#hcTop :is(.hcGlobe,.hcFull,.hcMusic,.hcDownload):focus-visible{outline:2px solid #fff;outline-offset:2px}
+#hcTop :is(.hcFull,.hcMusic)[hidden],.hcFull[aria-pressed=false] .off,.hcFull[aria-pressed=true] .on,.hcMusic[aria-pressed=true] .off,.hcTools .hcMusic span{display:none}
+/* On a phone the music is a line of the open menu (home/music.js). */
+#hcTop #hcLinks .hcMusic{display:flex;align-items:center;justify-content:start;gap:12px;width:100%;height:49px;border:0;border-top:1px solid #ffffff23;border-radius:0;color:#f8f4e9;font:500 16px "Segoe UI",sans-serif;text-align:start}
+#hcTop #hcLinks .hcMusic[hidden]{display:none}
+#hcTop #hcLinks .hcMusic svg{color:#f2cf88}
+@media(min-width:901px) and (max-width:1120px){.hcDownload span{display:none}.hcTools .hcDownload{width:44px;padding:0;justify-content:center}}
 /* Safari puts its × over a corner of the full screen: the left one, the right one where the device speaks Arabic. */
 .appleFull #hcTop .hcInner{width:calc(100% - 184px)}
 #hcTop .hcMenu{display:none}
@@ -85,7 +90,7 @@ body.agency{background:#f6f3ea;color:#14332e}
 }
 @media(max-width:560px){
 .hcDownload span{display:none}
-.hcTools .hcDownload{width:42px;height:42px;padding:0;justify-content:center}#hcTop :is(.hcGlobe,.hcFull){width:42px;height:42px}
+.hcTools .hcDownload{width:42px;height:42px;padding:0;justify-content:center}#hcTop :is(.hcGlobe,.hcFull,.hcMusic){width:42px;height:42px}
 #hcTop .hcInner{gap:8px;width:94%}
 .hcBrand{font-size:17px;gap:6px}.hcBrand img{width:36px;height:36px}.hcTools{gap:6px}
 #hcAgency form{grid-template-columns:1fr}
@@ -120,12 +125,12 @@ body.download main{height:auto;min-height:0;max-width:none;padding:0;margin:0}
 html:has(>body.home),.onepage,.framed{scrollbar-width:none}
 html:has(>body.home)::-webkit-scrollbar,.onepage::-webkit-scrollbar,.framed::-webkit-scrollbar{display:none}
 /* Every button answers the finger: it gives a little while it is held. The scale property leaves each element's own transform alone. */
-:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
-:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
-@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
+:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull,.hcMusic),#hcTop .hcMenu,#hcDownloads a,#hcAgency button){transition-property:background-color,border-color,color,opacity,scale;transition-duration:.16s;transition-timing-function:cubic-bezier(.23,1,.32,1)}
+:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull,.hcMusic),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:.97}
+@media(prefers-reduced-motion:reduce){:is(#hcTop .hcDownload,#hcTop :is(.hcGlobe,.hcFull,.hcMusic),#hcTop .hcMenu,#hcDownloads a,#hcAgency button):active{scale:none}}
 
 /* Fingers: every target of the menu is at least 44 px, and a long press opens no menu of the browser. */
-@media(any-pointer:coarse){.hcBrand{min-height:44px}#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop :is(.hcGlobe,.hcFull){min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
+@media(any-pointer:coarse){.hcBrand{min-height:44px}#hcLinks a{min-width:44px;justify-content:center}#hcTop .hcMenu{width:44px}.hcTools .hcDownload,#hcTop :is(.hcGlobe,.hcFull,.hcMusic){min-width:44px;height:44px}#hcDownloads .hcDlTabs button{min-height:46px}#hcDownloads .hcDlTabs{gap:8px}}
 @media(any-pointer:coarse) and (max-width:900px),(any-pointer:coarse) and (orientation:portrait) and (min-width:1000px) and (min-height:1700px){#hcLinks a{justify-content:start}}
 .home,.room3d{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html:has(>:is(.home,.room3d)){overscroll-behavior:none}

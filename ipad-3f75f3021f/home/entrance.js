@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light,ratio} from './../quality.js?v=c34354a6ce'
-import {loadShowroom,picture,picturesOf,again} from './showroom.js?v=c34354a6ce'
-import plaque from './plaque.js?v=c34354a6ce'
+import {quality,light,ratio} from './../quality.js?v=b572e8c8b1'
+import {loadShowroom,picture,picturesOf,again} from './showroom.js?v=b572e8c8b1'
+import plaque from './plaque.js?v=b572e8c8b1'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it

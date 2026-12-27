@@ -5,9 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from './vendor/three/build/three.module.js'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=c34354a6ce'
-import {quality,light,ratio} from './../quality.js?v=c34354a6ce'
-import {stone,photo,faces,thumb,picture as fetched,soon,only,ahead,generous} from './../stone.js?v=c34354a6ce'
+import {load} from './../unpack.js?v=b572e8c8b1'
+import {quality,light,ratio} from './../quality.js?v=b572e8c8b1'
+import {stone,photo,faces,thumb,picture as fetched,soon,only,ahead,generous} from './../stone.js?v=b572e8c8b1'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()

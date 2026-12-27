@@ -2,7 +2,7 @@
 // section opens in a panel over it, without leaving the page. Each section is still an ordinary
 // page of its own at its address; the panel shows that page in a frame (nav.js hides the menu
 // inside it). Started by start.js; places: the order of the stops in entrance.js.
-import {light} from './../quality.js?v=c34354a6ce'
+import {light} from './../quality.js?v=b572e8c8b1'
 export default function onepage(hero,places){
  const root=document.documentElement,titles={'/download':['التحميلات','Downloads']},{t}=hcLang
  for(const [name,href] of places)titles[href]=name
@@ -111,7 +111,7 @@ export default function onepage(hero,places){
  function fetchRoom(now){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/app.js?v=c34354a6ce','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=c112c93b7b','3d/room1-hands.webp?v=6fa6609456','3d/room1.glb?v=d6bdc94caa','3d/room1-lightmap.webp?v=0f0be75e15','3d/room1-curtain.webp?v=7c92a48425',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=0955a612a6':'3d/room1-decor.webp?v=916bdc7578'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/app.js?v=b572e8c8b1','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=c112c93b7b','3d/room1-hands.webp?v=6fa6609456','3d/room1.glb?v=d6bdc94caa','3d/room1-lightmap.webp?v=0f0be75e15','3d/room1-curtain.webp?v=7c92a48425',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=0955a612a6':'3d/room1-decor.webp?v=916bdc7578'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
@@ -146,7 +146,7 @@ export default function onepage(hero,places){
  // Out of the room to the place it was entered from: always by the door, over the stairs (entrance.js, descend).
  function byDoor(shutting){const room=open==='/3d',walk=window.__hcEntrance,n=Math.round(walk?.place??0);shutting();if(room)walk?.goTo(n)}
  // The tiles are made ahead of time, while the camera stands (early), so they appear at once.
- const make=()=>making??=import('../home/tiles.js?v=c34354a6ce').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
+ const make=()=>making??=import('../home/tiles.js?v=b572e8c8b1').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
