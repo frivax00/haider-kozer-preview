@@ -46,20 +46,48 @@ export function faces(imgs,[l,w],most){
  }
  return {canvas:c,cols,rows,n}
 }
+// The files of the pictures, once fetched, stay here (all of them together are a few MB), so no picture is asked for twice.
+const kept=new Map()
+function load(url,low){
+ let k=kept.get(url);if(k)return k
+ const stop=new AbortController();k={stop,busy:true};kept.set(url,k)
+ k.file=(async()=>{
+  for(let n=0;;n++)try{
+   const r=await fetch(url,{signal:stop.signal,priority:low?'low':'auto'});if(!r.ok)throw new Error(r.status+' '+url)
+   return await r.blob()
+  }catch(err){if(n>1||stop.signal.aborted)throw err;await new Promise(go=>setTimeout(go,700*(n+1)))}
+ })()
+ k.file.then(()=>{k.busy=false},()=>{k.busy=false;if(kept.get(url)===k)kept.delete(url)})
+ return k
+}
+// Another tile was chosen: only these files are still wanted, the line is theirs alone. The small ones go on, they are soon there.
+let queue=[],turn=0
+export function only(urls){
+ queue=[];turn++
+ for(const [url,k] of kept)if(k.busy&&!urls.includes(url)&&!url.includes('/small/')){kept.delete(url);k.stop.abort()}
+}
+// These may be wanted next: one after the other, while nothing else is on its way.
+export async function ahead(urls){
+ queue=urls.filter(u=>!kept.has(u));const mine=++turn
+ while(turn===mine&&queue.length){
+  const busy=[...kept.values()].filter(k=>k.busy)
+  if(busy.length)await Promise.allSettled(busy.map(k=>k.file));else await load(queue.shift(),true).file.catch(()=>{})
+ }
+}
+// Whether the visitor's line is one to fetch more than was asked for.
+export const generous=()=>{const c=navigator.connection;return !(c&&(c.saveData||/2g/.test(c.effectiveType||'')))}
 // A picture, ready to draw: decoded outside the script where the browser can, asked for again when the line breaks.
 export async function picture(url){
- for(let n=0;;n++)try{
-  const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url)
-  const b=await r.blob();if(window.createImageBitmap)return await createImageBitmap(b)
-  const img=new Image(),own=URL.createObjectURL(b);img.src=own;await img.decode();URL.revokeObjectURL(own);return img
- }catch(err){if(n>1)throw err;await new Promise(go=>setTimeout(go,700*(n+1)))}
+ const b=await load(url).file
+ if(window.createImageBitmap)return createImageBitmap(b)
+ const img=new Image(),own=URL.createObjectURL(b);img.src=own;await img.decode();URL.revokeObjectURL(own);return img
 }
 // Something soon: put(small) if the whole one takes longer than a moment, then put(whole). Resolves with the first of
 // them; done(false) when the whole one did not come.
 export function soon(whole,small,put,done=()=>{}){
  return new Promise((go,no)=>{
   let came=false
-  const late=setTimeout(()=>{if(!came)small?.().then(x=>{if(!came){put(x);go()}},()=>{})},120)
+  const late=setTimeout(()=>{if(!came)small?.().then(x=>{if(!came){put(x);go()}},()=>{})},45)
   whole.then(x=>{came=true;clearTimeout(late);put(x);done(true);go()},err=>{clearTimeout(late);done(false);if(!small)return no(err);small().then(x=>{put(x);go()},no)})
  })
 }

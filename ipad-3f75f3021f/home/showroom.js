@@ -1,7 +1,7 @@
 // Loads the showroom built in Blender (home/source/build_showroom.py): geometry packed in
 // showroom.bin, baked light, 4K stone pictures, and a floor that mirrors the room.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {load} from './../unpack.js?v=e99e3e38d8'
+import {load} from './../unpack.js?v=c34354a6ce'
 
 const WARM=new THREE.Color(1,.64,.33)
 // Same surfaces as MAT in build_showroom.py. stone: picture; repeat: its size in metres is
@@ -27,24 +27,46 @@ const SURFACES={
 }
 const gold=(extra={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(1,.68,.30),metalness:1,roughness:.2,envMapIntensity:1.5,...extra})
 
-export async function loadShowroom(renderer,small){
+// Pictures are unpacked outside the script (ImageBitmap) and let go once the graphics card has them; when the card loses
+// them they are fetched again (again()).
+const bitmap=async(url,priority='auto')=>{
+ const r=await fetch(url,{priority});if(!r.ok)throw new Error(url+' '+r.status)
+ return createImageBitmap(await r.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})
+}
+const hold=(t,b)=>{t.image=b;t.onUpdate=()=>{t.onUpdate=null;b.close()};t.needsUpdate=true}
+const kept=new Map()
+export async function picture(url,priority){
+ if(!self.createImageBitmap)return new THREE.TextureLoader().loadAsync(url)
+ const t=new THREE.Texture();t.flipY=false;hold(t,await bitmap(url,priority));kept.set(t,url);return t
+}
+export const again=()=>Promise.all([...kept].map(async([t,url])=>{const b=await bitmap(url);t.dispose();hold(t,b)}))
+// Every picture a scene shows.
+export function picturesOf(scene){
+ const seen=new Set();scene.traverse(o=>{for(const m of [o.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)seen.add(v)});return seen
+}
+
+// card: a promise of the renderer.
+export async function loadShowroom(card,small){
+ let renderer
  // 44f4785bfd: a stamp of the room's files (build.mjs), so a browser never mixes old and new.
- const stamp='?v=44f4785bfd',tail=(small?'-s.webp':'.webp')+stamp,base='home/room/'
- const images=new THREE.TextureLoader()
+ const stamp='?v=44f4785bfd',base='home/room/'
  const get=async(url,how)=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r[how]()}
- const picture=async(name,srgb=true)=>{
-  const t=await images.loadAsync(base+name+tail)
+ // The light pictures come first everywhere, so the room opens soon; on computers sharpen() brings the full ones after.
+ const shot=async(name,srgb=true,full=false)=>{
+  const t=await picture(base+name+(full?'.webp':'-s.webp')+stamp,full&&name!=='light'?'low':'auto')
   if(srgb)t.colorSpace=THREE.SRGBColorSpace
   t.wrapS=t.wrapT=srgb?THREE.MirroredRepeatWrapping:THREE.ClampToEdgeWrapping
-  t.anisotropy=Math.min(small?4:8,renderer.capabilities.getMaxAnisotropy())
+  if(renderer)t.anisotropy=finest()
   return t
  }
+ const finest=()=>Math.min(small?4:8,renderer.capabilities.getMaxAnisotropy())
  const names=[...new Set(Object.values(SURFACES).map(s=>s.stone).filter(Boolean))]
  const greens=Object.values(SURFACES).filter(s=>s.leaf&&!s.stone).map(s=>s.leaf).filter((n,i,all)=>all.indexOf(n)===i)
- const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,await picture(n),await picture(n+'-nor',false)])),Promise.all([get(base+'showroom.json'+stamp,'json'),load(base+'showroom.bin'+stamp),picture('light',false),...names.map(n=>picture(n))])])
+ const [leafs,[info,bin,light,...pictures]]=await Promise.all([Promise.all(greens.map(async n=>[n,...await Promise.all([shot(n),shot(n+'-nor',false)])])),Promise.all([get(base+'showroom.json'+stamp,'json'),load(base+'showroom.bin'+stamp),shot('light',false,!small),...names.map(n=>shot(n))])])
  const leaves=Object.fromEntries(leafs.map(([n,map,relief])=>[n,{map,relief}]))
  const stones=Object.fromEntries(names.map((n,i)=>[n,pictures[i]]))
  light.channel=1
+ renderer=await card;for(const t of [light,...pictures,...leafs.flatMap(([,map,relief])=>[map,relief])])t.anisotropy=finest()
 
  // ---- Mirror for the floor: the room seen from below, drawn first and used by the floor.
  const mirror={target:new THREE.WebGLRenderTarget(16,16,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),matrix:new THREE.Matrix4(),camera:new THREE.PerspectiveCamera(),hidden:[],size:small?.4:.6}
@@ -221,5 +243,16 @@ export async function loadShowroom(renderer,small){
    halo.material.color.copy(white).multiplyScalar(.22*open*open);carpet.material.color.copy(white).multiplyScalar(.28*open)
   }
  })()
- return {room,gate,crest:info.crest,gold,shadow,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
+ // The full pictures, one after the other, the largest surfaces first. still(): waits for a quiet moment; then(): one is in.
+ async function sharpen(still,then){
+  const list=[...names.map(n=>[stones[n],n,true]),...leafs.flatMap(([n,map,relief])=>[[map,n,true],[relief,n+'-nor',false]])]
+  await still();let next=shot(list[0][1],true,true)
+  for(const [i,[old,name,srgb]] of list.entries()){
+   const t=await next;next=list[i+1]&&shot(list[i+1][1],list[i+1][2],true);next?.catch(()=>{});t.wrapS=old.wrapS;t.wrapT=old.wrapT
+   await still();renderer.initTexture(t)
+   room.traverse(o=>{for(const m of [o.material].flat())if(m)for(const k in m)if(m[k]===old)m[k]=t})
+   kept.delete(old);old.dispose();then()
+  }
+ }
+ return {room,gate,sharpen,crest:info.crest,gold,shadow,drawMirror,resize(w,h){mirror.target.setSize(Math.max(16,Math.round(w*mirror.size)),Math.max(16,Math.round(h*mirror.size)))}}
 }

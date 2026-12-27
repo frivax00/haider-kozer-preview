@@ -5,9 +5,9 @@
 // data/products.json, embedded by build.mjs (the same data as Product and Downloads).
 import * as THREE from './vendor/three/build/three.module.js'
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js'
-import {load} from './../unpack.js?v=e99e3e38d8'
-import {quality,light,ratio} from './../quality.js?v=e99e3e38d8'
-import {stone,photo,faces,thumb,picture as fetched,soon} from './../stone.js?v=e99e3e38d8'
+import {load} from './../unpack.js?v=c34354a6ce'
+import {quality,light,ratio} from './../quality.js?v=c34354a6ce'
+import {stone,photo,faces,thumb,picture as fetched,soon,only,ahead,generous} from './../stone.js?v=c34354a6ce'
 
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const started=performance.now()
@@ -58,7 +58,7 @@ const stones=new Map()
 function stoneOf(p,size,small=false){
  const real=p.image&&p.sizes,key=(small?'small/':'')+(p.image?p.image+(real?size:p.imageWidth):p.rgb.join()+'/'+p.seed)
  if(!stones.has(key))stones.set(key,(async()=>{
-  const from=small?'small/':'',imgs=p.image?await Promise.all([fetched(at(from+p.image)),...(real&&p.faces||[]).map(f=>fetched(at(from+f)).catch(()=>null))]).then(a=>a.filter(Boolean)):[]
+  const from=small?'small/':'',imgs=p.image?await Promise.all([fetched(at(from+p.image)),...(real&&p.faces||[]).map(f=>fetched(at(from+f)).catch(err=>{if(err.name==='AbortError')throw err;return null}))]).then(a=>a.filter(Boolean)):[]
   const laid=real?faces(imgs,size,mobile?3e6:8e6):null,texture=new THREE.CanvasTexture(laid?laid.canvas:imgs[0]?photo(imgs[0],p.imageWidth,mobile?1024:2048):stone(p.rgb,p.seed,STONE_SIZE))
   for(const i of imgs)i.close?.()
   texture.colorSpace=THREE.SRGBColorSpace
@@ -66,10 +66,18 @@ function stoneOf(p,size,small=false){
   texture.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):1
   texture.generateMipmaps=true
   texture.minFilter=THREE.LinearMipmapLinearFilter
+  texture.userData={code:p.code,small:!!small}
   return {texture,faces:laid?[laid.cols,laid.rows,laid.n]:[0,0,0]}
- })().catch(err=>{stones.delete(key);console.warn('picture missing',err);throw err}))
+ })().catch(err=>{stones.delete(key);if(err.name!=='AbortError')console.warn('picture missing',err);throw err}))
  const own=stones.get(key);stones.delete(key);stones.set(key,own)
  return own
+}
+const filesOf=(p,small)=>!p.image?[]:(p.sizes?[p.image,...(p.faces||[])]:[p.image]).map(f=>at((small?'small/':'')+f))
+// The other tiles of the size that is open come while the visitor looks at this one, their small pictures first.
+function others(){
+ if(parent!==window&&!awaited())return
+ const s=slots[active],near=s.products.filter(p=>p.sizes&&madeIn(p,s.size)),n=near.indexOf(s.products[s.tile]),list=[...near.slice(n+1),...near.slice(0,Math.max(0,n))]
+ ahead([...list.filter(p=>p.small).flatMap(p=>filesOf(p,true)),...generous()?list.flatMap(p=>filesOf(p)):[]])
 }
 function tidyStones(){
  const used=[wallMat,floorMat].map(m=>m.userData.uniforms.uTileMap.value)
@@ -569,6 +577,7 @@ const slotOf=cat=>slots.findIndex(s=>s.cat===cat&&s.surface===slots[active].surf
 function update(){
  samples()
  const {size,tile,cat,surface,products}=slots[active]
+ only([wall,ground].flatMap(i=>filesOf(slots[i].products[slots[i].tile])))
  const laid=Promise.all([applyTiles(wallMat,slots[wall]),applyTiles(floorMat,slots[ground])])
  all('#material button').forEach((b,i)=>{press(b,data.categories[i]===cat);b.disabled=slotOf(data.categories[i])<0})
  all('#surface button').forEach((b,i)=>{press(b,i===(both?0:surface==='wall'?1:2));if(!i)b.disabled=!shared(slots[active])})
@@ -576,10 +585,12 @@ function update(){
  all('#sizes button').forEach(b=>press(b,b.textContent===size.join(' × ')))
  const f=FINISH_NAME[products[tile].finish];hcLang.put($('#code'),f?f[0]:'',f?f[1]:'')
  $('.summary').innerHTML='<span>'+hcLang.t(products[tile].name,products[tile].en)+'</span><span><bdi dir="ltr">'+size.join(' × ')+'</bdi> '+hcLang.t('سم','cm')+'</span>'
+ Promise.all([wall,ground].map(i=>{const s=slots[i],p=s.products[s.tile];return stoneOf(p,s.size)})).then(others,()=>{})
  return laid
 }
 hcLang.on(update)
 // What lies on the wall and on the floor now (for the tests).
+window.__hcShown=()=>wallMat.userData.uniforms.uTileMap.value?.userData
 window.__hcSeen=()=>[wallMat,floorMat].map(m=>m.userData.uniforms.uTileMap.value?.image.width+'x'+m.userData.uniforms.uFaces.value.z)
 window.__hcLaid=()=>[wall,ground].map(i=>slots[i].size.join('x')+' '+slots[i].products[slots[i].tile].code)
 function select(i,two=false){
@@ -640,7 +651,7 @@ function look(to,ms=450){
  }
 }
 // Called by the showroom as it fades into this room: the camera comes to rest from a step back.
-stats.arrive=()=>{yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=Math.max(82,fit(HOME).fov+9);aim();draw();look(slots[active].surface==='floor'?FLOOR_VIEW:HOME,2200)}
+stats.arrive=()=>{setTimeout(others,1500);yaw=HOME.yaw+.22;pitch=HOME.pitch;camera.fov=Math.max(82,fit(HOME).fov+9);aim();draw();look(slots[active].surface==='floor'?FLOOR_VIEW:HOME,2200)}
 // "Try it in the room" on the tiles of the showroom: the room shows the tile chosen there, its type, its size and its
 // colour (code; without it the colour stays). On the wall and the floor together, or on the one that size is made for.
 stats.choose=({type,size,code})=>{

@@ -46,7 +46,8 @@ function flatPanorama(){
  }
  photo.src='haider-showroom.webp'
 }
-function hasWebGL(){try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}}
-if(!hasWebGL())flatPanorama()
-else import('../home/entrance.js?v=e99e3e38d8').then(m=>m.default(hero)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
-import('../home/onepage.js?v=e99e3e38d8').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))
+// The graphics card is woken once: this canvas and its context are the ones the showroom draws with (entrance.js).
+const canvas=document.createElement('canvas'),context=(()=>{try{return canvas.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default',failIfMajorPerformanceCaveat:false})}catch{return null}})()
+if(!context)flatPanorama()
+else import('../home/entrance.js?v=c34354a6ce').then(m=>m.default(hero,canvas,context)).catch(err=>{console.warn('3D entrance unavailable, showing the flat panorama',err);flatPanorama()})
+import('../home/onepage.js?v=c34354a6ce').then(m=>m.default(hero,places)).catch(err=>console.warn('Sections open as separate pages',err))

@@ -3,13 +3,13 @@
 // the shape of the size chosen. Loaded by onepage.js on the first click. Without WebGL the tiles
 // are flat pictures with the same names and sizes.
 
-import {light,ratio} from './../quality.js?v=e99e3e38d8'
-import {stone,photo,thumb,picture as fetched,soon} from './../stone.js?v=e99e3e38d8'
+import {light,ratio} from './../quality.js?v=c34354a6ce'
+import {stone,photo,thumb,picture as fetched,soon,only,ahead,generous} from './../stone.js?v=c34354a6ce'
 const KINDS=[{"id":"porcelain","name":"بورسلين","en":"Porcelain","surfaces":["wall","floor"],"products":[{"code":"PORTO-ROUSHAN","name":"بورتو روشن","en":"Porto Roushan","sizes":[[120,60]],"rgb":[220,220,218],"seed":1,"image":"porto-roushan-1.webp","small":true,"imageWidth":60,"finish":"polished"},{"code":"ANALIA-BLACK","name":"أناليا أسود","en":"Analia Black","sizes":[[120,60]],"rgb":[31,25,23],"seed":3,"image":"analia-black-1.webp","small":true,"imageWidth":59,"finish":"polished"},{"code":"IKON-CREAM","name":"آيكون كريمي","en":"Ikon Cream","sizes":[[120,60]],"rgb":[247,236,224],"seed":8,"image":"ikon-cream-1.webp","small":true,"imageWidth":60,"finish":"matte"},{"code":"ROZAS-GRAY-DARK","name":"روزاس رصاصي غامق","en":"Rozas Gray Dark","sizes":[[120,60]],"rgb":[76,75,79],"seed":10,"image":"rozas-gray-dark-1.webp","small":true,"imageWidth":53,"finish":"matte"},{"code":"MARINO-GRAY","name":"مارينو رصاصي","en":"Marino Gray","sizes":[[120,60]],"rgb":[169,173,176],"seed":11,"image":"marino-gray-1.webp","small":true,"imageWidth":54,"finish":"carving"},{"code":"LASKO-DARK-GRAY","name":"لاسكو رصاصي غامق","en":"Lasko Dark Gray","sizes":[[120,60]],"rgb":[121,121,121],"seed":17,"image":"lasko-dark-gray-1.webp","small":true,"imageWidth":60,"finish":"sugar"},{"code":"LASKO-LIGHT-GRAY","name":"لاسكو رصاصي فاتح","en":"Lasko Light Gray","sizes":[[120,60]],"rgb":[200,200,200],"seed":18,"image":"lasko-light-gray-1.webp","small":true,"imageWidth":60,"finish":"sugar"},{"code":"PAN-BEIGE","name":"بان بيج","en":"Pan Beige","sizes":[[120,60]],"rgb":[211,193,170],"seed":19,"image":"pan-beige-1.webp","small":true,"imageWidth":53,"finish":"matte"},{"code":"REAL-MARRONE","name":"ريال ماروني","en":"Real Marrone","sizes":[[120,60]],"rgb":[183,174,163],"seed":20,"image":"real-marrone-1.webp","small":true,"imageWidth":60,"finish":"matte"},{"code":"ARISTON-LIGHT","name":"أريستون لايت","en":"Ariston Light","sizes":[[120,60]],"rgb":[226,226,226],"seed":2,"image":"ariston-light-1.webp","small":true,"imageWidth":60,"finish":"polished"},{"code":"CAMEROON","name":"كاميرون","en":"Cameroon","sizes":[[120,60]],"rgb":[179,177,175],"seed":12,"image":"cameroon-1.webp","small":true,"imageWidth":52},{"code":"TRAVERTINE-CREAM-P","name":"ترافرتين كريمي ملمّع","en":"Travertine Cream Polished","sizes":[[120,60]],"rgb":[245,236,222],"seed":13,"image":"travertine-cream-polished-1.webp","small":true,"imageWidth":60,"finish":"polished"},{"code":"TRAVERTINE-CREAM-M","name":"ترافرتين كريمي مطفي","en":"Travertine Cream Matte","sizes":[[120,60]],"rgb":[241,231,218],"seed":14,"image":"travertine-cream-matte-1.webp","small":true,"imageWidth":60,"finish":"matte"},{"code":"TRAVERTINE-CREAM-C","name":"ترافرتين كريمي محفور","en":"Travertine Cream Carving","sizes":[[120,60]],"rgb":[236,226,213],"seed":15,"image":"travertine-cream-carving-1.webp","small":true,"imageWidth":60,"finish":"carving"},{"code":"TRAVERTINE-GREY-C","name":"ترافرتين رصاصي محفور","en":"Travertine Grey Carving","sizes":[[120,60]],"rgb":[196,196,196],"seed":16,"image":"travertine-grey-carving-1.webp","small":true,"imageWidth":60,"finish":"carving"},{"code":"RAMIRA","name":"راميرا","en":"Ramira","sizes":[[120,60]],"rgb":[156,154,160],"seed":4,"image":"ramira-1.webp","small":true,"imageWidth":60,"finish":"polished"},{"code":"TRAVERTINE-NOVA-GRAY","name":"ترافرتين نوفا","en":"Travertine Nova Gray","sizes":[[120,60]],"rgb":[233,220,205],"seed":5,"image":"travertine-nova-gray-1.webp","small":true,"imageWidth":60,"finish":"polished"},{"code":"TRAVERTINE-MARVEL-GRAY","name":"ترافرتين مارفل رصاصي","en":"Travertine Marvel Gray","sizes":[[120,60]],"rgb":[211,211,210],"seed":6,"image":"travertine-marvel-gray-1.webp","small":true,"imageWidth":60,"finish":"matte"},{"code":"GRIT-BEIGE","name":"غريت بيج","en":"Grit Beige","sizes":[[120,60]],"rgb":[253,244,235],"seed":7,"image":"grit-beige-1.webp","small":true,"imageWidth":59,"finish":"matte"},{"code":"CERMENT","name":"سيرمنت","en":"Cerment","sizes":[[120,60]],"rgb":[244,238,230],"seed":9,"image":"cerment-1.webp","small":true,"imageWidth":59,"finish":"polished"},{"code":"SIBEL","name":"سيبل","en":"Sibel","sizes":[[80,80]],"rgb":[235,235,235],"seed":21,"image":"sibel-1.webp","small":true,"imageWidth":80,"finish":"polished"},{"code":"MARTA","name":"مارتا","en":"Marta","sizes":[[80,80]],"rgb":[191,186,182],"seed":22,"image":"marta-1.webp","small":true,"imageWidth":80,"finish":"polished"},{"code":"ARVA","name":"أرفا","en":"Arva","sizes":[[80,80]],"rgb":[240,226,205],"seed":25,"image":"arva-1.webp","small":true,"imageWidth":80,"finish":"polished"},{"code":"KAMELIYA","name":"كاميليا","en":"Kameliya","sizes":[[80,80]],"rgb":[200,203,205],"seed":26,"image":"kameliya-1.webp","small":true,"imageWidth":80,"finish":"polished"},{"code":"BENITA","name":"بينيتا","en":"Benita","sizes":[[80,80]],"rgb":[214,208,204],"seed":23,"image":"benita-1.webp","small":true,"imageWidth":78,"finish":"polished"},{"code":"ELVIN","name":"إلفين","en":"Elvin","sizes":[[80,80]],"rgb":[252,246,234],"seed":24,"image":"elvin-1.webp","small":true,"imageWidth":80,"finish":"polished"},{"code":"MARSH-BONE","name":"مارش عظمي","en":"Marsh Bone","sizes":[[120,120]],"rgb":[235,230,225],"seed":27,"image":"marsh-bone-1.webp","small":true,"imageWidth":120,"finish":"polished"},{"code":"ELEGANT","name":"إليغانت","en":"Elegant","sizes":[[120,120]],"rgb":[241,240,239],"seed":28,"image":"elegant-1.webp","small":true,"imageWidth":118,"finish":"polished"}],"sizes":[[80,80],[120,120],[120,60]]}]      // [{id,name,en,surfaces,sizes,products}] from data/products.json (build.mjs)
 const FINISH={"polished":["ملمّع","Polished"],"matte":["مطفي","Matte"],"carving":["محفور","Carving"],"sugar":["سكري","Sugar"]}
 const name=s=>s.join('x'),madeIn=(p,size)=>!p.sizes||p.sizes.some(s=>name(s)===name(size)),at=file=>new URL('../stones/'+file,import.meta.url).href
 // How each finish shines: roughness and the clear coat over it.
-const SHINE={polished:[.16,.5],matte:[.62,0],carving:[.6,0],sugar:[.55,.05]}
+const SHINE={polished:[.16,.5],matte:[.62,.001],carving:[.6,.001],sugar:[.55,.05]}
 // What each type opens with, while it is in the data; otherwise its first tile.
 const FIRST={porcelain:'PORTO-ROUSHAN'}
 KINDS.forEach(k=>{
@@ -109,7 +109,7 @@ export default async function tiles({onclose}){
    const map=new THREE.CanvasTexture(of)
    map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
    if(whole)map.offset.set(.5,.5);else{map.repeat.setScalar(.42);map.offset.set(.37,.41)}
-   map.userData={whole};map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return map
+   map.userData={whole,code:p.code,small:little};map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return map
   })().catch(err=>{maps.delete(key);throw err}))
   const own=maps.get(key);maps.delete(key);maps.set(key,own);return own
  }
@@ -122,12 +122,16 @@ export default async function tiles({onclose}){
   mesh.userData.i=i;scene.add(mesh)
   const t={k,mesh,piece:k.piece,size,l:size[0],w:size[1],shape:'',x:0,y:0,scale:.001,yaw:i?1.6:-1.6,drag:0,phase:i*2.1};shine(t);await bring(k.piece,map=>{if(t.piece!==k.piece)return;face.map=map;t.shape='';face.needsUpdate=true;if(ready)wake()});return t
  }))
+ window.__hcShown=()=>items[chosen]?.mesh.material[0].map?.userData
  function shine(t){const m=t.mesh.material[0],[rough,coat]=SHINE[t.piece.finish]||[.16,.5];m.roughness=rough;m.clearcoat=coat}
+ // The other tiles of this size, their small pictures first, come while the visitor looks at this one.
+ const others=t=>{const near=t.k.products.filter(p=>p.image&&p.sizes&&madeIn(p,t.size)),n=near.indexOf(t.piece),list=[...near.slice(n+1),...near.slice(0,Math.max(0,n))];if(open)ahead([...list.filter(p=>p.small).map(p=>at('small/'+p.image)),...generous()?list.map(p=>at(p.image)):[]])}
  function take(p){
   const t=items[chosen];t.piece=p;lay(t.k,t.size,p);hcLang.put(box.querySelector('.tileOn'),...about(p))
+  only(p.image?[at(p.image)]:[])
   bring(p,map=>{
    if(t.piece!==p)return
-   t.mesh.material[0].map=map;t.shape='';shine(t);wake()
+   t.mesh.material[0].map=map;t.shape='';shine(t);wake();if(!map.userData.small)others(t)
    for(const [code,own] of maps){if(maps.size<=(small?6:10))break;own.then(m=>{if(!items.some(i=>i.mesh.material[0].map===m)){maps.delete(code);m.dispose()}},()=>{})}
   }).catch(()=>{})
  }
@@ -242,7 +246,7 @@ export default async function tiles({onclose}){
   // Escape first goes back to all the tiles.
   back(){if(chosen<0||ONE)return false;choose(-1);names[0].focus({preventScroll:true});return true},
   // Leaving is unhurried: the tiles draw back and fade while the showroom comes into focus.
-  hide(){if(!open)return;open=false;going=!calm;grab=null;box.inert=true;box.classList.add('leaving');wake();setTimeout(()=>{if(!open){going=false;box.remove()}},calm?0:1300)}
+  hide(){if(!open)return;open=false;only([]);going=!calm;grab=null;box.inert=true;box.classList.add('leaving');wake();setTimeout(()=>{if(!open){going=false;box.remove()}},calm?0:1300)}
  }
  return api
 }

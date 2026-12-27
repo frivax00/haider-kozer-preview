@@ -2,7 +2,7 @@
 // section opens in a panel over it, without leaving the page. Each section is still an ordinary
 // page of its own at its address; the panel shows that page in a frame (nav.js hides the menu
 // inside it). Started by start.js; places: the order of the stops in entrance.js.
-import {light} from './../quality.js?v=e99e3e38d8'
+import {light} from './../quality.js?v=c34354a6ce'
 export default function onepage(hero,places){
  const root=document.documentElement,titles={'/download':['التحميلات','Downloads']},{t}=hcLang
  for(const [name,href] of places)titles[href]=name
@@ -111,7 +111,7 @@ export default function onepage(hero,places){
  function fetchRoom(now){
   if(warm||navigator.connection?.saveData)return
   warm=true
-  for(const f of ['3d/app.js?v=e99e3e38d8','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=c112c93b7b','3d/room1-hands.webp?v=6fa6609456','3d/room1.glb?v=d6bdc94caa','3d/room1-lightmap.webp?v=0f0be75e15','3d/room1-curtain.webp?v=7c92a48425',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=0955a612a6':'3d/room1-decor.webp?v=916bdc7578'])fetch(f).then(r=>r.blob()).catch(()=>{})
+  for(const f of ['3d/app.js?v=c34354a6ce','3d/vendor/three/examples/jsm/loaders/GLTFLoader.js','3d/detail/boucle.webp?v=988fcb08ae','3d/detail/pile.webp?v=885d539b07','3d/detail/weave.webp?v=58b173dbfb','3d/detail/oak.webp?v=201585ecc9','3d/detail/plaster.webp?v=0f46f00751','3d/detail/travertine.webp?v=7461dc5b91','3d/room1-clock.webp?v=c112c93b7b','3d/room1-hands.webp?v=6fa6609456','3d/room1.glb?v=d6bdc94caa','3d/room1-lightmap.webp?v=0f0be75e15','3d/room1-curtain.webp?v=7c92a48425',small?'3d/room1-bake-2k.webp?v=e3a4b53128':'3d/room1-bake.webp?v=f6d26efd04',small?'3d/room1-decor-s.webp?v=0955a612a6':'3d/room1-decor.webp?v=916bdc7578'])fetch(f).then(r=>r.blob()).catch(()=>{})
   // On computers the room itself is made ready while the visitor stands here, so the walk is smooth.
   // Never during a walk: building it holds the camera up.
   const ahead=()=>{
@@ -142,9 +142,11 @@ export default function onepage(hero,places){
  // and into the room, and on leaving it comes back to the same tile (tried: which one). The room shows that tile (choose in 3d/app.js).
  let tried=null,again=-1
  const lift=()=>{const n=tiles?.chosen??-1,tile=tiles?.tile;away();tried={n,tile}}
- const exit=()=>{if(tried&&open==='/3d')product(true);else leave()}
+ const exit=()=>{if(tried&&open==='/3d')product(true);else byDoor(leave)}
+ // Out of the room to the place it was entered from: always by the door, over the stairs (entrance.js, descend).
+ function byDoor(shutting){const room=open==='/3d',walk=window.__hcEntrance,n=Math.round(walk?.place??0);shutting();if(room)walk?.goTo(n)}
  // The tiles are made ahead of time, while the camera stands (early), so they appear at once.
- const make=()=>making??=import('../home/tiles.js?v=e99e3e38d8').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
+ const make=()=>making??=import('../home/tiles.js?v=c34354a6ce').then(m=>m.default({onclose:()=>close()})).then(t=>tiles=t).catch(err=>{making=null;throw err})
  async function sizes(){
   if(wanted)return
   wanted=true;from=document.activeElement
@@ -201,7 +203,7 @@ export default function onepage(hero,places){
   const href=fromHash(),shutting=closing;closing=false
   // A visit to the room leaves its own step behind the tiles: closing them goes past it.
   if(shutting&&href==='/product/'){close();return}
-  if(href==='/product/'){if(tried&&open==='/3d')product(true);else{hide();sizes()}}else if(stands(href)){hide();away();stand(href)}else if(href){if(href==='/3d'&&wanted&&!open)lift();show(href)}else{hide();away()}
+  if(href==='/product/'){if(tried&&open==='/3d')product(true);else{hide();sizes()}}else if(stands(href)){hide();away();stand(href)}else if(href){if(href==='/3d'&&wanted&&!open)lift();show(href)}else{byDoor(hide);away()}
  })
  addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open)exit();else if(wanted&&!tiles?.back())close()})
  addEventListener('click',e=>{
@@ -210,7 +212,7 @@ export default function onepage(hero,places){
   const href=a.getAttribute('href'),menu=a.closest('#hcTop'),walk=window.__hcEntrance
   trip++
   if(menu&&clean(href)!=='/product'&&wanted){if(!open)clear();away()}
-  if(href==='/'&&menu){e.preventDefault();const inside=open==='/3d';if(open)leave(inside);if(inside&&walk){shut();return}walk?walk.goTo(0):scrollTo({top:0,behavior:'smooth'});shut();return}
+  if(href==='/'&&menu){e.preventDefault();if(open)leave();walk?walk.goTo(0):scrollTo({top:0,behavior:'smooth'});shut();return}
   const page=known[clean(href)];if(!page)return
   e.preventDefault();shut()
   if(page==='/product/'){product(menu);return}

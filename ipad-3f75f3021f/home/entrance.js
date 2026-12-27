@@ -4,9 +4,9 @@
 // place opens a section of the site. crest.json and crest-normal.webp come from
 // home/source/make_assets.py, poster*.webp from home/source/make_posters.mjs.
 import * as THREE from './../3d/vendor/three/build/three.module.js'
-import {quality,light,ratio} from './../quality.js?v=e99e3e38d8'
-import {loadShowroom} from './showroom.js?v=e99e3e38d8'
-import plaque from './plaque.js?v=e99e3e38d8'
+import {quality,light,ratio} from './../quality.js?v=c34354a6ce'
+import {loadShowroom,picture,picturesOf,again} from './showroom.js?v=c34354a6ce'
+import plaque from './plaque.js?v=c34354a6ce'
 
 // Metres; x right, y up, the logo wall is at z = -5.5.
 // The places, in the order of .chapters in index.html. from: where the camera stands; to: what it
@@ -24,26 +24,34 @@ const SPOTS=[
 const ROOM=SPOTS.findIndex(s=>s.href==='/3d')+1
 const clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp
 
-export default async function entrance(hero){
+export default async function entrance(hero,canvas,context){
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
  const small=light
- const canvas=document.createElement('canvas')
  canvas.tabIndex=0
  canvas.setAttribute('role','img')
  hcLang.name(canvas,'مدخل معرض Haider Kozer. انزل بالصفحة للتنقّل، واسحب أو استخدم السهمين للنظر حولك.','Haider Kozer showroom entrance. Scroll to walk through it; drag or use the left and right arrow keys to look around.')
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
- renderer.setPixelRatio(ratio(small?1.5:2))
- renderer.toneMapping=THREE.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.15
+ // The graphics card wakes up in its own time: the first question to it would hold the page until it has. A fence tells
+ // when it is there; the files are on their way meanwhile.
+ let renderer
+ const card=(async()=>{
+  const fence=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0),until=performance.now()+4000;context.flush()
+  while(fence&&context.getSyncParameter(fence,context.SYNC_STATUS)!==context.SIGNALED&&performance.now()<until)await new Promise(go=>setTimeout(go,16))
+  context.deleteSync(fence)
+  renderer=new THREE.WebGLRenderer({canvas,context,antialias:true})
+  renderer.setPixelRatio(ratio(small?1.5:2))
+  renderer.toneMapping=THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.15
+  return renderer
+ })()
  let hall,relief,nameRelief,outline
  try{
   [hall,relief,nameRelief,outline]=await Promise.all([
-   loadShowroom(renderer,small),
-   new THREE.TextureLoader().loadAsync('home/crest-normal.webp?v=a5430dee71'),
-   new THREE.TextureLoader().loadAsync('home/room/name-normal.webp?v=44f4785bfd'),
+   loadShowroom(card,small),
+   picture('home/crest-normal.webp?v=a5430dee71'),
+   picture('home/room/name-normal.webp?v=44f4785bfd'),
    fetch('home/crest.json?v=79188a4bfb').then(r=>{if(!r.ok)throw new Error('crest.json '+r.status);return r.json()})
   ])
- }catch(err){renderer.dispose();throw err}
+ }catch(err){renderer?.dispose();throw err}
 
  const scene=new THREE.Scene()
  scene.background=new THREE.Color('#0b0806')
@@ -52,9 +60,11 @@ export default async function entrance(hero){
  camera.rotation.order='YXZ'
 
  // ---- Gold and crystal reflect the showroom itself, taken once from the middle of it.
- function takeReflections(){
+ // rest(): lets the page breathe between the steps.
+ async function takeReflections(rest=()=>{}){
   const pmrem=new THREE.PMREMGenerator(renderer)
   scene.environment=pmrem.fromScene(scene,0,.1,40,{size:256,position:new THREE.Vector3(0,2,-.5)}).texture
+  await rest()
   // The ribbons are close to the floor and the light lines: they get their own, from right before them.
   const bars=hall.room.getObjectByName('Ribbons');bars.visible=false
   bars.material.envMap=pmrem.fromScene(scene,0,.1,40,{size:small?256:512,position:new THREE.Vector3(.6,.95,-3.7)}).texture
@@ -136,8 +146,27 @@ export default async function entrance(hero){
    run(shape,half,wide,0,level(size));run(half,soft,0,wide,level(size/2));renderer.setRenderTarget(null)
   }
  })()
- crest.visible=false;takeReflections();crest.visible=true
- canvas.addEventListener('webglcontextrestored',()=>{takeReflections();cast(true);wake()})
+ // ---- Everything the graphics card needs, in small steps, so that the page never stands still while the showroom
+ // opens over its still picture: the pictures one by one, then the shaders, built side by side outside the script.
+ let ready=false,since=performance.now()
+ const nextFrame=()=>new Promise(go=>{const late=setTimeout(go,60);requestAnimationFrame(()=>{clearTimeout(late);setTimeout(go)})})
+ const breathe=async()=>{if(performance.now()-since>10){await nextFrame();since=performance.now()}}
+ plaque(hall.room,hall.gold,small,Math.min(16,renderer.capabilities.getMaxAnisotropy()),()=>{if(ready){resting=true;wake()}})
+ await breathe()
+ for(const t of picturesOf(scene)){renderer.initTexture(t);await breathe()}
+ {
+  // A dark reflection stands in until the real one is taken: a shader is made for a reflection of that size, so the same serve on.
+  const bars=hall.room.getObjectByName('Ribbons'),pmrem=new THREE.PMREMGenerator(renderer),night=new THREE.Scene(),dark=size=>pmrem.fromScene(night,0,.1,40,{size})
+  const all=dark(256),own=dark(small?256:512);scene.environment=all.texture;bars.material.envMap=own.texture;pmrem.dispose();await breathe()
+  const build=()=>renderer.extensions.has('KHR_parallel_shader_compile')?renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera))
+  // Once for the mirror and the reflections (they are drawn into a picture), once for the screen.
+  const probe=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType}),inside=()=>{renderer.setRenderTarget(probe);const done=build();renderer.setRenderTarget(null);return done}
+  inside();await breathe();await build();await inside();probe.dispose()
+  crest.visible=false;await takeReflections(breathe);crest.visible=true;all.dispose();own.dispose();await breathe()
+ }
+ // The card lost everything (a tablet coming back from another app): nothing is drawn until the pictures are there again.
+ canvas.addEventListener('webglcontextlost',()=>{ready=false})
+ canvas.addEventListener('webglcontextrestored',async()=>{await again();ready=true;await takeReflections();cast(true);resting=true;wake()})
 
  // ---- Points in the room. The same links are in .chapters for keyboards and screen readers.
  const layer=document.createElement('nav')
@@ -353,9 +382,19 @@ export default async function entrance(hero){
   if(u>.8)deep.addScaledVector(way.getTangentAt(1),(u-.8)*way.length)
   const w=THREE.MathUtils.smootherstep(u,0,way.wide||.34),yaw=Math.atan2(v.x-deep.x,v.z-deep.z),full=2*Math.PI
   // wide: always round the same side, although the turn is close to a half circle.
-  pose.yaw=way.from.yaw+(way.wide?((yaw-way.from.yaw+.6)%full+full)%full-.6:round(yaw-way.from.yaw))*w
+  pose.yaw=way.from.yaw+(way.turns?turned(way.turns,u):way.wide?((yaw-way.from.yaw+.6)%full+full)%full-.6:round(yaw-way.from.yaw))*w
   pose.pitch=way.from.pitch+(Math.atan2(deep.y-v.y,Math.hypot(deep.x-v.x,deep.z-v.z))*.3-.03-way.from.pitch)*w
  }
+ // How far the camera has to turn at each point of a flight, without a jump: followed back from the door, where it is the short way round.
+ function turnsOf(c,from){
+  const a=[],at=new THREE.Vector3(),on=new THREE.Vector3(),full=2*Math.PI
+  for(let i=120;i>=0;i--){
+   const u=i/120;c.getPointAt(u,at);c.getPointAt(Math.min(1,u+.2),on);if(u>.8)on.addScaledVector(c.getTangentAt(1),(u-.8)*c.length)
+   const t=Math.atan2(at.x-on.x,at.z-on.z)-from;a[i]=i===120?round(t):a[i+1]+round(t-a[i+1])
+  }
+  return a
+ }
+ const turned=(a,u)=>{const i=Math.min(119,Math.floor(u*120)),f=u*120-i;return a[i]+(a[i+1]-a[i])*f}
  // The curve without any corner in its bend: a fine line through the points, each one the mean of its neighbours.
  function route(start,points=FLIGHT,turned){
   let line=new THREE.CatmullRomCurve3([start,...points],false,'centripetal').getSpacedPoints(120)
@@ -385,13 +424,19 @@ export default async function entrance(hero){
   if(near<.2&&white){const f=white;white=null;f()}
  }
  // From its own place the camera takes the stairs. From the tiles (Product) it flies the way it comes back (RETREAT),
- // over the glass of the stairs; it turns past the far end of the showroom, the shorter way round. From anywhere else it only glides forward.
+ // over the glass of the stairs; it turns past the far end of the showroom, the shorter way round. From "About us", the sofa and
+ // the crest too it always goes in by the door (the owner's wish): the way of the place it is nearest to.
  function goIn(){
   if(calm)return
   back=null;land()
   if(Math.abs(place-ROOM)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z));way.from={...pose};gone=speed=push=rest=0;held=1;hurry=false}
   else if(Math.abs(place-1)<.3){way=route(new THREE.Vector3(pose.x,pose.y,pose.z),[...RETREAT[1].map(p=>new THREE.Vector3(...p)).reverse(),...FLIGHT.slice(-2)]);way.from={...pose};way.wide=.62;gone=speed=push=rest=0;held=1;hurry=false}
-  else to.dive=.3
+  else{
+   const p=new THREE.Vector3(pose.x,pose.y,pose.z),near=stops.map((s,i)=>[Math.hypot(s.x-p.x,s.z-p.z),i]).sort((a,b)=>a[0]-b[0])[0][1],points=k=>k.map(q=>new THREE.Vector3(...q))
+   const left=above(p)&&p.y>2.4?FLIGHT.filter(q=>q.z>p.z+.8):[]      // called back while it was still over the stairs
+   way=route(p,left.length>1?left:near===0?[...points([[2.5,1.74,-1.25]]),...FLIGHT]:near===ROOM?FLIGHT:[...points(RETREAT[near]).reverse(),...FLIGHT.slice(-2)])
+   way.from={...pose};way.wide=.62;way.turns=turnsOf(way,pose.yaw);gone=speed=push=rest=0;held=1;hurry=false
+  }
   wake()
  }
  // The room is ready: on to the door, wherever the camera is. done() is called when the light fills the picture.
@@ -428,6 +473,8 @@ export default async function entrance(hero){
  // From the room to another place, the tiles first (the owner's wish): the picture opens on the door, which closes while the camera
  // draws back from it along the gallery; over the glass of the stairs it turns and comes down to the tiles, the plaque or the sofa.
  const RETREAT={
+  0:[[6.85,3.70,9.3],[6.93,3.88,7.1],[6.99,3.94,5.2],[6.90,3.72,3.3],[6.45,3.10,1.6],[5.5,2.40,.2],[4.2,1.92,-.75],[2.4,1.74,-.9]],
+  [ROOM]:[[6.85,3.70,9.3],[6.93,3.88,7.1],[6.99,3.94,5.2],[6.90,3.72,3.3],[6.45,3.10,1.6],[5.5,2.40,.2],[4.3,1.92,-.85]],
   1:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.70,4.6],[4.75,3.28,3.1],[2.6,2.62,1.6],[.2,2.0,.1]],
   [ABOUT+1]:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.84,3.87,6.1],[6.12,3.68,4.6],[4.95,3.18,3.3],[4.32,2.38,2.2]],
   [SEAT+1]:[[6.85,3.70,9.3],[6.92,3.82,7.7],[6.72,3.86,6.3],[5.95,3.70,5.0],[4.85,3.32,4.2],[4.12,2.72,4.2],[4.02,2.05,4.95]]
@@ -460,6 +507,7 @@ export default async function entrance(hero){
   return a>0
  }
  function draw(){
+  if(!ready)return
   camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov/2))/(now.zoom*held*(1+.35*now.dive))))
   if(!head.alive)follow(),operate(0)
   hall.gate(gate)
@@ -586,9 +634,9 @@ export default async function entrance(hero){
 
  addEventListener('scroll',walk,{passive:true})
 
- plaque(hall.room,hall.gold,small,Math.min(16,renderer.capabilities.getMaxAnisotropy()),()=>{resting=true;wake()})
+
  hero.append(canvas,layer,tools,hint);document.body.append(flash)
- resize();walk();aim();Object.assign(now,to);draw()
+ ready=true;resize();walk();aim();Object.assign(now,to);draw()
  new ResizeObserver(resize).observe(hero)
  await new Promise(requestAnimationFrame)
  hero.classList.add('live')
@@ -601,4 +649,9 @@ export default async function entrance(hero){
   // The last half metre before the tiles' place.
   get near(){return back?!!back.path&&back.t>.86:!way&&Math.hypot(now.x-stops[1].x,now.z-stops[1].z)<.5&&Math.abs(now.yaw-stops[1].yaw)<.16},
   get moving(){return !!back||(way?gone<way.length&&(hurry||!hold&&way.length-gone>LINGER+.1):!!trip||!!glide||place!==goal||(turning>=0||shine>=0)&&!document.documentElement.classList.contains('covered')||Math.abs(now.dive-to.dive)>.02||Math.hypot(now.x-to.x,now.z-to.z,now.yaw-to.yaw)>.004)},get gate(){return gate},get holding(){return !!hold},glide:()=>{if(!way){to.dive=1;wake()}},get climb(){return way?gone/way.length:1},crest,turn:a=>{spin=a},now,to,look,goTo,stops,scene,camera,get place(){return place},get going(){return !!trip||!!glide||!!back},spots,renderer,draw,home}
+ // Computers: the full pictures, while the visitor looks. Never during a walk, and not while a section or the room is open or wanted.
+ if(!small&&!navigator.connection?.saveData){
+  const still=async()=>{do await new Promise(go=>setTimeout(go,40));while(!ready||document.hidden||__hcEntrance.moving||/covered|floating|entering/.test(document.documentElement.className))}
+  hall.sharpen(still,()=>{resting=true;wake()}).catch(err=>console.warn('Full pictures not loaded',err))
+ }
 }
